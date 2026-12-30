@@ -2,8 +2,12 @@ package hackustry.content;
 
 import arc.graphics.*;
 import arc.graphics.g2d.*;
+import arc.math.*;
+import arc.struct.*;
 import arc.util.*;
 import mindustry.*;
+import mindustry.entities.*;
+import mindustry.entities.bullet.*;
 import mindustry.game.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
@@ -57,6 +61,111 @@ public final class HackusatedBuildBase {
         }
         @Override public void updateTile() { super.updateTile(); stayAlive(this); }
         @Override public boolean collision(Bullet other) { return true; }
+        @Override public void damage(float d) { stayAlive(this); }
+        @Override public void damage(float d, boolean e) { stayAlive(this); }
+        @Override public void damage(Team s, float d) { stayAlive(this); }
+        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+        @Override public void damagePierce(float a) { stayAlive(this); }
+        @Override public void damagePierce(float a, boolean e) { stayAlive(this); }
+        @Override public void damageContinuous(float a) { stayAlive(this); }
+        @Override public void damageContinuousPierce(float a) { stayAlive(this); }
+        @Override public void damageArmorMult(float a, float m) { stayAlive(this); }
+        @Override public void damageArmorMult(float a, float m, boolean e) { stayAlive(this); }
+        @Override public void damageContinuousArmorMult(float a, float m) { stayAlive(this); }
+        @Override public void kill() { stayAlive(this); }
+        @Override public void killed() { stayAlive(this); }
+        @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+    }
+
+    /**
+     * Indestructible reflecting wall with guaranteed (damage-independent) deflection for eligible
+     * projectiles and counter-lightning. Uses a bounded bullet-id counter to prevent recursive
+     * ping-pong reflections between opposing mirror walls.
+     */
+    public static class ReflectWallBuild extends InvincibleWallBuild {
+        private static final int MAX_TRACKED_BULLETS = 2048;
+        private static final int MAX_REFLECTIONS_PER_BULLET = 1;
+        private static final IntIntMap reflectCounts = new IntIntMap();
+
+        public static void clearReflectionHistory() {
+            reflectCounts.clear();
+        }
+
+        public static int reflectionCount(Bullet bullet) {
+            return bullet == null ? 0 : reflectCounts.get(bullet.id, 0);
+        }
+
+        public static boolean isReflectable(Bullet bullet) {
+            if (bullet == null || bullet.type == null || bullet.vel == null) return false;
+            if (!bullet.type.reflectable) return false;
+            // Mindustry defaults BulletType.reflectable = true even on beam/hitscan/lightning types.
+            if (bullet.type instanceof LaserBulletType
+                || bullet.type instanceof ContinuousBulletType
+                || bullet.type instanceof PointBulletType
+                || bullet.type instanceof LightningBulletType) {
+                return false;
+            }
+            return bullet.vel.len() > 0.1f;
+        }
+
+        public ReflectWallBuild(Wall parent) {
+            super(parent);
+        }
+
+        @Override
+        public boolean collision(Bullet other) {
+            stayAlive(this);
+            hit = 1f;
+            if (other == null) return true;
+
+            // Ignore bullets already owned by this wall or friendly/already-reflected projectiles.
+            if (other.owner == this || other.team == this.team) return false;
+
+            int priorReflections = reflectCounts.get(other.id, 0);
+            if (priorReflections >= MAX_REFLECTIONS_PER_BULLET) {
+                return true;
+            }
+
+            Wall wall = (Wall) block;
+            if (wall.lightningChance > 0f && !Vars.net.client() && Mathf.chance(wall.lightningChance)) {
+                Lightning.create(team, wall.lightningColor, wall.lightningDamage, x, y, other.rotation() + 180f, wall.lightningLength);
+                if (!Vars.headless && wall.lightningSound != null && tile != null) {
+                    wall.lightningSound.at(tile, Mathf.random(0.9f, 1.1f));
+                }
+            }
+
+            if (!isReflectable(other)) {
+                return true;
+            }
+
+            if (!Vars.headless && wall.deflectSound != null && tile != null) {
+                wall.deflectSound.at(tile, Mathf.random(0.9f, 1.1f));
+            }
+            other.trns(-other.vel.x, -other.vel.y);
+            float penX = Math.abs(x - other.x);
+            float penY = Math.abs(y - other.y);
+            if (penX > penY) {
+                other.vel.x *= -1f;
+            } else {
+                other.vel.y *= -1f;
+            }
+            other.owner = this;
+            other.team = this.team;
+            other.time += 1f;
+
+            if (reflectCounts.size >= MAX_TRACKED_BULLETS) {
+                reflectCounts.clear();
+            }
+            reflectCounts.put(other.id, priorReflections + 1);
+            return false;
+        }
+    }
+
+    /** Indestructible StorageBuild preserving full vanilla core merging, detaching, deconstruction, and reload rules. */
+    public static class InvincibleStorageBuild extends StorageBlock.StorageBuild {
+        public InvincibleStorageBuild(StorageBlock parent) {
+            parent.super();
+        }
         @Override public void damage(float d) { stayAlive(this); }
         @Override public void damage(float d, boolean e) { stayAlive(this); }
         @Override public void damage(Team s, float d) { stayAlive(this); }

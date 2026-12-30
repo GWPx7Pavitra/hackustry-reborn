@@ -124,6 +124,7 @@ public class HackustryMod extends Mod {
 
     private void clearWorldState() {
         HackustryFeatures.onWorldReset();
+        HackusatedBuildBase.ReflectWallBuild.clearReflectionHistory();
         bossTracker.clear();
         waveWarnings.reset();
         rebuildBossRows();

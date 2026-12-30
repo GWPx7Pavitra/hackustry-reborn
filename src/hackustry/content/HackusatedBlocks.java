@@ -169,25 +169,25 @@ public final class HackusatedBlocks {
 
         chronoVault = new StorageBlock("chrono-vault") {
             {
-                baseBlock(this, "Chrono Vault", "2x2 invincible storage vault holding 100,000 of each item.", Category.effect, 2);
+                baseBlock(this, "Chrono Vault", "2x2 invincible core-linked storage vault holding 100,000 of each item.", Category.effect, 2);
                 itemCapacity = 100_000;
                 coreMerge = true;
-                buildType = () -> new InvincibleBuilding() {};
+                buildType = () -> new InvincibleStorageBuild(this);
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
-        reg("chrono-vault", "Chrono Vault", "Core", "2x2 core-linked vault (100K cap)", chronoVault);
+        reg("chrono-vault", "Chrono Vault", "Core", "2x2 invincible core-linked vault (100K cap)", chronoVault);
 
         infiniteVault = new StorageBlock("infinite-vault") {
             {
-                baseBlock(this, "Singularity Vault", "3x3 storage block holding 10,000,000 of every item.", Category.effect, 3);
+                baseBlock(this, "Singularity Vault", "3x3 invincible core-linked storage vault holding 10,000,000 of each item.", Category.effect, 3);
                 itemCapacity = 10_000_000;
                 coreMerge = true;
-                buildType = () -> new InvincibleBuilding() {};
+                buildType = () -> new InvincibleStorageBuild(this);
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
-        reg("infinite-vault", "Singularity Vault", "Core", "3x3 singularity vault (10M cap)", infiniteVault);
+        reg("infinite-vault", "Singularity Vault", "Core", "3x3 invincible core-linked vault (10M cap)", infiniteVault);
 
         coreFiller = new Block("core-filler") {
             {
@@ -225,8 +225,8 @@ public final class HackusatedBlocks {
         hackusatedWallMega = makeWall("hackusated-wall-mega", "Mega Hackusated Wall", "Indestructible 4x4 titan wall.", 4, false, 0f);
         reg("hackusated-wall-mega", "Mega Hackusated Wall", "Defense", "4x4 indestructible titan wall", hackusatedWallMega);
 
-        reflectWall = makeWall("reflect-wall", "Phase Mirror Wall", "Indestructible 2x2 wall with 100% bullet deflection and counter lightning.", 2, true, 1f);
-        reg("reflect-wall", "Phase Mirror Wall", "Defense", "2x2 100% bullet-reflecting lightning wall", reflectWall);
+        reflectWall = makeWall("reflect-wall", "Phase Mirror Wall", "Indestructible 2x2 wall reflecting eligible projectiles (100%, excludes beams/lightning/hitscan) and firing counter lightning.", 2, true, 1f);
+        reg("reflect-wall", "Phase Mirror Wall", "Defense", "2x2 100% eligible projectile reflection + lightning", reflectWall);
 
         regenWall = new Wall("regen-wall") {
             {
@@ -1137,13 +1137,21 @@ public final class HackusatedBlocks {
                 update = true;
                 absorbLasers = true;
                 if (deflect) {
-                    chanceDeflect = deflectChance;
+                    // ReflectWallBuild performs guaranteed (damage-independent) deflection for eligible projectiles.
+                    chanceDeflect = 0f;
                     lightningChance = 1f;
                     lightningDamage = 5000f;
                     lightningLength = 16;
                     lightningColor = CYAN;
                 }
-                buildType = () -> new InvincibleWallBuild(this);
+                buildType = deflect ? () -> new ReflectWallBuild(this) : () -> new InvincibleWallBuild(this);
+            }
+            @Override
+            public void setStats() {
+                super.setStats();
+                if (deflect) {
+                    stats.add(Stat.baseDeflectChance, 100f, StatUnit.percent);
+                }
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -1236,7 +1244,7 @@ public final class HackusatedBlocks {
         };
     }
 
-    private static PowerTurret makeLaserTurret(String id, String name, String desc, int sz, float rng, float rld, float dmg, float width, Color[] cols) {
+    private static PowerTurret makeLaserTurret(String id, String name, String desc, int sz, float rng, float rld, float dmg, float widthVal, Color[] cols) {
         return new PowerTurret(id) {
             {
                 baseBlock(this, name, desc, Category.turret, sz);
@@ -1251,14 +1259,14 @@ public final class HackusatedBlocks {
                 consumesPower = false;
                 drawer = new DrawDefault();
                 shootSound = Sounds.shootBeamPlasma;
-                shootType = new LaserBulletType(dmg) {{
-                    length = rng;
-                    this.width = width;
-                    lifetime = 16f;
-                    collidesAir = true;
-                    collidesGround = true;
-                    colors = cols;
-                }};
+                LaserBulletType bullet = new LaserBulletType(dmg);
+                bullet.length = rng;
+                bullet.width = widthVal;
+                bullet.lifetime = 16f;
+                bullet.collidesAir = true;
+                bullet.collidesGround = true;
+                bullet.colors = cols;
+                shootType = bullet;
                 buildType = () -> makeTurretBuild(this);
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }

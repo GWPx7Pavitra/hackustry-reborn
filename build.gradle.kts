@@ -255,3 +255,17 @@ tasks.register<JavaExec>("testReversibility") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testItemsWallsStorage") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for all 8 item stats, laser turret widths, starter ore mining, Phase Mirror Wall reflection/exceptions/anti-recursion, and core-linked Chrono/Singularity vaults."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("ItemWallStorageTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

@@ -148,19 +148,35 @@ public class CampaignGuideDialog extends BaseDialog {
 
     private void buildResources(float width) {
         body.add("[accent]Mineable Custom Ores (8)[]").left().padBottom(4f).row();
-        String[][] ores = {
-            {"ore-hackium", "Hackium", "Tier 1 — Obsidian Flats, Quantum Landing"},
-            {"ore-aether-crystal", "Aether Crystal", "Tier 1 — Crystal Basin, Quantum Landing"},
-            {"ore-chronos-shard", "Chronos Shard", "Tier 2 — Chrono Canyons (SE Archipelago)"},
-            {"ore-glitch-dust", "Glitch Dust", "Tier 2 — Glitch Wastes, Chrono Canyons"},
-            {"ore-omega-alloy", "Omega Alloy", "Tier 3 — Aether Bastion (also crafted in Hackium Crucible!)"},
-            {"ore-voidite", "Voidite", "Tier 4 — Void Trench (SW Archipelago)"},
-            {"ore-quantum-matrix", "Quantum Matrix", "Tier 4 — Ruins & Citadel (also crafted in Chronos Synthesizer!)"},
-            {"ore-null-ingot", "Null Ingot", "Tier 5 — Null Singularity (also crafted in Singularity Forge!)"}
+        Item[] items = {
+            HackusatedItems.hackium,
+            HackusatedItems.aetherCrystal,
+            HackusatedItems.chronosShard,
+            HackusatedItems.glitchDust,
+            HackusatedItems.omegaAlloy,
+            HackusatedItems.voidite,
+            HackusatedItems.quantumCoreItem,
+            HackusatedItems.nullIngot
         };
-        for (String[] o : ores) {
-            body.add("[white]\u2022 " + o[1] + "[]  [gray]- " + o[2] + "[]").left().wrap().width(width).padBottom(3f).row();
+        String[] locations = {
+            "Tier 1 — Obsidian Flats, Quantum Landing",
+            "Tier 1 — Crystal Basin, Quantum Landing",
+            "Tier 2 — Chrono Canyons (SE Archipelago)",
+            "Tier 2 — Glitch Wastes, Chrono Canyons",
+            "Tier 3 — Aether Bastion (also crafted in Hackium Crucible!)",
+            "Tier 4 — Void Trench (SW Archipelago)",
+            "Tier 4 — Ruins & Citadel (also crafted in Chronos Synthesizer!)",
+            "Tier 5 — Null Singularity (also crafted in Singularity Forge!)"
+        };
+        for (int i = 0; i < items.length; i++) {
+            Item item = items[i];
+            body.add("[white]\u2022 " + item.localizedName + "[]  [gray]- " + locations[i]
+                + " | Hardness " + item.hardness + " | Charge " + item.charge + " | Cost " + item.cost + "[]")
+                .left().wrap().width(width).padBottom(3f).row();
         }
+        int starterMineTier = HackusatedUnits.chronoSprite != null ? HackusatedUnits.chronoSprite.mineTier : 0;
+        body.add("[lime]Starter Chrono Sprite mine tier: " + starterMineTier + " (mines all custom ores up to hardness " + HackusatedItems.nullIngot.hardness + ").[]")
+            .left().wrap().width(width).padTop(4f).row();
 
         body.add("[accent]Custom Liquid Pools (6)[]").left().padTop(10f).padBottom(4f).row();
         String[][] pools = {

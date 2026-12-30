@@ -27,20 +27,20 @@ public final class HackusatedItems {
     }
 
     private static Item make(String id, String name, String desc, String hex,
-                             float explosiveness, float flammability, float radioactivity,
-                             float charge, int hardness, float cost) {
-        Item item = new Item(id, Color.valueOf(hex)) {{
-            localizedName = name;
-            description = desc;
-            alwaysUnlocked = true;
-            this.explosiveness = explosiveness;
-            this.flammability = flammability;
-            this.radioactivity = radioactivity;
-            this.charge = charge;
-            this.hardness = hardness;
-            this.cost = cost;
-            this.healthScaling = 5f;
-        }};
+                             float explosivenessVal, float flammabilityVal, float radioactivityVal,
+                             float chargeVal, int hardnessVal, float costVal) {
+        Item item = new Item(id, Color.valueOf(hex));
+        // Assign after construction so parameter names can never shadow inherited Item fields.
+        item.localizedName = name;
+        item.description = desc;
+        item.alwaysUnlocked = true;
+        item.explosiveness = explosivenessVal;
+        item.flammability = flammabilityVal;
+        item.radioactivity = radioactivityVal;
+        item.charge = chargeVal;
+        item.hardness = hardnessVal;
+        item.cost = costVal;
+        item.healthScaling = 5f;
         all.add(item);
         return item;
     }
