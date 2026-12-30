@@ -31,6 +31,8 @@ public class MoreDialog extends BaseDialog {
 
             p.button("Import / Export Config", Icon.save, this::showImportExport).row();
 
+            p.button("Profiles & Safe Research", Icon.star, CheatStudioManager.openProfilesAction).row();
+
             p.button("Save Migration & Backups", Icon.book, saveMigrationDialog::show).row();
 
             p.button("Disable All Cheats", Icon.cancel, () -> {
@@ -48,9 +50,21 @@ public class MoreDialog extends BaseDialog {
 
             p.add().height(10f).row();
             p.add("[accent]Quick Access[]").center().row();
-            p.check("Show floating HUD button", Core.settings.getBool("hackustry-reborn.hud-button", Vars.mobile), on -> {
-                Core.settings.put("hackustry-reborn.hud-button", on);
+            p.check("Show floating HUD button", Core.settings.getBool(CheatStudioManager.KEY_HUD_BUTTON, Vars.mobile), on -> {
+                Core.settings.put(CheatStudioManager.KEY_HUD_BUTTON, on);
                 UiHelper.toastInfo("HUD button " + (on ? "enabled." : "hidden."));
+            }).width(Math.min(width - 40f, 340f)).height(40f).row();
+            p.check("Tap-to-open radial menu (vs hold)", CheatStudioManager.radialTapMode(), on -> {
+                CheatStudioManager.setRadialTapMode(on);
+                UiHelper.toastInfo("Radial menu: " + (on ? "Tap to toggle" : "Hold 0.35s to open"));
+            }).width(Math.min(width - 40f, 340f)).height(40f).row();
+            p.button("Radial Dock: " + CheatStudioManager.radialDock().label, Icon.move, () -> {
+                CheatStudioManager.setRadialDock(
+                    CheatStudioManager.radialDock() == CheatStudioManager.DockSide.LEFT
+                        ? CheatStudioManager.DockSide.RIGHT
+                        : CheatStudioManager.DockSide.LEFT
+                );
+                rebuild();
             }).width(Math.min(width - 40f, 340f)).height(40f).row();
 
             p.add().height(10f).row();

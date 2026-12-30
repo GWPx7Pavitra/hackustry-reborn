@@ -97,13 +97,21 @@ public class ToolboxDialog extends BaseDialog {
 
         Table spdRow = new Table();
         float[] presets = {0f, 0.25f, 0.5f, 1f, 2f, 4f, 8f, 16f};
+        float spdBtnW = Vars.mobile ? 68f : 76f;
+        float spdUsed = 0f;
         for (float p : presets) {
+            if (spdUsed + spdBtnW > width && spdUsed > 0f) {
+                spdRow.row();
+                spdUsed = 0f;
+            }
             String txt = p == 0f ? "Pause" : (p < 1f ? p + "x" : (int) p + "x");
-            spdRow.button(txt, () -> {
+            TextButton b = spdRow.button(txt, () -> {
                 if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TIME_CONTROL)) return;
                 HackustryFeatures.timeSpeed = p;
                 spdLbl.setText("Current speed: " + Strings.fixed(p, 2) + "x");
-            }).size(Vars.mobile ? 60f : 72f, 38f).pad(2f).disabled(!timeAllowed);
+            }).minWidth(spdBtnW).height(40f).pad(2f).disabled(!timeAllowed).get();
+            b.getLabel().setWrap(true);
+            spdUsed += spdBtnW + 4f;
         }
         body.add(spdRow).left().padBottom(10f).row();
 
@@ -124,13 +132,21 @@ public class ToolboxDialog extends BaseDialog {
 
         header("Team Switcher");
         Table teams = new Table();
+        float teamBtnW = Vars.mobile ? 100f : 96f;
+        float teamUsed = 0f;
         for (Team tm : new Team[]{Team.sharded, Team.crux, Team.malis, Team.green, Team.blue, Team.derelict, Team.neoplastic}) {
-            teams.button(tm.name, () -> {
+            if (teamUsed + teamBtnW > width && teamUsed > 0f) {
+                teams.row();
+                teamUsed = 0f;
+            }
+            TextButton tb = teams.button(tm.name, () -> {
                 if (Vars.player != null) {
                     Vars.player.team(tm);
                     UiHelper.toastOk("Switched team to " + tm.name);
                 }
-            }).size(92f, 36f).pad(2f).disabled(disabled);
+            }).minWidth(teamBtnW).height(38f).pad(2f).disabled(disabled).get();
+            tb.getLabel().setWrap(true);
+            teamUsed += teamBtnW + 4f;
         }
         body.add(teams).left().padBottom(12f).row();
 
@@ -157,12 +173,12 @@ public class ToolboxDialog extends BaseDialog {
             if (Vars.player != null && Vars.player.unit() != null) Vars.player.unit().kill();
         });
         acts.row();
-        acts.button("Kill All Enemies", Icon.trash, () -> runCode("nuke"));
-        acts.button("Thanos Snap (50%)", Icon.warning, () -> runCode("thanossnap"));
-        acts.button("Freeze Enemies", Icon.pause, () -> runCode("freezethem"));
+        acts.button("Kill All Enemies", Icon.trash, () -> confirmAndRunBulk("nuke"));
+        acts.button("Thanos Snap (50%)", Icon.warning, () -> confirmAndRunBulk("thanossnap"));
+        acts.button("Freeze Enemies", Icon.pause, () -> confirmAndRunBulk("freezethem"));
         acts.row();
-        acts.button("Pacify Enemies", Icon.lock, () -> runCode("pacify"));
-        acts.button("Bless All Allies", Icon.star, () -> runCode("healall"));
+        acts.button("Pacify Enemies", Icon.lock, () -> confirmAndRunBulk("pacify"));
+        acts.button("Bless All Allies", Icon.star, () -> confirmAndRunBulk("healall"));
         acts.button("Clear All Units", Icon.refresh, () -> {
             Seq<Unit> copy = new Seq<>();
             Groups.unit.each(copy::add);
@@ -236,8 +252,7 @@ public class ToolboxDialog extends BaseDialog {
             }
             case "unlockall", "knowledge" -> {
                 if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CONTENT_EDIT)) return;
-                Vars.content.each(c -> { if (c instanceof mindustry.ctype.UnlockableContent u) u.quietUnlock(); });
-                UiHelper.toastOk("Unlocked all content!");
+                ProfilesDialog.confirmScopedUnlock(CheatStudioManager.UnlockScope.ALL_CONTENT);
             }
             case "fillcore" -> {
                 if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.ALL_ITEM_REFILL)) return;
@@ -315,11 +330,13 @@ public class ToolboxDialog extends BaseDialog {
             }
             case "freezethem" -> {
                 if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
-                applyEnemies(HackusatedStatuses.chronoFreeze, 1800f, "Chrono Froze");
+                CheatStudioManager.execute("code:freezethem");
+                UiHelper.toastOk("Chrono Froze enemies (30s) — cancel from Active Strip!");
             }
             case "pacify" -> {
                 if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
-                applyEnemies(HackusatedStatuses.pacified, 1800f, "Pacified");
+                CheatStudioManager.execute("code:pacify");
+                UiHelper.toastOk("Pacified enemies (30s) — cancel from Active Strip!");
             }
             case "clearstatuses" -> {
                 if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
@@ -330,6 +347,13 @@ public class ToolboxDialog extends BaseDialog {
             }
             default -> UiHelper.toastWarn("Unknown code: " + code);
         }
+    }
+
+    private void confirmAndRunBulk(String code) {
+        if (!checkGame()) return;
+        Team team = Vars.player != null ? Vars.player.team() : Team.sharded;
+        CheatStudioManager.BulkPreview bp = CheatStudioManager.computeBulkPreview(code, team);
+        Vars.ui.showConfirm("Confirm Bulk Action", bp.summary(), () -> runCode(code));
     }
 
     private boolean checkGame() {

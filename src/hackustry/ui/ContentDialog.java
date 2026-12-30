@@ -4,6 +4,7 @@ import arc.scene.style.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
+import hackustry.features.*;
 import hackustry.game.*;
 import hackustry.util.*;
 import mindustry.*;
@@ -316,13 +317,14 @@ public class ContentDialog extends BaseDialog {
         Table c = more.cont;
         c.defaults().size(280f, 52f).pad(4f);
 
-        c.button("Unlock All Content", Icon.lockOpen, () -> {
-            Vars.content.each(e -> {
-                if (e instanceof UnlockableContent u) u.quietUnlock();
-            });
-            UiHelper.toastOk("Unlocked all content.");
+        c.button("Backup & Unlock (Scoped)...", Icon.lockOpen, () -> {
             more.hide();
-            refreshList();
+            ProfilesDialog.confirmScopedUnlock(CheatStudioManager.UnlockScope.HACKUSTRY_ALL);
+        }).row();
+
+        c.button("Backup & Unlock ALL...", Icon.lockOpen, () -> {
+            more.hide();
+            ProfilesDialog.confirmScopedUnlock(CheatStudioManager.UnlockScope.ALL_CONTENT);
         }).row();
 
         c.button("Temporarily Unlock All", Icon.lockOpen, () -> {

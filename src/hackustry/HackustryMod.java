@@ -125,6 +125,9 @@ public class HackustryMod extends Mod {
             if (Vars.headless) return;
             HackustryFeatures.update();
             boolean customPaused = !Vars.net.active() && HackustryFeatures.timeSpeed <= 0f;
+            if (!customPaused && Vars.state.isPlaying()) {
+                CheatStudioManager.tick(Core.graphics.getDeltaTime());
+            }
             waveWarnings.update(customPaused);
             updateActiveBosses();
             handleHotkey();
@@ -135,6 +138,7 @@ public class HackustryMod extends Mod {
         HackustryFeatures.onWorldReset();
         HackusatedBuildBase.ReflectWallBuild.clearReflectionHistory();
         PlayModePolicy.onWorldReset();
+        CheatStudioManager.clearTimedEffects();
         bossTracker.clear();
         waveWarnings.reset();
         rebuildBossRows();
@@ -164,6 +168,15 @@ public class HackustryMod extends Mod {
     private void onClientLoad() {
         FeatureRegistry.applyAllPersisted();
         mainDialog = new HackustryDialog();
+        CheatStudioManager.ensureInitialized();
+        CheatStudioManager.openHubAction = () -> { if (mainDialog.isShown()) mainDialog.hide(); else mainDialog.show(); };
+        CheatStudioManager.openPaletteAction = mainDialog::showCommandPalette;
+        CheatStudioManager.openBlocksAction = mainDialog::showBlocksExplorer;
+        CheatStudioManager.openContentAction = mainDialog::showContentInspector;
+        CheatStudioManager.openGuideAction = mainDialog::showCampaignGuide;
+        CheatStudioManager.openPlayModeAction = mainDialog::showPlayMode;
+        CheatStudioManager.openProfilesAction = mainDialog::showProfiles;
+        CheatStudioManager.openWorldOptionsAction = mainDialog::showWorldOptions;
 
         // Safe Time Control hook: keep menus, dialogs, and toast fades responsive (Scene.act uses graphics delta)
         // while keeping frozen 0x battles strictly frozen even when a dialog is open.
@@ -232,7 +245,8 @@ public class HackustryMod extends Mod {
         });
 
         Vars.ui.paused.shown(() -> Core.app.post(this::injectPauseButton));
-        injectHudButton();
+        RadialMenuHud.inject(() -> { if (mainDialog != null) mainDialog.show(); });
+        ActiveStripHud.inject();
         injectBossHud();
         injectModeHud();
         injectGoalHud();
@@ -467,14 +481,18 @@ public class HackustryMod extends Mod {
 
     private void handleHotkey() {
         if (!Core.app.isDesktop() || mainDialog == null || Core.scene == null) return;
-        if (Vars.ui.consolefrag != null && Vars.ui.consolefrag.open()) return;
-        if (Core.scene.getKeyboardFocus() instanceof TextField) return;
-        if (Core.input.keyTap(KeyCode.f8)) {
-            if (mainDialog.isShown()) {
-                mainDialog.hide();
-            } else {
-                mainDialog.show();
-            }
+        boolean consoleOpen = Vars.ui.consolefrag != null && Vars.ui.consolefrag.open();
+        boolean typing = Core.scene.getKeyboardFocus() instanceof TextField;
+        if (CheatStudioManager.shouldIgnoreHotkeys(consoleOpen, typing, false)) return;
+
+        for (var entry : CheatStudioManager.allBindings()) {
+            try {
+                KeyCode kc = KeyCode.valueOf(entry.value);
+                if (Core.input.keyTap(kc)) {
+                    CheatStudioManager.handleKeyTap(kc, false);
+                    break;
+                }
+            } catch (Throwable ignored) {}
         }
         if (HackustryFeatures.altTeleportActive
             && PlayModePolicy.isAllowed(PlayModePolicy.Action.TELEPORT)

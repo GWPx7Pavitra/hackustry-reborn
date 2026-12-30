@@ -19,21 +19,25 @@ public class HackustryDialog extends BaseDialog {
     private final WorldOptionsDialog worldOptions = new WorldOptionsDialog();
     private final ContentDialog contentDialog = new ContentDialog();
     private final TransformDialog transformDialog = new TransformDialog();
+    private final CommandPaletteDialog paletteDialog = new CommandPaletteDialog();
     private final PlayModeDialog playModeDialog;
+    private final ProfilesDialog profilesDialog;
     private final MoreDialog moreDialog;
     private Label statusLabel;
 
     public HackustryDialog() {
         super("Hackustry Reborn v5");
         this.playModeDialog = new PlayModeDialog(this::rebuild);
+        this.profilesDialog = new ProfilesDialog(this::rebuild);
         this.moreDialog = new MoreDialog(this::rebuild);
 
         addCloseButton();
-        buttons.button("More", Icon.add, moreDialog::show).size(160f, 56f);
+        buttons.button("Palette (F7)", Icon.zoom, paletteDialog::show).size(160f, 56f);
+        buttons.button("More", Icon.add, moreDialog::show).size(140f, 56f);
         buttons.button("Console", Icon.terminal, () -> {
             hide();
             if (Vars.ui.consolefrag != null) Vars.ui.consolefrag.toggle();
-        }).size(160f, 56f);
+        }).size(140f, 56f);
 
         shown(this::rebuild);
     }
@@ -52,6 +56,22 @@ public class HackustryDialog extends BaseDialog {
 
     public void showPlayMode() {
         playModeDialog.show();
+    }
+
+    public void showCommandPalette() {
+        paletteDialog.show();
+    }
+
+    public void showProfiles() {
+        profilesDialog.show();
+    }
+
+    public void showContentInspector() {
+        contentDialog.show();
+    }
+
+    public void showWorldOptions() {
+        worldOptions.show();
     }
 
     private String statusText() {
@@ -94,6 +114,12 @@ public class HackustryDialog extends BaseDialog {
         if (cols == 1) menuRow.row();
 
         menuRow.button("Content Inspector", Icon.book, contentDialog::show);
+        menuRow.row();
+
+        menuRow.button("Command Palette (F7)", Icon.zoom, paletteDialog::show);
+        if (cols == 1) menuRow.row();
+
+        menuRow.button("Profiles & Research", Icon.save, profilesDialog::show);
         menuRow.row();
 
         menuRow.button("Play Mode: " + PlayModePolicy.currentMode().title, Icon.admin, playModeDialog::show)

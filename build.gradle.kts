@@ -297,3 +297,17 @@ tasks.register<JavaExec>("testEconomyAndOnboarding") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testCheatStudio") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for Command Palette search/aliases/reasons, 6 favorites, rebindable shortcuts + duplicate rejection, typing guard, client restrictions, bulk previews, active strip cancel, radial settings, profile JSON import preview/missing-mod/skipped reporting, one-click restore, and explicit scoped unlock backups."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("CheatStudioTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}
