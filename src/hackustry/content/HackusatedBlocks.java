@@ -1390,6 +1390,9 @@ public final class HackusatedBlocks {
                 };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+            @Override public void drawPlanRegion(mindustry.entities.units.BuildPlan plan, Eachable<mindustry.entities.units.BuildPlan> list) {
+                Draw.rect(region, plan.drawx(), plan.drawy());
+            }
         };
         reg("omega-factory", "Omega Ship Fabricator", "Factory", "3x3 constructs custom OP ships from ores", omegaFactory);
 
@@ -1499,6 +1502,9 @@ public final class HackusatedBlocks {
                 };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+            @Override public void drawPlanRegion(mindustry.entities.units.BuildPlan plan, Eachable<mindustry.entities.units.BuildPlan> list) {
+                Draw.rect(region, plan.drawx(), plan.drawy(), plan.rotation * 90f);
+            }
         };
         reg("hackium-conduit", "Hackium Conduit", "Logistics", "1x1 conduit for custom liquids", hackiumConduit);
 

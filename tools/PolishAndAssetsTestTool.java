@@ -215,6 +215,12 @@ public final class PolishAndAssetsTestTool {
         assertEquals(0, pump.requirements.length, "Unrestricted hackium-pump must not require Hackium/survival items");
         assertEquals(0, blaster.requirements.length, "Unrestricted hackium-blaster must not require Hackium/survival items");
         assertEquals(0f, conduit.buildCostMultiplier, "Unrestricted hackium-conduit buildCostMultiplier must be 0");
+        // Verify multi-region blocks override drawPlanRegion so placement ghosts never show 'oh no'
+        Block factory = Vars.content.block("hackustry-reborn-omega-factory");
+        assertTrue(conduit.getClass().getDeclaredMethod("drawPlanRegion", mindustry.entities.units.BuildPlan.class, arc.util.Eachable.class) != null,
+            "hackium-conduit must override drawPlanRegion");
+        assertTrue(factory.getClass().getDeclaredMethod("drawPlanRegion", mindustry.entities.units.BuildPlan.class, arc.util.Eachable.class) != null,
+            "omega-factory must override drawPlanRegion");
         // Verify leaving Unrestricted restores baseline planet scope & campaign costs cleanly
         policyCls.getMethod("setWorldMode", modeCls, boolean.class).invoke(null, enumVal(modeCls, "CAMPAIGN"), false);
         assertTrue(!conveyor.isOnPlanet(mindustry.content.Planets.serpulo), "Campaign mode must restore planet restriction on Serpulo");
