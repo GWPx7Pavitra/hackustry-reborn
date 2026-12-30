@@ -22,7 +22,7 @@ import mindustry.mod.*;
 import mindustry.ui.*;
 import mindustry.ui.dialogs.SettingsMenuDialog.*;
 
-/** Entry point for Hackustry Reborn v5.0.0 (Mindustry v8 Build 160.9). */
+/** Entry point for Hackustry Reborn v6.0.0-rc1 (Mindustry v8 Build 160.9). */
 public class HackustryMod extends Mod {
     private static final String PAUSE_BUTTON_NAME = "hackustry-reborn-pause-btn";
     private static final String HUD_BUTTON_NAME = "hackustry-reborn-hud-btn";
@@ -223,7 +223,7 @@ public class HackustryMod extends Mod {
 
     @Override
     public void loadContent() {
-        // Strict dependency order: items/liquids/statuses -> environment -> custom ships/bosses -> 67 blocks -> planet/sectors -> TechTree!
+        // Strict dependency order: items/liquids/statuses -> environment -> custom ships/bosses -> 76 blocks -> planets/sectors -> TechTree!
         HackusatedItems.load();
         HackusatedLiquids.load();
         HackusatedStatuses.load();
@@ -312,7 +312,7 @@ public class HackustryMod extends Mod {
             table.pref(new SettingsTable.Setting("hackustry-reborn.hint") {
                 @Override
                 public void add(SettingsTable t) {
-                    t.add("[gray]v5.0: Hackusis Prime (5 sectors), 360x360 Archipelago, " + HackusatedBlocks.allEntries().size + " blocks (incl. starter Campaign blaster/drill, refineries & ship factory), 13 ships/bosses, Play Modes, Boss HP bar & Time HUD.[]")
+                    t.add("[gray]v6.0.0-rc1: Hackusis Prime + Aetheris Shard (8 sectors), 360x360 Archipelago, " + HackusatedBlocks.allEntries().size + " blocks, " + HackusatedUnits.all.size + " ships/bosses, Play Modes, Boss HP bar & Time HUD.[]")
                         .padTop(8f).wrap().width(390f).row();
                 }
             });
@@ -456,6 +456,7 @@ public class HackustryMod extends Mod {
         TextButton badge = holder.button("", Styles.cleart, () -> {
             if (mainDialog != null) mainDialog.showPlayMode();
         }).height(30f).pad(2f).get();
+        badge.getLabel().setWrap(false);
         badge.getLabelCell().padLeft(8f).padRight(8f);
         badge.update(() -> badge.setText(PlayModePolicy.badgeText()));
         Vars.ui.hudGroup.addChild(holder);
@@ -525,6 +526,7 @@ public class HackustryMod extends Mod {
                 UiHelper.toastInfo("Pause (0x) offline to single-step 1 simulation tick.");
             }
         }).size(34f, 28f).pad(1f).tooltip("Step 1 simulation tick (paused offline only)").get();
+        stepBtn.getLabel().setWrap(false);
         stepBtn.update(() -> stepBtn.setDisabled(!TimeControlEngine.isOfflineGlobalTimeAllowed() || TimeControlEngine.speed() > 0f));
         holder.add(pill);
         Vars.ui.hudGroup.addChild(holder);

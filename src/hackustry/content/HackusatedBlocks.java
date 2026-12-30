@@ -38,7 +38,7 @@ import mindustry.world.blocks.units.*;
 import mindustry.world.draw.*;
 import mindustry.world.meta.*;
 
-/** 60 special Hackusated cheat blocks (v3.0 Mega Suite) across 7 categories. */
+/** 76 registered Hackustry Reborn blocks across 10 explorer categories. */
 public final class HackusatedBlocks {
     public static final String VIS_PREFIX = "hackustry-reborn.block.";
     private static final Color COL_OK_LIME = Color.valueOf("7cff9b");
