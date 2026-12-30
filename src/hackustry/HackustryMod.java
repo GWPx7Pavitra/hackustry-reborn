@@ -326,7 +326,7 @@ public class HackustryMod extends Mod {
         injectGoalHud();
         injectTimeHud();
 
-        Log.info("[Hackustry Reborn v5.0.0] Loaded (" + HackusatedBlocks.allEntries().size + " blocks, " + HackusatedUnits.all.size + " ships/bosses).");
+        Log.info("[Hackustry Reborn v6.0.0-rc1] Loaded (" + HackusatedBlocks.allEntries().size + " blocks, " + HackusatedUnits.all.size + " ships/bosses, 2 planets).");
     }
 
     private void updateActiveBosses() {

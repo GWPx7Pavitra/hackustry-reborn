@@ -29,7 +29,7 @@ public class HackustryDialog extends BaseDialog {
     private Label statusLabel;
 
     public HackustryDialog() {
-        super("Hackustry Reborn v5");
+        super("Hackustry Reborn v6.0.0-rc1");
         this.playModeDialog = new PlayModeDialog(this::rebuild);
         this.profilesDialog = new ProfilesDialog(this::rebuild);
         this.moreDialog = new MoreDialog(this::rebuild);

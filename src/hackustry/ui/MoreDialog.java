@@ -118,7 +118,7 @@ public class MoreDialog extends BaseDialog {
             p.add().height(10f).row();
             Table info = new Table();
             info.defaults().pad(2f).center();
-            info.add("[lightgray]Hackustry Reborn v1.0.0[]").row();
+            info.add("[lightgray]Hackustry Reborn v6.0.0-rc1 (Beyond Singularity)[]").row();
             info.add("[gray]Target: Mindustry v" + Version.buildString() + " (Java mod)[]").row();
             info.add("[gray]Shortcut: F8 opens menu (desktop) | Settings > Hackustry Reborn[]").row();
             info.add("[gray]Also accessible from the Pause Menu while in-game.[]").row();

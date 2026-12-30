@@ -493,3 +493,18 @@ tasks.register<JavaExec>("testBeyondSingularity") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("auditRelease") {
+    group = "verification"
+    description = "Audits desktop and universal JARs for Java 17 bytecode, Android classes.dex, required assets, and prints exact live Mindustry $mindustryVersion content registration counts."
+    dependsOn(tasks.jar, tasks.named("deploy"), tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("ReleaseAuditTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath,
+        layout.buildDirectory.file("libs/$projectName.jar").get().asFile.absolutePath
+    )
+}

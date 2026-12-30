@@ -11,10 +11,10 @@ author: "Hackustry Reborn"
 main: "hackustry.HackustryMod"
 
 # The mod description as seen in the mod dialog
-description: "Hackustry Reborn v5.0 for Mindustry v8 (Build 160.9): Live Boss HP Bar & Wave Alerts, Time Control HUD, Campaign & Boss Guide, Hackusis Prime (5 sectors + expedition roads + Sentinel fortresses + 3 glowing-trail mega bosses), 360x360 Hackusis Archipelago map, 67 blocks (incl. 3 ore refineries & Omega Ship Fabricator + save/load persistence), 13 ships/bosses, 8 ores, 6 pools, 107-node TechTree, Rule Presets, Toolbox & Cheat Studio."
+description: "Hackustry Reborn v6.0.0-rc1 (Beyond Singularity) for Mindustry v8 (Build 160.9): 2 planets (Hackusis Prime + Aetheris Shard moon), 8 campaign/endgame sectors, 360x360 Hackusis Archipelago expedition map, 76 registered blocks (104 total mod blocks), 13 ships/bosses, 8 ores, 6 pools, 115-node TechTree, 7 artifacts, 3 dynamic events, multi-phase bosses, Battle Simulator, Checkpoints & Terrain Editor, Tactical Time Controls, Co-op & Compatibility screen, and Legacy Save Migration."
 
 # The mod version
-version: "5.0.0"
+version: "6.0.0-rc1"
 
 # The minimum game build required to run this mod
 minGameVersion: "160.9"
