@@ -381,3 +381,17 @@ tasks.register<JavaExec>("testExpedition") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testArtifactsAndEvents") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for all 7 artifacts (equip, repeat-equip guard, activate, expiry, unequip, reload), obstructed blink, destroyed override target, missed convoy, boss-intro suppression, core safe radius, Unrestricted event testing panel, and two-player single-claim reward enforcement."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("ArtifactsAndEventsTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

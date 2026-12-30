@@ -87,12 +87,16 @@ public class HackustryMod extends Mod {
             clearWorldState();
             PlayModePolicy.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             ExpeditionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            ArtifactEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            DynamicEventEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
         });
         Events.on(ResetEvent.class, e -> clearWorldState());
         Events.on(SaveLoadEvent.class, e -> {
             clearWorldState();
             PlayModePolicy.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             ExpeditionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            ArtifactEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            DynamicEventEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
         });
         Events.on(StateChangeEvent.class, e -> {
             if (e.to == GameState.State.menu) {
@@ -133,6 +137,9 @@ public class HackustryMod extends Mod {
                 ArmySpawnerEngine.tick(simDt);
                 TimeControlEngine.tickEffects(simDt);
                 ExpeditionEngine.tickFinalBattleEffects(simDt);
+                ArtifactEngine.tick(simDt);
+                String evMsg = DynamicEventEngine.tick(simDt, currentPlayerTeam());
+                if (evMsg != null) UiHelper.toastWarn(evMsg);
                 if (Vars.player != null) {
                     ExpeditionEngine.refreshVisibility(Vars.player.team(), Vars.player.x(), Vars.player.y());
                 }
@@ -145,6 +152,7 @@ public class HackustryMod extends Mod {
                 ArmySpawnerEngine.tick(simDt);
                 TimeControlEngine.tickEffects(simDt);
                 ExpeditionEngine.tickFinalBattleEffects(simDt);
+                ArtifactEngine.tick(simDt);
             }
             waveWarnings.update(customPaused);
             updateActiveBosses();
@@ -167,6 +175,8 @@ public class HackustryMod extends Mod {
         TimeControlEngine.onWorldReset();
         WorldEditEngine.onWorldReset();
         ExpeditionEngine.onWorldReset();
+        ArtifactEngine.onWorldReset();
+        DynamicEventEngine.onWorldReset();
         CheatStudioManager.clearTimedEffects();
         bossTracker.clear();
         waveWarnings.reset();

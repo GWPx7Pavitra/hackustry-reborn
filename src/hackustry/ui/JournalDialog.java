@@ -2,17 +2,23 @@ package hackustry.ui;
 
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
+import arc.util.*;
 import hackustry.game.*;
 import mindustry.*;
 import mindustry.game.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
+import mindustry.ui.*;
 import mindustry.ui.dialogs.*;
 
-/** Discovery Journal, Survey Pulse, Waypoints, and Outpost Consequence Tracker (Part 13). */
+/** Discovery Journal, Artifact Equipment (2 Slots + Cooldowns), and Dynamic Events + Testing Panel (Parts 13-14). */
 public class JournalDialog extends BaseDialog {
+    private enum Tab { EXPEDITION, ARTIFACTS, EVENTS }
+
+    private Tab tab = Tab.EXPEDITION;
+
     public JournalDialog() {
-        super("Expedition Journal");
+        super("Expedition & Artifacts");
         addCloseButton();
         buttons.button("Survey Pulse", Icon.zoom, () -> {
             if (!Vars.state.isGame() || Vars.player == null) return;
@@ -29,16 +35,41 @@ public class JournalDialog extends BaseDialog {
         float width = UiHelper.wideDialogWidth();
         Team team = Vars.player != null ? Vars.player.team() : Team.sharded;
 
-        cont.add("[accent]Seed: " + ExpeditionEngine.currentSeed()
-            + " | Completion: " + Math.round(ExpeditionEngine.completionPercent()) + "%[]")
-            .left().width(width).padBottom(6f).row();
-
-        cont.add("[accent]Outpost Consequences (NW Citadel Final Fight)[]").left().width(width).row();
-        cont.add(ExpeditionEngine.describeConsequences())
-            .left().wrap().width(width).padBottom(10f).row();
+        Table tabs = new Table();
+        tabs.defaults().height(38f).pad(2f);
+        ButtonGroup<TextButton> group = new ButtonGroup<>();
+        for (Tab t : Tab.values()) {
+            String lbl = switch (t) {
+                case EXPEDITION -> "Sites & Outposts";
+                case ARTIFACTS -> "Artifacts (2 Slots)";
+                case EVENTS -> "Dynamic Events";
+            };
+            TextButton b = tabs.button(lbl, Styles.togglet, () -> {
+                tab = t;
+                rebuild();
+            }).group(group).minWidth(Vars.mobile ? 110f : 150f).get();
+            if (t == tab) b.setChecked(true);
+        }
+        cont.add(tabs).width(width).padBottom(6f).row();
 
         Table body = new Table();
         body.defaults().left().padBottom(6f);
+
+        switch (tab) {
+            case EXPEDITION -> buildExpeditionTab(body, width, team);
+            case ARTIFACTS -> buildArtifactsTab(body, width, team);
+            case EVENTS -> buildEventsTab(body, width, team);
+        }
+
+        cont.pane(body).width(width).growY().row();
+    }
+
+    private void buildExpeditionTab(Table body, float width, Team team) {
+        body.add("[accent]Seed: " + ExpeditionEngine.currentSeed()
+            + " | Completion: " + Math.round(ExpeditionEngine.completionPercent()) + "%[]").row();
+        body.add("[accent]Outpost Consequences (NW Citadel Final Fight)[]").row();
+        body.add(ExpeditionEngine.describeConsequences())
+            .wrap().width(width - 24f).padBottom(8f).row();
 
         body.add("[accent]Optional Expedition Sites (" + ExpeditionEngine.sites().size + ")[]").row();
         if (ExpeditionEngine.sites().isEmpty()) {
@@ -75,21 +106,14 @@ public class JournalDialog extends BaseDialog {
             }
         }
 
-        body.add("[accent]Artifacts Discovered (" + ExpeditionEngine.discoveredArtifacts().size + ")[]").padTop(8f).row();
-        body.add(ExpeditionEngine.discoveredArtifacts().isEmpty()
-            ? "[gray]None yet — power and unseal a Sealed Bunker![]"
-            : "[gold]" + ExpeditionEngine.discoveredArtifacts().toString(", ") + "[]").row();
-
         body.add("[accent]Custom Waypoints (" + ExpeditionEngine.waypoints().size + ")[]").padTop(8f).row();
-        Table addWp = new Table();
-        addWp.button("Add Waypoint Here", Icon.add, () -> {
+        body.button("Add Waypoint Here", Icon.add, () -> {
             if (Vars.player == null) return;
             Vars.ui.showTextInput("New Waypoint", "Name:", 32, "WP-" + (ExpeditionEngine.waypoints().size + 1), false, name -> {
                 ExpeditionEngine.addWaypoint(name, Vars.player.tileX(), Vars.player.tileY());
                 rebuild();
             });
-        }).size(200f, 38f).disabled(!Vars.state.isGame());
-        body.add(addWp).row();
+        }).size(200f, 38f).disabled(!Vars.state.isGame()).row();
         for (ExpeditionEngine.Waypoint wp : ExpeditionEngine.waypoints()) {
             Table wr = new Table();
             wr.add(wp.name + " [gray](" + wp.x + ", " + wp.y + ")[]").padRight(10f);
@@ -99,8 +123,143 @@ public class JournalDialog extends BaseDialog {
             }).size(34f, 34f);
             body.add(wr).row();
         }
+    }
 
-        cont.pane(body).width(width).growY().row();
+    private void buildArtifactsTab(Table body, float width, Team team) {
+        boolean unrestricted = PlayModePolicy.currentMode() == PlayModePolicy.Mode.UNRESTRICTED;
+        body.add("[accent]Equipped Slots (Max 2 Active)[]"
+            + (unrestricted ? "  [magenta](Unrestricted: all 7 unlocked for testing)[]" : ""))
+            .wrap().width(width - 24f).row();
+
+        Table slotRow = new Table();
+        slotRow.defaults().pad(4f);
+        for (int s = 0; s < ArtifactEngine.SLOT_COUNT; s++) {
+            final int slotIdx = s;
+            String eqId = ArtifactEngine.equippedSlot(s);
+            ArtifactEngine.ArtifactDef def = ArtifactEngine.find(eqId);
+            Table card = new Table(Tex.pane);
+            card.margin(8f);
+            card.left();
+            if (def == null) {
+                card.add("[gray]Slot " + (s + 1) + ": Empty[]").left();
+            } else {
+                if (def.icon() != null) card.image(def.icon()).size(28f).padRight(8f);
+                Table info = new Table();
+                info.left();
+                info.add("[accent]Slot " + (s + 1) + ": " + def.title + "[]").left().row();
+                Label cdLbl = info.add("").fontScale(0.8f).left().get();
+                cdLbl.update(() -> {
+                    float rem = ArtifactEngine.remainingCooldown(def.id);
+                    cdLbl.setText(def.passive ? "[lime]Passive active[]"
+                        : (rem > 0f ? "[gold]Cooldown: " + Strings.fixed(rem, 1) + "s[]" : "[lime]Ready[]"));
+                });
+                card.add(info).growX().left();
+                if (!def.passive) {
+                    card.button("Activate", Icon.play, () -> {
+                        Unit caster = Vars.player != null ? Vars.player.unit() : null;
+                        float tx = Vars.player != null ? Vars.player.x() : 0f;
+                        float ty = Vars.player != null ? Vars.player.y() : 0f;
+                        var res = ArtifactEngine.activate(def.id, team, caster, tx, ty, null);
+                        if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+                        rebuild();
+                    }).size(110f, 36f).padRight(4f).disabled(!Vars.state.isGame() || Vars.net.client());
+                }
+                card.button(Icon.cancel, () -> {
+                    ArtifactEngine.unequip(slotIdx);
+                    rebuild();
+                }).size(36f, 36f);
+            }
+            slotRow.add(card).width(Math.max(220f, (width - 40f) / (Vars.mobile ? 1 : 2))).row();
+        }
+        body.add(slotRow).row();
+
+        body.add("[accent]Artifact Catalog (7)[]").padTop(8f).row();
+        for (ArtifactEngine.ArtifactDef def : ArtifactEngine.catalog()) {
+            boolean avail = ArtifactEngine.isUnlockedForEquip(def.id);
+            boolean eq = ArtifactEngine.isEquipped(def.id);
+            Table card = new Table(Tex.pane);
+            card.margin(8f);
+            if (def.icon() != null) card.image(def.icon()).size(32f).padRight(8f);
+            Table info = new Table();
+            info.left();
+            info.add((eq ? "[lime][EQUIPPED][] " : (avail ? "[accent]" : "[gray]")) + def.title + "[]  [gray]Source: " + def.source + "[]").left().row();
+            info.add("[white]" + def.effect + "[]\n[lightgray]Limit: " + def.limitation + " | Cost: " + def.costLabel() + " | CD: " + Math.round(def.cooldownSec) + "s[]")
+                .wrap().width(Math.max(220f, width - 310f)).fontScale(0.85f).left();
+            card.add(info).growX().left();
+            Table acts = new Table();
+            acts.defaults().height(34f).pad(2f);
+            acts.button("Slot 1", () -> equipSlot(0, def.id)).minWidth(68f).disabled(!avail || Vars.net.client());
+            acts.button("Slot 2", () -> equipSlot(1, def.id)).minWidth(68f).disabled(!avail || Vars.net.client());
+            card.add(acts).right();
+            body.add(card).width(width - 24f).row();
+        }
+    }
+
+    private void buildEventsTab(Table body, float width, Team team) {
+        DynamicEventEngine.ActiveEvent ev = DynamicEventEngine.activeEvent();
+        Label schedLbl = body.add("").left().get();
+        schedLbl.update(() -> schedLbl.setText(
+            "Next event in: [accent]" + Math.round(DynamicEventEngine.nextEventInSec()) + "s[]"
+            + " | Quiet: " + Math.round(DynamicEventEngine.quietRemainingSec()) + "s"
+            + (DynamicEventEngine.isBossIntroWindow() ? " [gold](Suppressed: Boss Intro)[]" : "")
+            + (DynamicEventEngine.lastOutcomeSummary().isEmpty() ? "" : " | Last: " + DynamicEventEngine.lastOutcomeSummary())
+        ));
+        body.row();
+
+        if (ev != null) {
+            Table card = new Table(Tex.pane);
+            card.margin(10f);
+            card.left();
+            card.add("[gold]" + ev.def.title + " [" + ev.phase.id.toUpperCase() + "][] near (" + ev.tx + "," + ev.ty + ") — "
+                + Math.round(Math.max(0f, ev.timerSec)) + "s left").left().row();
+            card.add("[white]Decision:[] " + ev.def.decisionSummary
+                + "\n[scarlet]Risk:[] " + ev.def.riskSummary
+                + "\n[lime]Reward:[] " + ev.def.rewardSummary
+                + "\n[gray]If ignored:[] " + ev.def.ignoredOutcome)
+                .wrap().width(width - 56f).fontScale(0.85f).left().padTop(4f).row();
+
+            Table acts = new Table();
+            acts.defaults().height(38f).pad(3f);
+            acts.button(ev.def.primaryActionLabel, Icon.ok, () -> resolveEv(ev.instanceId, true, team))
+                .disabled(Vars.net.client());
+            acts.button(ev.def.altActionLabel, Icon.warning, () -> resolveEv(ev.instanceId, false, team))
+                .disabled(Vars.net.client());
+            card.add(acts).left().padTop(6f);
+            body.add(card).width(width - 24f).row();
+        } else {
+            body.add("[gray]No active dynamic event right now.[]").padBottom(6f).row();
+        }
+
+        if (PlayModePolicy.currentMode() == PlayModePolicy.Mode.UNRESTRICTED && !Vars.net.client()) {
+            body.add("[magenta]Unrestricted Event Testing Panel[]").padTop(8f).row();
+            Table testRow = new Table();
+            testRow.defaults().height(36f).pad(2f);
+            for (DynamicEventEngine.EventDef def : DynamicEventEngine.registeredTypes()) {
+                testRow.button("Trigger " + def.title, Icon.play, () -> {
+                    var res = DynamicEventEngine.forceTrigger(def.id, Time.millis(), team);
+                    if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+                    rebuild();
+                }).minWidth(170f);
+            }
+            testRow.button("End Active", Icon.cancel, () -> {
+                var res = DynamicEventEngine.forceEndActive("test-ended");
+                if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+                rebuild();
+            }).minWidth(120f);
+            body.add(testRow).left().row();
+        }
+    }
+
+    private void equipSlot(int slotIdx, String id) {
+        var res = ArtifactEngine.equip(slotIdx, id);
+        if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+        rebuild();
+    }
+
+    private void resolveEv(String instanceId, boolean primary, Team team) {
+        var res = DynamicEventEngine.resolveDecision(instanceId, primary, "host", team);
+        if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+        rebuild();
     }
 
     private void runInteract(String siteId, String branch, Team team) {
