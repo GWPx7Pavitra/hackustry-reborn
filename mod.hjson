@@ -1,0 +1,26 @@
+# The mod name as displayed in-game
+displayName: "Hackustry Reborn"
+
+# The internal name of your mod
+name: "hackustry-reborn"
+
+# Author name
+author: "Hackustry Reborn"
+
+# The fully qualified main class of the mod
+main: "hackustry.HackustryMod"
+
+# The mod description as seen in the mod dialog
+description: "Modern Java remake of Hackustry for Mindustry v8 (Build 160.9): toggles, world rules editor, unit transform, content inspector & stat editor, custom OP blocks, launch anywhere, and config import/export."
+
+# The mod version
+version: "1.0.0"
+
+# The minimum game build required to run this mod
+minGameVersion: "160.9"
+
+# Declare content so loadContent() registers custom Hackusated blocks and sprites cleanly
+hidden: false
+
+# Java mod flag
+java: true
