@@ -13,6 +13,7 @@ import mindustry.ui.dialogs.*;
 /** Secondary tools dialog: import/export, reset all toggles, and mod metadata. */
 public class MoreDialog extends BaseDialog {
     private final Runnable onStateChanged;
+    private final SaveMigrationDialog saveMigrationDialog = new SaveMigrationDialog();
 
     public MoreDialog(Runnable onStateChanged) {
         super("More Options");
@@ -29,6 +30,8 @@ public class MoreDialog extends BaseDialog {
             p.defaults().size(Math.min(width - 40f, 340f), 52f).pad(4f);
 
             p.button("Import / Export Config", Icon.save, this::showImportExport).row();
+
+            p.button("Save Migration & Backups", Icon.book, saveMigrationDialog::show).row();
 
             p.button("Disable All Features", Icon.cancel, () -> {
                 FeatureRegistry.disableAll();

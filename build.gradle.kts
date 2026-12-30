@@ -227,3 +227,17 @@ tasks.register<JavaExec>("testWavesAndBosses") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testSaveProtection") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for v4/v5/current save compatibility, migration, missing content, truncation, and backup separation."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("SaveProtectionTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

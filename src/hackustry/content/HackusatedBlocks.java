@@ -11,6 +11,7 @@ import arc.util.*;
 import arc.util.io.*;
 import hackustry.content.HackusatedBuildBase.*;
 import static hackustry.content.HackusatedBuildBase.*;
+import hackustry.io.*;
 import hackustry.ui.*;
 import mindustry.*;
 import mindustry.content.*;
@@ -38,6 +39,12 @@ import mindustry.world.meta.*;
 /** 60 special Hackusated cheat blocks (v3.0 Mega Suite) across 7 categories. */
 public final class HackusatedBlocks {
     public static final String VIS_PREFIX = "hackustry-reborn.block.";
+
+    /** Public inspection hook for tests & migration diagnostics across custom-serialized Hackustry buildings. */
+    public interface SavedStateInfo {
+        String missingContentId();
+        String savedStateSummary();
+    }
 
     public static final class BlockEntry {
         public final String id, title, categoryLabel, tagline;
@@ -364,40 +371,7 @@ public final class HackusatedBlocks {
                 baseBlock(this, "Adjustable Overdrive", "2x2 projector — click to tune nearby building speed from 0.1x slow-mo up to 50x turbo!", Category.effect, 2);
                 update = true;
                 configurable = true;
-                buildType = () -> new InvincibleBuilding() {
-                    float mult = 5f;
-                    float timer = 0f;
-                    @Override public void updateTile() {
-                        super.updateTile();
-                        timer += Time.delta;
-                        if (!Vars.net.client() && timer >= 10f) {
-                            timer = 0f;
-                            if (Vars.indexer != null) {
-                                Vars.indexer.eachBlock(this, 360f, b -> b.block.canOverdrive, b -> b.applyBoost(mult, 40f));
-                            }
-                        }
-                    }
-                    @Override public void buildConfiguration(Table t) {
-                        Table card = new Table(Tex.pane);
-                        card.margin(6f);
-                        Label lbl = card.add("Speed: " + Strings.fixed(mult, 1) + "x").color(GOLD).padBottom(4f).get();
-                        card.row();
-                        float[] presets = {0.1f, 0.5f, 1f, 3f, 5f, 10f, 25f, 50f};
-                        Table row = new Table();
-                        for (int i = 0; i < presets.length; i++) {
-                            float p = presets[i];
-                            row.button(p + "x", () -> {
-                                mult = p;
-                                lbl.setText("Speed: " + Strings.fixed(mult, 1) + "x");
-                            }).size(54f, 32f).pad(2f);
-                            if (i == 3) row.row();
-                        }
-                        card.add(row);
-                        t.add(card);
-                    }
-                    @Override public void write(Writes write) { super.write(write); write.f(mult); }
-                    @Override public void read(Reads read, byte revision) { super.read(read, revision); mult = Mathf.clamp(read.f(), 0.1f, 50f); }
-                };
+                buildType = AdjOverdriveBuild::new;
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -491,34 +465,7 @@ public final class HackusatedBlocks {
                 update = true;
                 configurable = true;
                 solid = false;
-                buildType = () -> new InvincibleBuilding() {
-                    Team target = Team.sharded;
-                    float timer = 0f;
-                    @Override public void updateTile() {
-                        super.updateTile();
-                        timer += Time.delta;
-                        if (!Vars.net.client() && timer >= 15f) {
-                            timer = 0f;
-                            Seq<Unit> near = new Seq<>();
-                            Groups.unit.each(u -> {
-                                if (u != null && !u.dead() && u.team() != target && u.within(x, y, 56f)) near.add(u);
-                            });
-                            for (Unit u : near) u.team(target);
-                        }
-                    }
-                    @Override public void buildConfiguration(Table t) {
-                        Table row = new Table(Tex.pane);
-                        row.margin(4f);
-                        Team[] ts = {Team.sharded, Team.crux, Team.malis, Team.green, Team.blue, Team.derelict};
-                        for (Team tm : ts) {
-                            TextButton b = row.button(tm.name, Styles.togglet, () -> target = tm).size(66f, 32f).pad(2f).get();
-                            b.update(() -> b.setChecked(target == tm));
-                        }
-                        t.add(row);
-                    }
-                    @Override public void write(Writes write) { super.write(write); write.b(target.id); }
-                    @Override public void read(Reads read, byte revision) { super.read(read, revision); target = Team.get(read.b() & 0xFF); }
-                };
+                buildType = TeamChangerBuild::new;
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -840,33 +787,7 @@ public final class HackusatedBlocks {
                 configurable = true;
                 hasItems = true;
                 itemCapacity = 100;
-                buildType = () -> new InvincibleBuilding() {
-                    Item selected = null;
-                    @Override public void updateTile() {
-                        super.updateTile();
-                        CoreBlock.CoreBuild core = team.core();
-                        if (selected != null && core != null && core.items.get(selected) > 0) {
-                            if (items.get(selected) < block.itemCapacity) {
-                                core.items.remove(selected, 1);
-                                items.add(selected, 1);
-                            }
-                            dump(selected);
-                        }
-                    }
-                    @Override public void buildConfiguration(Table t) {
-                        ItemSelection.buildTable(chronoUnloader, t, Vars.content.items(), () -> selected, i -> selected = i);
-                    }
-                    @Override public void draw() {
-                        Draw.rect(block.region, x, y);
-                        if (selected != null) { Draw.color(selected.color); Fill.square(x, y, 2f); Draw.color(); }
-                    }
-                    @Override public void write(Writes write) { super.write(write); write.str(selected != null ? selected.name : ""); }
-                    @Override public void read(Reads read, byte revision) {
-                        super.read(read, revision);
-                        String nm = read.str();
-                        selected = nm.isEmpty() ? null : Vars.content.item(nm);
-                    }
-                };
+                buildType = ChronoUnloaderBuild::new;
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -915,29 +836,7 @@ public final class HackusatedBlocks {
                 configurable = true;
                 hasItems = true;
                 itemCapacity = 1000;
-                buildType = () -> new InvincibleBuilding() {
-                    Item out = null;
-                    @Override public void updateTile() {
-                        super.updateTile();
-                        if (out != null) {
-                            items.set(out, block.itemCapacity);
-                            for (int i = 0; i < 8; i++) dump(out);
-                        }
-                    }
-                    @Override public void buildConfiguration(Table t) {
-                        ItemSelection.buildTable(itemConverter, t, Vars.content.items(), () -> out, i -> out = i);
-                    }
-                    @Override public void draw() {
-                        Draw.rect(block.region, x, y);
-                        if (out != null) { Draw.color(out.color); Fill.square(x, y, 3f, 45f); Draw.color(); }
-                    }
-                    @Override public void write(Writes write) { super.write(write); write.str(out != null ? out.name : ""); }
-                    @Override public void read(Reads read, byte revision) {
-                        super.read(read, revision);
-                        String nm = read.str();
-                        out = nm.isEmpty() ? null : Vars.content.item(nm);
-                    }
-                };
+                buildType = ItemConverterBuild::new;
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -1292,48 +1191,13 @@ public final class HackusatedBlocks {
         };
     }
 
-    private static Block makeStatusTower(String id, String name, String desc, boolean allies, StatusEffect def) {
-        return new Block(id) {
+    private static Block makeStatusTower(String blockId, String name, String desc, boolean allies, StatusEffect def) {
+        return new Block(blockId) {
             {
                 baseBlock(this, name, desc, Category.effect, 2);
                 update = true;
                 configurable = true;
-                buildType = () -> new InvincibleBuilding() {
-                    StatusEffect effect = def;
-                    float timer = 0f;
-                    @Override public void updateTile() {
-                        super.updateTile();
-                        timer += Time.delta;
-                        if (!Vars.net.client() && timer >= 20f && effect != null) {
-                            timer = 0f;
-                            Groups.unit.each(u -> {
-                                if (u == null || u.dead() || !u.within(x, y, 360f)) return;
-                                if ((allies && u.team() == team) || (!allies && u.team() != team)) {
-                                    u.apply(effect, 120f);
-                                }
-                            });
-                        }
-                    }
-                    @Override public void buildConfiguration(Table t) {
-                        Table pane = new Table(Tex.pane);
-                        pane.margin(4f);
-                        int i = 0;
-                        for (StatusEffect s : Vars.content.statusEffects()) {
-                            if (s == StatusEffects.none) continue;
-                            TextButton b = pane.button(s.localizedName, Styles.togglet, () -> effect = s).size(116f, 30f).pad(1f).get();
-                            b.update(() -> b.setChecked(effect == s));
-                            if (++i % 3 == 0) pane.row();
-                        }
-                        ScrollPane sp = new ScrollPane(pane);
-                        t.add(sp).size(370f, 180f);
-                    }
-                    @Override public void write(Writes write) { super.write(write); write.str(effect != null ? effect.name : ""); }
-                    @Override public void read(Reads read, byte revision) {
-                        super.read(read, revision);
-                        String nm = read.str();
-                        effect = nm.isEmpty() ? def : Vars.content.statusEffect(nm);
-                    }
-                };
+                buildType = () -> new StatusTowerBuild(blockId, allies, def);
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -1471,14 +1335,341 @@ public final class HackusatedBlocks {
         };
     }
 
+    /** Versioned build for Adjustable Overdrive (0.1x–50x). */
+    public static class AdjOverdriveBuild extends InvincibleBuilding implements SavedStateInfo {
+        public float mult = LegacySaveFormat.DEFAULT_OVERDRIVE;
+        private float timer = 0f;
+
+        @Override public void updateTile() {
+            super.updateTile();
+            timer += Time.delta;
+            if (!Vars.net.client() && timer >= 10f) {
+                timer = 0f;
+                if (Vars.indexer != null) {
+                    Vars.indexer.eachBlock(this, 360f, b -> b.block.canOverdrive, b -> b.applyBoost(mult, 40f));
+                }
+            }
+        }
+
+        @Override public void buildConfiguration(Table t) {
+            Table card = new Table(Tex.pane);
+            card.margin(6f);
+            Label lbl = card.add("Speed: " + Strings.fixed(mult, 1) + "x").color(GOLD).padBottom(4f).get();
+            card.row();
+            float[] presets = {0.1f, 0.5f, 1f, 3f, 5f, 10f, 25f, 50f};
+            Table row = new Table();
+            for (int i = 0; i < presets.length; i++) {
+                float p = presets[i];
+                row.button(p + "x", () -> {
+                    mult = p;
+                    lbl.setText("Speed: " + Strings.fixed(mult, 1) + "x");
+                }).size(54f, 32f).pad(2f);
+                if (i == 3) row.row();
+            }
+            card.add(row);
+            t.add(card);
+        }
+
+        @Override public String missingContentId() { return null; }
+        @Override public String savedStateSummary() { return "mult=" + Strings.fixed(mult, 2); }
+        @Override public byte version() { return LegacySaveFormat.CURRENT_BUILDING_REVISION; }
+
+        @Override public void write(Writes write) {
+            super.write(write);
+            write.f(LegacySaveFormat.clampOverdrive(mult));
+        }
+
+        @Override public void read(Reads read, byte revision) {
+            super.read(read, revision);
+            if (revision >= 1) {
+                mult = LegacySaveFormat.clampOverdrive(read.f());
+            } else {
+                LegacySaveFormat.Mode mode = LegacySaveFormat.requireLegacyMode("adj-overdrive");
+                mult = mode == LegacySaveFormat.Mode.V4_EMPTY
+                    ? LegacySaveFormat.DEFAULT_OVERDRIVE
+                    : LegacySaveFormat.clampOverdrive(read.f());
+            }
+        }
+    }
+
+    /** Versioned build for Team Changer Pad. */
+    public static class TeamChangerBuild extends InvincibleBuilding implements SavedStateInfo {
+        public Team target = Team.sharded;
+        private float timer = 0f;
+
+        @Override public void updateTile() {
+            super.updateTile();
+            timer += Time.delta;
+            if (!Vars.net.client() && timer >= 15f) {
+                timer = 0f;
+                Seq<Unit> near = new Seq<>();
+                Groups.unit.each(u -> {
+                    if (u != null && !u.dead() && u.team() != target && u.within(x, y, 56f)) near.add(u);
+                });
+                for (Unit u : near) u.team(target);
+            }
+        }
+
+        @Override public void buildConfiguration(Table t) {
+            Table row = new Table(Tex.pane);
+            row.margin(4f);
+            Team[] ts = {Team.sharded, Team.crux, Team.malis, Team.green, Team.blue, Team.derelict};
+            for (Team tm : ts) {
+                TextButton b = row.button(tm.name, Styles.togglet, () -> target = tm).size(66f, 32f).pad(2f).get();
+                b.update(() -> b.setChecked(target == tm));
+            }
+            t.add(row);
+        }
+
+        @Override public String missingContentId() { return null; }
+        @Override public String savedStateSummary() { return "target=" + (target != null ? target.id : Team.sharded.id); }
+        @Override public byte version() { return LegacySaveFormat.CURRENT_BUILDING_REVISION; }
+
+        @Override public void write(Writes write) {
+            super.write(write);
+            write.b((target != null ? target : Team.sharded).id);
+        }
+
+        @Override public void read(Reads read, byte revision) {
+            super.read(read, revision);
+            if (revision >= 1) {
+                target = LegacySaveFormat.safeTeam(read.b() & 0xFF, Team.sharded);
+            } else {
+                LegacySaveFormat.Mode mode = LegacySaveFormat.requireLegacyMode("team-changer");
+                target = mode == LegacySaveFormat.Mode.V4_EMPTY
+                    ? Team.sharded
+                    : LegacySaveFormat.safeTeam(read.b() & 0xFF, Team.sharded);
+            }
+        }
+    }
+
+    /** Versioned build for Chrono Global Unloader (preserves missing mod item IDs without substitution). */
+    public static class ChronoUnloaderBuild extends InvincibleBuilding implements SavedStateInfo {
+        public Item selected = null;
+        public String missingItemName = null;
+
+        @Override public void updateTile() {
+            super.updateTile();
+            CoreBlock.CoreBuild core = team.core();
+            if (selected != null && core != null && core.items.get(selected) > 0) {
+                if (items.get(selected) < block.itemCapacity) {
+                    core.items.remove(selected, 1);
+                    items.add(selected, 1);
+                }
+                dump(selected);
+            }
+        }
+
+        @Override public void buildConfiguration(Table t) {
+            if (missingItemName != null) {
+                t.add("[scarlet]Missing item: " + missingItemName + " (preserved)[]").padBottom(4f).row();
+            }
+            ItemSelection.buildTable(chronoUnloader, t, Vars.content.items(), () -> selected, i -> {
+                selected = i;
+                missingItemName = null;
+            });
+        }
+
+        @Override public void draw() {
+            Draw.rect(block.region, x, y);
+            if (selected != null) { Draw.color(selected.color); Fill.square(x, y, 2f); Draw.color(); }
+        }
+
+        @Override public String missingContentId() { return missingItemName; }
+        @Override public String savedStateSummary() {
+            return "item=" + (missingItemName != null ? "MISSING:" + missingItemName : (selected != null ? selected.name : ""));
+        }
+        @Override public byte version() { return LegacySaveFormat.CURRENT_BUILDING_REVISION; }
+
+        @Override public void write(Writes write) {
+            super.write(write);
+            write.str(missingItemName != null ? missingItemName : (selected != null ? selected.name : ""));
+        }
+
+        @Override public void read(Reads read, byte revision) {
+            super.read(read, revision);
+            if (revision == 0 && LegacySaveFormat.requireLegacyMode("chrono-unloader") == LegacySaveFormat.Mode.V4_EMPTY) {
+                selected = null;
+                missingItemName = null;
+                return;
+            }
+            String nm = LegacySaveFormat.readBoundedUtf(read, "chrono-unloader.selected");
+            if (nm.isEmpty()) {
+                selected = null;
+                missingItemName = null;
+            } else {
+                Item resolved = Vars.content.item(nm);
+                selected = resolved;
+                missingItemName = resolved == null ? nm : null;
+            }
+        }
+    }
+
+    /** Versioned build for Chrono Item Transmuter (preserves missing mod item IDs without substitution). */
+    public static class ItemConverterBuild extends InvincibleBuilding implements SavedStateInfo {
+        public Item out = null;
+        public String missingOutName = null;
+
+        @Override public void updateTile() {
+            super.updateTile();
+            if (out != null) {
+                items.set(out, block.itemCapacity);
+                for (int i = 0; i < 8; i++) dump(out);
+            }
+        }
+
+        @Override public void buildConfiguration(Table t) {
+            if (missingOutName != null) {
+                t.add("[scarlet]Missing item: " + missingOutName + " (preserved)[]").padBottom(4f).row();
+            }
+            ItemSelection.buildTable(itemConverter, t, Vars.content.items(), () -> out, i -> {
+                out = i;
+                missingOutName = null;
+            });
+        }
+
+        @Override public void draw() {
+            Draw.rect(block.region, x, y);
+            if (out != null) { Draw.color(out.color); Fill.square(x, y, 3f, 45f); Draw.color(); }
+        }
+
+        @Override public String missingContentId() { return missingOutName; }
+        @Override public String savedStateSummary() {
+            return "item=" + (missingOutName != null ? "MISSING:" + missingOutName : (out != null ? out.name : ""));
+        }
+        @Override public byte version() { return LegacySaveFormat.CURRENT_BUILDING_REVISION; }
+
+        @Override public void write(Writes write) {
+            super.write(write);
+            write.str(missingOutName != null ? missingOutName : (out != null ? out.name : ""));
+        }
+
+        @Override public void read(Reads read, byte revision) {
+            super.read(read, revision);
+            if (revision == 0 && LegacySaveFormat.requireLegacyMode("item-converter") == LegacySaveFormat.Mode.V4_EMPTY) {
+                out = null;
+                missingOutName = null;
+                return;
+            }
+            String nm = LegacySaveFormat.readBoundedUtf(read, "item-converter.out");
+            if (nm.isEmpty()) {
+                out = null;
+                missingOutName = null;
+            } else {
+                Item resolved = Vars.content.item(nm);
+                out = resolved;
+                missingOutName = resolved == null ? nm : null;
+            }
+        }
+    }
+
+    /** Versioned build for Allied/Enemy Status Towers (preserves missing mod status IDs without substitution). */
+    public static class StatusTowerBuild extends InvincibleBuilding implements SavedStateInfo {
+        private final String blockId;
+        private final boolean allies;
+        private final StatusEffect defaultEffect;
+        public StatusEffect effect;
+        public String missingEffectName = null;
+        private float timer = 0f;
+
+        public StatusTowerBuild(String blockId, boolean allies, StatusEffect defaultEffect) {
+            this.blockId = blockId;
+            this.allies = allies;
+            this.defaultEffect = defaultEffect;
+            this.effect = defaultEffect;
+        }
+
+        @Override public void updateTile() {
+            super.updateTile();
+            timer += Time.delta;
+            if (!Vars.net.client() && timer >= 20f && effect != null) {
+                timer = 0f;
+                Groups.unit.each(u -> {
+                    if (u == null || u.dead() || !u.within(x, y, 360f)) return;
+                    if ((allies && u.team() == team) || (!allies && u.team() != team)) {
+                        u.apply(effect, 120f);
+                    }
+                });
+            }
+        }
+
+        @Override public void buildConfiguration(Table t) {
+            if (missingEffectName != null) {
+                t.add("[scarlet]Missing status: " + missingEffectName + " (preserved)[]").padBottom(4f).row();
+            }
+            Table pane = new Table(Tex.pane);
+            pane.margin(4f);
+            int i = 0;
+            for (StatusEffect s : Vars.content.statusEffects()) {
+                if (s == StatusEffects.none) continue;
+                TextButton b = pane.button(s.localizedName, Styles.togglet, () -> {
+                    effect = s;
+                    missingEffectName = null;
+                }).size(116f, 30f).pad(1f).get();
+                b.update(() -> b.setChecked(effect == s));
+                if (++i % 3 == 0) pane.row();
+            }
+            ScrollPane sp = new ScrollPane(pane);
+            t.add(sp).size(370f, 180f);
+        }
+
+        @Override public String missingContentId() { return missingEffectName; }
+        @Override public String savedStateSummary() {
+            return "effect=" + (missingEffectName != null ? "MISSING:" + missingEffectName : (effect != null ? effect.name : ""));
+        }
+        @Override public byte version() { return LegacySaveFormat.CURRENT_BUILDING_REVISION; }
+
+        @Override public void write(Writes write) {
+            super.write(write);
+            write.str(missingEffectName != null ? missingEffectName : (effect != null ? effect.name : ""));
+        }
+
+        @Override public void read(Reads read, byte revision) {
+            super.read(read, revision);
+            if (revision == 0 && LegacySaveFormat.requireLegacyMode(blockId) == LegacySaveFormat.Mode.V4_EMPTY) {
+                effect = defaultEffect;
+                missingEffectName = null;
+                return;
+            }
+            String nm = LegacySaveFormat.readBoundedUtf(read, blockId + ".effect");
+            if (nm.isEmpty()) {
+                effect = defaultEffect;
+                missingEffectName = null;
+            } else {
+                StatusEffect resolved = Vars.content.statusEffect(nm);
+                effect = resolved;
+                missingEffectName = resolved == null ? nm : null;
+            }
+        }
+    }
+
     /** Shared interactive unit portal spawner (used by Unit Portal and Enemy Wave Tester Pad). */
-    public static class UnitPortalBuild extends InvincibleBuilding {
+    public static class UnitPortalBuild extends InvincibleBuilding implements SavedStateInfo {
         private final boolean enemyPreset;
-        private Team spawnTeam = null;
-        private int spawnCount = 1;
+        public Team spawnTeam = null;
+        public int spawnCount = 1;
 
         public UnitPortalBuild(boolean enemyPreset) {
             this.enemyPreset = enemyPreset;
+        }
+
+        public Team explicitSpawnTeam() {
+            return spawnTeam;
+        }
+
+        public Team effectiveSpawnTeam() {
+            return spawnTeam != null ? spawnTeam : (enemyPreset ? Team.crux : team);
+        }
+
+        public int spawnCount() {
+            return spawnCount;
+        }
+
+        @Override public String missingContentId() { return null; }
+        @Override public String savedStateSummary() {
+            return "explicitTeam=" + (spawnTeam != null ? spawnTeam.id : "default")
+                + ",effectiveTeam=" + effectiveSpawnTeam().id
+                + ",count=" + spawnCount;
         }
 
         @Override
@@ -1495,7 +1686,6 @@ public final class HackusatedBlocks {
         @Override
         public void buildConfiguration(Table table) {
             if (Vars.net.client()) { table.add("[scarlet]Host/SP only[]").pad(6f); return; }
-            if (spawnTeam == null) spawnTeam = enemyPreset ? Team.crux : team;
 
             Table card = new Table(Tex.pane);
             card.margin(6f);
@@ -1507,7 +1697,7 @@ public final class HackusatedBlocks {
             for (int i = 0; i < teams.length; i++) {
                 final Team t = teams[i];
                 TextButton btn = teamRow.button(names[i], Styles.togglet, () -> spawnTeam = t).size(56f, 32f).pad(1f).get();
-                btn.update(() -> btn.setChecked(spawnTeam == t));
+                btn.update(() -> btn.setChecked(effectiveSpawnTeam() == t));
             }
             card.add(teamRow).row();
 
@@ -1570,21 +1760,40 @@ public final class HackusatedBlocks {
 
         private void spawnUnits(UnitType type) {
             if (Vars.net.client() || !Vars.state.isGame()) return;
-            Team target = spawnTeam != null ? spawnTeam : team;
+            Team target = effectiveSpawnTeam();
             for (int i = 0; i < spawnCount; i++) type.spawn(target, x + Mathf.range(8f), y + Mathf.range(8f));
             UiHelper.toastOk("Spawned " + spawnCount + "x " + type.localizedName + " (" + target.name + ")");
         }
 
+        @Override public byte version() {
+            return LegacySaveFormat.CURRENT_BUILDING_REVISION;
+        }
+
         @Override public void write(Writes write) {
             super.write(write);
-            write.b((spawnTeam != null ? spawnTeam : team).id);
-            write.i(spawnCount);
+            write.bool(spawnTeam != null);
+            write.b(spawnTeam != null ? spawnTeam.id : 0);
+            write.i(LegacySaveFormat.clampSpawnCount(spawnCount));
         }
 
         @Override public void read(Reads read, byte revision) {
             super.read(read, revision);
-            spawnTeam = Team.get(read.b() & 0xFF);
-            spawnCount = Mathf.clamp(read.i(), 1, 50);
+            if (revision >= 1) {
+                boolean hasExplicit = read.bool();
+                int rawTeam = read.b() & 0xFF;
+                spawnTeam = hasExplicit ? LegacySaveFormat.safeTeam(rawTeam, enemyPreset ? Team.crux : team) : null;
+                spawnCount = LegacySaveFormat.clampSpawnCount(read.i());
+            } else {
+                LegacySaveFormat.Mode mode = LegacySaveFormat.requireLegacyMode(enemyPreset ? "wave-spawner-pad" : "hackusated-spawner");
+                if (mode == LegacySaveFormat.Mode.V4_EMPTY) {
+                    spawnTeam = null;
+                    spawnCount = LegacySaveFormat.DEFAULT_SPAWN_COUNT;
+                } else {
+                    int rawTeam = read.b() & 0xFF;
+                    spawnTeam = LegacySaveFormat.safeTeam(rawTeam, enemyPreset ? Team.crux : team);
+                    spawnCount = LegacySaveFormat.clampSpawnCount(read.i());
+                }
+            }
         }
     }
 }
