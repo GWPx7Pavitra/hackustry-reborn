@@ -579,15 +579,17 @@ public final class HackusatedBlocks {
                         timer += Time.delta;
                         if (!Vars.net.client() && timer >= 15f) {
                             timer = 0f;
-                            Seq<Unit> enemies = new Seq<>();
-                            Groups.unit.each(u -> {
-                                if (u != null && u.team() != team && !u.dead() && u.within(x, y, 280f)) enemies.add(u);
+                            tmpNearbyTargets.clear();
+                            mindustry.entities.Units.nearbyEnemies(team, x, y, 280f, u -> {
+                                if (u != null && !u.dead()) tmpNearbyTargets.add(u);
                             });
-                            for (Unit u : enemies) {
+                            for (int i = 0; i < tmpNearbyTargets.size; i++) {
+                                Unit u = tmpNearbyTargets.get(i);
                                 if (!BossEncounterController.interceptInstantCheat(u, "Mind-Control Beacon", team)) {
                                     u.team(team);
                                 }
                             }
+                            tmpNearbyTargets.clear();
                         }
                     }
                     @Override public void draw() {
@@ -1695,6 +1697,8 @@ public final class HackusatedBlocks {
         return makeAuraBlock(id, name, desc, sz, range, (u, b) -> act.get(u));
     }
 
+    private static final Seq<Unit> tmpNearbyTargets = new Seq<>();
+
     private static Block makeAuraBlock(String id, String name, String desc, int sz, float range, arc.func.Cons2<Unit, Building> act) {
         return new Block(id) {
             {
@@ -1707,11 +1711,15 @@ public final class HackusatedBlocks {
                         timer += Time.delta;
                         if (!Vars.net.client() && timer >= 6f) {
                             timer = 0f;
-                            Seq<Unit> targets = new Seq<>();
-                            Groups.unit.each(u -> {
-                                if (u != null && u.team() != team && !u.dead() && u.within(x, y, range)) targets.add(u);
+                            tmpNearbyTargets.clear();
+                            mindustry.entities.Units.nearbyEnemies(team, x, y, range, u -> {
+                                if (u != null && !u.dead() && u.within(x, y, range)) tmpNearbyTargets.add(u);
                             });
-                            for (Unit u : targets) act.get(u, this);
+                            for (int i = 0; i < tmpNearbyTargets.size; i++) {
+                                Unit u = tmpNearbyTargets.get(i);
+                                if (u != null && !u.dead()) act.get(u, this);
+                            }
+                            tmpNearbyTargets.clear();
                         }
                     }
                 };
@@ -1894,15 +1902,17 @@ public final class HackusatedBlocks {
             timer += Time.delta;
             if (!Vars.net.client() && timer >= 15f) {
                 timer = 0f;
-                Seq<Unit> near = new Seq<>();
-                Groups.unit.each(u -> {
-                    if (u != null && !u.dead() && u.team() != target && u.within(x, y, 56f)) near.add(u);
+                tmpNearbyTargets.clear();
+                mindustry.entities.Units.nearby(null, x, y, 56f, u -> {
+                    if (u != null && !u.dead() && u.team() != target && u.within(x, y, 56f)) tmpNearbyTargets.add(u);
                 });
-                for (Unit u : near) {
+                for (int i = 0; i < tmpNearbyTargets.size; i++) {
+                    Unit u = tmpNearbyTargets.get(i);
                     if (!BossEncounterController.interceptInstantCheat(u, "Team Changer Pad", target)) {
                         u.team(target);
                     }
                 }
+                tmpNearbyTargets.clear();
             }
         }
 

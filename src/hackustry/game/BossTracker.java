@@ -19,6 +19,12 @@ public final class BossTracker {
     private final ObjectSet<Unit> encounterBosses = new ObjectSet<>();
     private final ObjectFloatMap<Unit> maxObservedShields = new ObjectFloatMap<>();
     private final Seq<Unit> active = new Seq<>();
+    // Reusable scratch collections to avoid per-frame GC churn in large battles (Part 20).
+    private final Seq<Unit> tmpPrev = new Seq<>();
+    private final Seq<Unit> tmpStaleEnc = new Seq<>();
+    private final ObjectSet<Unit> tmpSeen = new ObjectSet<>();
+    private final Seq<Unit> tmpStaleShields = new Seq<>();
+    private int scanCooldownTicks = 0;
 
     private static void ensureDefaultTypes() {
         if (!explicitBossTypes.isEmpty()) return;
@@ -68,8 +74,23 @@ public final class BossTracker {
         return playerTeam == null || team != playerTeam;
     }
 
+    /** Bounded-interval update: rescans Groups.unit at most every 6 ticks unless invalidated. */
+    public boolean updateThrottled(Team playerTeam) {
+        if (scanCooldownTicks > 0) {
+            scanCooldownTicks--;
+            return false;
+        }
+        scanCooldownTicks = 6;
+        return update(playerTeam);
+    }
+
+    public void invalidateScan() {
+        scanCooldownTicks = 0;
+    }
+
     /**
      * Prunes dead, removed, or converted bosses and rescans Groups.unit for active hostile bosses.
+     * Reuses internal scratch buffers to keep steady-state allocation minimal.
      * Returns true if the ordered list of tracked boss instances changed.
      */
     public boolean update(Team playerTeam) {
@@ -79,42 +100,44 @@ public final class BossTracker {
             return hadAny;
         }
 
-        // Snapshot previous membership before rebuilding.
-        Seq<Unit> prev = new Seq<>(active);
+        // Snapshot previous membership before rebuilding using reusable buffer.
+        tmpPrev.clear();
+        tmpPrev.addAll(active);
         active.clear();
 
         // Prune dead, detached, or converted encounter registrations.
-        Seq<Unit> staleEncounters = new Seq<>();
+        tmpStaleEnc.clear();
         for (Unit u : encounterBosses) {
             if (!isHostileAlive(u, playerTeam)) {
-                staleEncounters.add(u);
+                tmpStaleEnc.add(u);
             }
         }
-        for (Unit u : staleEncounters) {
+        for (int i = 0; i < tmpStaleEnc.size; i++) {
+            Unit u = tmpStaleEnc.get(i);
             encounterBosses.remove(u);
             maxObservedShields.remove(u, 0f);
         }
 
         // Collect all live hostile bosses by explicit type or encounter registration.
-        ObjectSet<Unit> seen = new ObjectSet<>();
+        tmpSeen.clear();
         for (Unit u : Groups.unit) {
             if (!isHostileAlive(u, playerTeam)) continue;
             if (!isBoss(u)) continue;
-            if (seen.add(u)) {
+            if (tmpSeen.add(u)) {
                 active.add(u);
                 updateObservedShield(u);
             }
         }
 
         // Drop observed shield records for any boss no longer active.
-        Seq<Unit> staleShields = new Seq<>();
+        tmpStaleShields.clear();
         for (ObjectFloatMap.Entry<Unit> e : maxObservedShields) {
-            if (!seen.contains(e.key)) {
-                staleShields.add(e.key);
+            if (!tmpSeen.contains(e.key)) {
+                tmpStaleShields.add(e.key);
             }
         }
-        for (Unit u : staleShields) {
-            maxObservedShields.remove(u, 0f);
+        for (int i = 0; i < tmpStaleShields.size; i++) {
+            maxObservedShields.remove(tmpStaleShields.get(i), 0f);
         }
 
         // Deterministic ordering: highest maxHealth first, then ascending unit id.
@@ -124,9 +147,9 @@ public final class BossTracker {
             return Integer.compare(a.id(), b.id());
         });
 
-        if (prev.size != active.size) return true;
-        for (int i = 0; i < prev.size; i++) {
-            if (prev.get(i) != active.get(i)) return true;
+        if (tmpPrev.size != active.size) return true;
+        for (int i = 0; i < tmpPrev.size; i++) {
+            if (tmpPrev.get(i) != active.get(i)) return true;
         }
         return false;
     }
@@ -151,6 +174,11 @@ public final class BossTracker {
         encounterBosses.clear();
         maxObservedShields.clear();
         active.clear();
+        tmpPrev.clear();
+        tmpStaleEnc.clear();
+        tmpSeen.clear();
+        tmpStaleShields.clear();
+        scanCooldownTicks = 0;
     }
 
     public static String formatHp(float value) {

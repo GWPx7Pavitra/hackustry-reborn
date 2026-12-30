@@ -465,3 +465,17 @@ tasks.register<JavaExec>("testCoopAndCrossMod") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("benchmarkLargeBattles") {
+    group = "verification"
+    description = "Runs reproducible headless JVM benchmark comparing naive whole-world scan vs spatial query + scratch-buffer reuse across 100, 500, and 2,000 units with aura towers, bosses, healers, adaptive particle shedding, and 5-world cleanup verification."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("PerformanceBenchmarkTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

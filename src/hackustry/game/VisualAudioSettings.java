@@ -89,6 +89,25 @@ public final class VisualAudioSettings {
     private static String lastVisualCueText = "";
     private static Color lastVisualCueColor = Color.valueOf("3df5e6");
     private static long lastVisualCueUntilMs = 0L;
+    // Adaptive cosmetic load-shedding (Part 20): gradually lowers particles under sustained frame pressure.
+    private static float adaptiveLoadFactor = 1.0f;
+
+    public static float updateLoadPressure(float frameMs) {
+        if (frameMs > 20f) {
+            adaptiveLoadFactor = Math.max(0f, adaptiveLoadFactor - 0.1f);
+        } else if (frameMs < 14f) {
+            adaptiveLoadFactor = Math.min(1f, adaptiveLoadFactor + 0.05f);
+        }
+        return adaptiveLoadFactor;
+    }
+
+    public static float adaptiveLoadFactor() {
+        return adaptiveLoadFactor;
+    }
+
+    public static void resetLoadPressure() {
+        adaptiveLoadFactor = 1.0f;
+    }
 
     private VisualAudioSettings() {}
 
@@ -153,10 +172,10 @@ public final class VisualAudioSettings {
         if (Core.settings != null) Core.settings.put(KEY_COMPACT, on);
     }
 
-    /** Decorative particles scale down cleanly on Low/Reduced Motion. */
+    /** Decorative particles scale down cleanly on Low/Reduced Motion or under sustained load. */
     public static float decorativeParticleScale() {
         if (reducedMotion()) return 0f;
-        return quality().particleScale;
+        return quality().particleScale * adaptiveLoadFactor;
     }
 
     /** Critical warning geometry (beams, tethers, orbital rings) is ALWAYS visible regardless of settings! */

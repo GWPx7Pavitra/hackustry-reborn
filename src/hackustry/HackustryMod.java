@@ -112,11 +112,13 @@ public class HackustryMod extends Mod {
             BossEncounterController.onBossDestroyedEvent(e.unit, currentPlayerTeam());
             if (bossTracker.isBoss(e.unit)) {
                 bossTracker.unregisterEncounterBoss(e.unit);
+                bossTracker.invalidateScan();
                 updateActiveBosses();
             }
         });
         Events.on(UnitChangeEvent.class, e -> {
             if (Vars.headless) return;
+            bossTracker.invalidateScan();
             updateActiveBosses();
         });
 
@@ -183,6 +185,7 @@ public class HackustryMod extends Mod {
                 }
             }
             waveWarnings.update(customPaused);
+            VisualAudioSettings.updateLoadPressure(Core.graphics.getDeltaTime() * 1000f);
             updateActiveBosses();
             handleHotkey();
         });
@@ -333,7 +336,7 @@ public class HackustryMod extends Mod {
         Team playerTeam = Vars.player != null
             ? Vars.player.team()
             : (Vars.state.rules != null ? Vars.state.rules.defaultTeam : Team.sharded);
-        boolean changed = bossTracker.update(playerTeam);
+        boolean changed = bossTracker.updateThrottled(playerTeam);
         if (changed) {
             rebuildBossRows();
         }
