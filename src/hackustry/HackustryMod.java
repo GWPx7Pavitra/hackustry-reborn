@@ -152,16 +152,14 @@ public class HackustryMod extends Mod {
 
     private void onClientLoad() {
         FeatureRegistry.applyAllPersisted();
-        HackustryFeatures.applyProgressionMode(FeatureRegistry.isEnabled("progression-mode"));
         mainDialog = new HackustryDialog();
 
-        // Safe Time Control hook: keep menus, dialogs, and toast fades responsive even at 0x Pause!
+        // Safe Time Control hook: keep menus, dialogs, and toast fades responsive (Scene.act uses graphics delta)
+        // while keeping frozen 0x battles strictly frozen even when a dialog is open.
         Time.setDeltaProvider(() -> {
             float base = Math.min(Core.graphics.getDeltaTime() * 60f, 3f);
-            if (!Vars.state.isPlaying() || Vars.net.active() || Core.scene == null || Core.scene.hasDialog()) {
-                return base;
-            }
-            return base * Math.max(0f, HackustryFeatures.timeSpeed);
+            boolean hasDialog = Core.scene != null && Core.scene.hasDialog();
+            return HackustryFeatures.computeGameDelta(base, Vars.state.isPlaying(), Vars.net.active(), hasDialog, HackustryFeatures.timeSpeed);
         });
 
         // Native Mindustry Settings category using SettingsTable.Setting so rebuild() preserves every item
@@ -198,12 +196,20 @@ public class HackustryMod extends Mod {
 
             table.checkPref("hackustry-reborn.hud-button", Vars.mobile);
             table.checkPref("hackustry-reborn.time-hud", !Vars.mobile);
-            table.checkPref("hackustry-reborn.feature.progression-mode", true, HackustryFeatures::applyProgressionMode);
-            table.checkPref("hackustry-reborn.feature.cheat-blocks", true, HackusatedBlocks::setMasterVisible);
-            table.checkPref("hackustry-reborn.feature.omega-core-refill", true, on -> HackusatedBlocks.omegaCoreAutoRefill = on);
-            table.checkPref("hackustry-reborn.feature.omega-core-aura-heal", true, on -> HackusatedBlocks.omegaCoreAuraHeal = on);
-            table.checkPref("hackustry-reborn.feature.alt-teleport", true, on -> HackustryFeatures.altTeleportActive = on);
-            table.checkPref("hackustry-reborn.feature.extended-zoom", true, on -> FeatureRegistry.setEnabled("extended-zoom", on));
+
+            table.pref(new SettingsTable.Setting("hackustry-reborn.features") {
+                @Override
+                public void add(SettingsTable t) {
+                    for (FeatureRegistry.Category cat : FeatureRegistry.Category.values()) {
+                        t.add("[accent]" + cat.title + "[]").left().padTop(6f).row();
+                        for (FeatureRegistry.Feature f : FeatureRegistry.byCategory(cat)) {
+                            if (f.desktopOnly && !Core.app.isDesktop()) continue;
+                            t.check(f.title, FeatureRegistry.isEnabled(f.id), on -> FeatureRegistry.setEnabled(f.id, on))
+                                .left().padLeft(4f).row();
+                        }
+                    }
+                }
+            });
 
             table.pref(new SettingsTable.Setting("hackustry-reborn.hint") {
                 @Override

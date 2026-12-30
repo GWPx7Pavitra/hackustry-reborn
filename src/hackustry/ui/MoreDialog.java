@@ -33,9 +33,9 @@ public class MoreDialog extends BaseDialog {
 
             p.button("Save Migration & Backups", Icon.book, saveMigrationDialog::show).row();
 
-            p.button("Disable All Features", Icon.cancel, () -> {
-                FeatureRegistry.disableAll();
-                UiHelper.toastOk("All Hackustry features disabled and restored.");
+            p.button("Disable All Cheats", Icon.cancel, () -> {
+                int disabled = FeatureRegistry.disableAllCheats();
+                UiHelper.toastOk("Disabled " + disabled + " cheat toggle(s). Progression policy & interface preferences preserved.");
                 if (onStateChanged != null) onStateChanged.run();
                 rebuild();
             }).row();

@@ -97,22 +97,26 @@ public class HackustryDialog extends BaseDialog {
         cont.add(menuRow).width(width).padBottom(10f).row();
         cont.image().color(Pal.accent).height(2f).width(width).padBottom(8f).row();
 
-        // Reversible feature toggles
+        // Separated policy, cheat toggles, and interface/accessibility preferences
         cont.pane(p -> {
             p.defaults().left().growX().padBottom(6f);
 
-            for (FeatureRegistry.Feature f : FeatureRegistry.all()) {
-                if (f.desktopOnly && !Core.app.isDesktop()) continue;
+            for (FeatureRegistry.Category cat : FeatureRegistry.Category.values()) {
+                p.add("[accent]" + cat.title + "[]").left().padTop(4f).padBottom(2f).row();
+                p.image().color(Pal.accent).height(1f).width(width - 28f).padBottom(4f).row();
+                for (FeatureRegistry.Feature f : FeatureRegistry.byCategory(cat)) {
+                    if (f.desktopOnly && !Core.app.isDesktop()) continue;
 
-                Table row = new Table();
-                row.left();
-                row.check("[white]" + f.title + "[]", FeatureRegistry.isEnabled(f.id), checked -> {
-                    FeatureRegistry.setEnabled(f.id, checked);
-                    if (statusLabel != null) statusLabel.setText(statusText());
-                }).left().row();
-                row.add("[gray]" + f.description + "[]")
-                    .left().wrap().width(width - 68f).padLeft(36f).padTop(-2f);
-                p.add(row).width(width - 24f).row();
+                    Table row = new Table();
+                    row.left();
+                    row.check("[white]" + f.title + "[]", FeatureRegistry.isEnabled(f.id), checked -> {
+                        FeatureRegistry.setEnabled(f.id, checked);
+                        if (statusLabel != null) statusLabel.setText(statusText());
+                    }).left().row();
+                    row.add("[gray]" + f.description + "[]")
+                        .left().wrap().width(width - 68f).padLeft(36f).padTop(-2f);
+                    p.add(row).width(width - 24f).row();
+                }
             }
         }).width(width).growY().padBottom(4f).row();
     }

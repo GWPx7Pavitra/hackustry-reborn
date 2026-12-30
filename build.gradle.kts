@@ -241,3 +241,17 @@ tasks.register<JavaExec>("testSaveProtection") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testReversibility") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for persisted false toggles, category separation, idempotency, rule preset snapshot/restore, cross-team/world isolation, 0x delta freeze, and ConfigIO v2/v1."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("ReversibilityTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

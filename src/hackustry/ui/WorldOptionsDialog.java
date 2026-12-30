@@ -5,6 +5,7 @@ import arc.graphics.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
+import hackustry.game.*;
 import mindustry.*;
 import mindustry.game.*;
 import mindustry.gen.*;
@@ -58,43 +59,35 @@ public class WorldOptionsDialog extends BaseDialog {
             addHeader("Rule Presets");
             Table presets = new Table();
             presets.defaults().size(138f, 38f).pad(2f);
-            presets.button("Default", () -> {
-                rules.infiniteResources = false;
-                rules.instantBuild = false;
-                rules.buildSpeedMultiplier = 1f;
-                rules.unitDamageMultiplier = 1f;
-                rules.unitHealthMultiplier = 1f;
-                rules.blockHealthMultiplier = 1f;
-                rules.disableUnitCap = false;
-                UiHelper.toastOk("Applied Default rules.");
+            presets.button("Factory Defaults", () -> {
+                WorldRulePresetManager.applyPreset(rules, WorldRulePresetManager.Preset.FACTORY_DEFAULTS);
+                UiHelper.toastOk("Applied Mindustry factory defaults.");
                 rebuildList(rules);
             });
             presets.button("Sandbox God", () -> {
-                rules.infiniteResources = true;
-                rules.instantBuild = true;
-                rules.disableUnitCap = true;
-                rules.buildSpeedMultiplier = 20f;
-                rules.unitDamageMultiplier = 10f;
-                rules.unitHealthMultiplier = 10f;
+                WorldRulePresetManager.applyPreset(rules, WorldRulePresetManager.Preset.SANDBOX_GOD);
                 UiHelper.toastOk("Applied Sandbox God preset!");
                 rebuildList(rules);
             });
             presets.button("Boss Rush", () -> {
-                rules.waves = true;
-                rules.waveTimer = true;
-                rules.waveSpacing = 600f;
-                rules.spawns = hackustry.world.HackusisPlanetGenerator.buildWaves(4);
+                WorldRulePresetManager.applyPreset(rules, WorldRulePresetManager.Preset.BOSS_RUSH);
                 UiHelper.toastWarn("Boss Rush enabled! Prepare for Singularity Overlord!");
                 rebuildList(rules);
             });
+            presets.row();
             presets.button("Ultra Fast", () -> {
-                rules.buildSpeedMultiplier = 50f;
-                rules.unitBuildSpeedMultiplier = 50f;
-                rules.unitMineSpeedMultiplier = 50f;
-                rules.solarMultiplier = 20f;
+                WorldRulePresetManager.applyPreset(rules, WorldRulePresetManager.Preset.ULTRA_FAST);
                 UiHelper.toastOk("Applied Ultra Fast factory preset!");
                 rebuildList(rules);
             });
+            presets.button("Restore Original", () -> {
+                if (WorldRulePresetManager.restoreOriginal(rules)) {
+                    UiHelper.toastOk("Restored original world rules before first preset.");
+                } else {
+                    UiHelper.toastInfo("No preset applied yet — original rules unchanged.");
+                }
+                rebuildList(rules);
+            }).disabled(b -> !WorldRulePresetManager.hasSnapshot(rules));
             listTable.add(presets).growX().center().padBottom(8f).row();
 
             addHeader("Quick Actions");

@@ -114,6 +114,10 @@ public final class HackusatedBlocks {
         applyVisibility();
     }
 
+    public static boolean isMasterVisible() {
+        return masterVisible;
+    }
+
     public static void setMasterVisible(boolean visible) {
         masterVisible = visible;
         applyVisibility();

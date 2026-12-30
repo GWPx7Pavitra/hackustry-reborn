@@ -19,6 +19,7 @@ public final class TitleBarUpdater {
     private TitleBarUpdater() {}
 
     public static void setEnabled(boolean on) {
+        boolean wasEnabled = enabled;
         enabled = on;
         if (!Core.app.isDesktop()) return;
 
@@ -26,7 +27,7 @@ public final class TitleBarUpdater {
             buildPrefix();
             timer = UPDATE_INTERVAL_SEC;
             tick();
-        } else {
+        } else if (wasEnabled) {
             lastTitle = null;
             Core.graphics.setTitle("Mindustry");
         }
@@ -45,7 +46,8 @@ public final class TitleBarUpdater {
 
     public static void tick() {
         if (!enabled || !Core.app.isDesktop()) return;
-        timer += Time.delta / 60f;
+        float dt = Core.graphics != null ? Core.graphics.getDeltaTime() : (Time.delta / 60f);
+        timer += Math.max(0f, dt);
         if (timer < UPDATE_INTERVAL_SEC) return;
         timer = 0f;
 

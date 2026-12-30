@@ -4,6 +4,7 @@ import arc.*;
 import arc.struct.*;
 import arc.util.*;
 import hackustry.content.*;
+import hackustry.game.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.entities.bullet.*;
@@ -170,6 +171,7 @@ public final class HackustryFeatures {
     private static final ObjectMap<Reconstructor, ReconstructorSnap> reconstructorSnaps = new ObjectMap<>();
     private static final ObjectIntMap<Block> cursedSizeSnaps = new ObjectIntMap<>();
     private static final ObjectMap<Turret, TurretSnap> turretSnaps = new ObjectMap<>();
+    private static final ObjectFloatMap<BulletType> sharedBulletLifetimeSnaps = new ObjectFloatMap<>();
     private static final ObjectMap<PointDefenseTurret, PointDefenseSnap> pdSnaps = new ObjectMap<>();
     private static final ObjectMap<SectorPreset, Boolean> sectorUnlockSnaps = new ObjectMap<>();
 
@@ -178,6 +180,7 @@ public final class HackustryFeatures {
     private static Float originalTeamBuildSpeed = null;
     private static Float originalTeamMineSpeed = null;
     private static Team boostedTeam = null;
+    private static Rules boostedRules = null;
 
     private static boolean fastBuildActive = false;
     private static boolean godModeActive = false;
@@ -195,7 +198,8 @@ public final class HackustryFeatures {
         FeatureRegistry.register(
             "progression-mode",
             "Tech Tree Progression Mode",
-            "ON: mine ores, breach Sentinel fortresses & conquer Sectors 1->5 to unlock OP gear. OFF: bypass & unlock everything instantly.",
+            "ON: mine ores, breach Sentinel fortresses & conquer Sectors 1->5 to unlock OP gear. OFF: temporary Cheat Bypass (never alters earned research).",
+            FeatureRegistry.Category.POLICY,
             false,
             true,
             HackustryFeatures::applyProgressionMode
@@ -205,6 +209,7 @@ public final class HackustryFeatures {
             "reconstructors",
             "Instant Free Reconstructors",
             "Removes item/power/liquid costs and sets construct time near zero.",
+            FeatureRegistry.Category.CHEAT,
             false,
             false,
             HackustryFeatures::applyReconstructors
@@ -214,6 +219,7 @@ public final class HackustryFeatures {
             "power-sources",
             "Infinite Power Source",
             "Upgrades vanilla Power Source to produce 60B power/sec (NaN-safe).",
+            FeatureRegistry.Category.CHEAT,
             false,
             false,
             HackustryFeatures::applyPowerSource
@@ -223,6 +229,7 @@ public final class HackustryFeatures {
             "cursed-mode",
             "Cursed Mode",
             "Shrinks non-core block footprints by 2 (min 1x1). Reverses cleanly.",
+            FeatureRegistry.Category.CHEAT,
             false,
             false,
             HackustryFeatures::applyCursedMode
@@ -232,6 +239,7 @@ public final class HackustryFeatures {
             "op-turrets",
             "OP Turrets",
             "Ultra fire rate, zero inaccuracy/recoil, instant turn, huge range, air+ground.",
+            FeatureRegistry.Category.CHEAT,
             false,
             false,
             HackustryFeatures::applyOpTurrets
@@ -240,7 +248,8 @@ public final class HackustryFeatures {
         FeatureRegistry.register(
             "cheat-blocks",
             "Show Cheat Blocks",
-            "Master toggle for all 11 Hackusated blocks (Omega Core, Turret, Dome, Drill, Portal, Walls, etc.).",
+            "Master visibility toggle for Hackusated blocks. Preserves your individual per-block choices in Blocks Explorer.",
+            FeatureRegistry.Category.CHEAT,
             false,
             true,
             HackusatedBlocks::setMasterVisible
@@ -250,6 +259,7 @@ public final class HackustryFeatures {
             "omega-core-refill",
             "Omega Core Auto-Refill",
             "Automatically refills every item in placed Omega Cores up to 1,000,000.",
+            FeatureRegistry.Category.CHEAT,
             false,
             true,
             on -> HackusatedBlocks.omegaCoreAutoRefill = on
@@ -259,36 +269,17 @@ public final class HackustryFeatures {
             "omega-core-aura-heal",
             "Omega Core Aura Heal",
             "Passively repairs friendly damaged blocks within 40 tiles of any Omega Core.",
+            FeatureRegistry.Category.CHEAT,
             false,
             true,
             on -> HackusatedBlocks.omegaCoreAuraHeal = on
         );
 
         FeatureRegistry.register(
-            "hackusated-conveyor",
-            "Hackusated Conveyor",
-            "Individual toggle for the ultra-fast invincible Hackusated Conveyor.",
-            false,
-            true,
-            on -> HackusatedBlocks.setBlockEnabled("hackusated-conveyor", on)
-        );
-
-        FeatureRegistry.register(
-            "hackusated-walls",
-            "Hackusated Walls (1x1 & 2x2)",
-            "Individual toggle for invincible 1x1 and 2x2 Hackusated Walls.",
-            false,
-            true,
-            on -> {
-                HackusatedBlocks.setBlockEnabled("hackusated-wall", on);
-                HackusatedBlocks.setBlockEnabled("hackusated-wall-large", on);
-            }
-        );
-
-        FeatureRegistry.register(
             "launch-anywhere",
             "Launch Anywhere",
             "Unlocks sector presets and enables PlanetDialog debug sector selection.",
+            FeatureRegistry.Category.CHEAT,
             false,
             false,
             HackustryFeatures::applyLaunchAnywhere
@@ -298,6 +289,7 @@ public final class HackustryFeatures {
             "fast-build",
             "Fast Build & Mine",
             "10x build and mining speed for your team in singleplayer/host games.",
+            FeatureRegistry.Category.CHEAT,
             false,
             false,
             on -> {
@@ -310,6 +302,7 @@ public final class HackustryFeatures {
             "god-mode",
             "God Mode (Player Unit)",
             "Keeps your controlled unit at full HP with high shield in singleplayer/host.",
+            FeatureRegistry.Category.CHEAT,
             false,
             false,
             on -> godModeActive = on
@@ -319,6 +312,7 @@ public final class HackustryFeatures {
             "title-bar",
             "Informative Title Bar",
             "Shows Mindustry build, mod count, and live game/sector status in window title.",
+            FeatureRegistry.Category.INTERFACE,
             true,
             true,
             on -> {
@@ -331,6 +325,7 @@ public final class HackustryFeatures {
             "alt-teleport",
             "Alt + Click Teleport",
             "Hold Alt and click anywhere on the map to teleport your unit (desktop, SP/host).",
+            FeatureRegistry.Category.CHEAT,
             true,
             true,
             on -> altTeleportActive = on
@@ -340,6 +335,7 @@ public final class HackustryFeatures {
             "extended-zoom",
             "Extended Camera Zoom",
             "Unlocks extreme zoom-out / zoom-in camera limits across the whole map.",
+            FeatureRegistry.Category.INTERFACE,
             false,
             true,
             HackustryFeatures::applyExtendedZoom
@@ -376,6 +372,15 @@ public final class HackustryFeatures {
         }
     }
 
+    /** Computes effective game delta. Frozen 0x battles stay strictly frozen even when dialogs open. */
+    public static float computeGameDelta(float rawBaseDelta, boolean isPlaying, boolean netActive, boolean hasDialog, float speed) {
+        if (!isPlaying || netActive) return rawBaseDelta;
+        float clamped = Math.max(0f, speed);
+        if (clamped <= 0f) return 0f;
+        if (hasDialog) return rawBaseDelta;
+        return rawBaseDelta * clamped;
+    }
+
     public static void update() {
         if (Vars.headless) return;
 
@@ -401,39 +406,57 @@ public final class HackustryFeatures {
         }
 
         if (fastBuildActive && Vars.player != null && Vars.state.rules != null) {
-            Team team = Vars.player.team();
-            if (boostedTeam != null && boostedTeam != team) {
-                restoreTeamSpeeds();
+            applyFastBuild(Vars.player.team(), Vars.state.rules);
+        }
+    }
+
+    /** Applies or transfers the fast-build/mine boost for the active player team inside a single Rules instance. */
+    public static void applyFastBuild(Team team, Rules rules) {
+        if (!fastBuildActive || rules == null) return;
+        if (boostedRules != null && boostedRules != rules) {
+            clearTeamSpeedSnapshot();
+        }
+        if (boostedTeam != null && boostedTeam != team) {
+            restoreTeamSpeeds(rules);
+        }
+        if (team != null) {
+            Rules.TeamRule tr = rules.teams.get(team);
+            if (boostedTeam != team) {
+                originalTeamBuildSpeed = tr.buildSpeedMultiplier;
+                originalTeamMineSpeed = tr.unitMineSpeedMultiplier;
+                boostedTeam = team;
+                boostedRules = rules;
             }
-            if (team != null) {
-                Rules.TeamRule tr = Vars.state.rules.teams.get(team);
-                if (boostedTeam != team) {
-                    originalTeamBuildSpeed = tr.buildSpeedMultiplier;
-                    originalTeamMineSpeed = tr.unitMineSpeedMultiplier;
-                    boostedTeam = team;
-                }
-                if (tr.buildSpeedMultiplier < 10f) tr.buildSpeedMultiplier = 10f;
-                if (tr.unitMineSpeedMultiplier < 10f) tr.unitMineSpeedMultiplier = 10f;
-            }
+            if (tr.buildSpeedMultiplier < 10f) tr.buildSpeedMultiplier = 10f;
+            if (tr.unitMineSpeedMultiplier < 10f) tr.unitMineSpeedMultiplier = 10f;
         }
     }
 
     public static void onWorldReset() {
-        // Don't leak stale team rule refs across maps
+        // Reset temporary speed and clear world-scoped team/preset references so nothing leaks across worlds.
+        timeSpeed = 1f;
+        clearTeamSpeedSnapshot();
+        WorldRulePresetManager.clear();
+    }
+
+    private static void clearTeamSpeedSnapshot() {
         originalTeamBuildSpeed = null;
         originalTeamMineSpeed = null;
         boostedTeam = null;
+        boostedRules = null;
     }
 
     private static void restoreTeamSpeeds() {
-        if (boostedTeam != null && Vars.state.rules != null) {
-            Rules.TeamRule tr = Vars.state.rules.teams.get(boostedTeam);
+        restoreTeamSpeeds(Vars.state != null ? Vars.state.rules : null);
+    }
+
+    private static void restoreTeamSpeeds(Rules activeRules) {
+        if (boostedTeam != null && boostedRules != null && activeRules == boostedRules) {
+            Rules.TeamRule tr = boostedRules.teams.get(boostedTeam);
             if (originalTeamBuildSpeed != null) tr.buildSpeedMultiplier = originalTeamBuildSpeed;
             if (originalTeamMineSpeed != null) tr.unitMineSpeedMultiplier = originalTeamMineSpeed;
         }
-        originalTeamBuildSpeed = null;
-        originalTeamMineSpeed = null;
-        boostedTeam = null;
+        clearTeamSpeedSnapshot();
     }
 
     private static void applyReconstructors(boolean enabled) {
@@ -506,8 +529,10 @@ public final class HackustryFeatures {
                 }
 
                 if (!(b instanceof Turret t)) return;
-                if (!turretSnaps.containsKey(t)) {
-                    turretSnaps.put(t, new TurretSnap(t));
+                TurretSnap snap = turretSnaps.get(t);
+                if (snap == null) {
+                    snap = new TurretSnap(t);
+                    turretSnaps.put(t, snap);
                 }
 
                 t.reload = 1f;
@@ -529,20 +554,28 @@ public final class HackustryFeatures {
                     pt.shootType.collidesGround = true;
                     pt.shootType.collidesAir = true;
                     if (pt instanceof LaserTurret lt) {
-                        lt.range = Math.max(lt.range, 999f);
+                        lt.range = Math.max(snap.range, 999f);
                         lt.shootDuration = 999f;
-                        if (lt.shootType instanceof LaserBulletType lb) {
-                            lb.length = Math.max(lb.length, 999f);
+                        if (lt.shootType instanceof LaserBulletType lb && snap.bulletLength >= 0f) {
+                            lb.length = Math.max(snap.bulletLength, 999f);
                         }
                     }
                 } else if (t instanceof ItemTurret it) {
-                    float newRange = Math.max(it.range * 1.8f, 480f);
-                    float scale = it.range > 0f ? newRange / it.range : 1.8f;
+                    // Always compute from the original snapshot so reapplying OP Turrets is strictly idempotent.
+                    float newRange = Math.max(snap.range * 1.8f, 480f);
+                    float scale = snap.range > 0f ? newRange / snap.range : 1.8f;
                     it.range = newRange;
                     if (it.ammoTypes != null) {
-                        for (BulletType bt : it.ammoTypes.values()) {
-                            if (bt != null && bt.lifetime > 0f) {
-                                bt.lifetime = Math.min(bt.lifetime * scale, 600f);
+                        for (ObjectMap.Entry<Item, BulletType> e : it.ammoTypes) {
+                            BulletType bt = e.value;
+                            if (bt == null) continue;
+                            float baseLife = snap.itemBulletLifetimes.get(e.key, bt.lifetime);
+                            if (!sharedBulletLifetimeSnaps.containsKey(bt)) {
+                                sharedBulletLifetimeSnaps.put(bt, baseLife);
+                            }
+                            if (baseLife > 0f) {
+                                float origShared = sharedBulletLifetimeSnaps.get(bt, baseLife);
+                                bt.lifetime = Math.min(origShared * scale, 600f);
                             }
                         }
                     }
@@ -560,6 +593,11 @@ public final class HackustryFeatures {
                 entry.value.restore(entry.key);
             }
             turretSnaps.clear();
+
+            for (ObjectFloatMap.Entry<BulletType> entry : sharedBulletLifetimeSnaps) {
+                entry.key.lifetime = entry.value;
+            }
+            sharedBulletLifetimeSnaps.clear();
 
             for (ObjectMap.Entry<PointDefenseTurret, PointDefenseSnap> entry : pdSnaps) {
                 entry.value.restore(entry.key);
