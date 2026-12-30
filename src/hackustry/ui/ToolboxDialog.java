@@ -35,6 +35,19 @@ public class ToolboxDialog extends BaseDialog {
     private float bubbleRadius = 120f;
     private float bubbleDuration = 10f;
     private TimeControlEngine.TargetMode freezeMode = TimeControlEngine.TargetMode.LOCAL_BUBBLE;
+    private WorldEditEngine.CatalogKind terrainKind = WorldEditEngine.CatalogKind.FLOOR;
+    private WorldEditEngine.BrushShape brushShape = WorldEditEngine.BrushShape.SQUARE;
+    private String terrainSearch = "";
+    private String terrainMod = "All";
+    private boolean eraseOreMode = false;
+    private boolean protectOccupied = true;
+    private boolean allowDestructive = false;
+    private long terrainSeed = 1337L;
+    private int selX0 = 0, selY0 = 0, selX1 = 6, selY1 = 6;
+    private int dstX = 10, dstY = 10;
+    private Block selectedBrush = null;
+    private Block replaceFrom = null;
+    private Block replaceTo = null;
 
     public ToolboxDialog() {
         super("Toolbox & Cheat Studio");
@@ -532,64 +545,271 @@ public class ToolboxDialog extends BaseDialog {
     }
 
     private void buildTerrainTab(float width) {
-        header("Terrain Painter (Around Player, SP/Host)");
-        Label radLbl = body.add("Brush radius: " + brushRadius + " (" + (brushRadius * 2 + 1) + "x" + (brushRadius * 2 + 1) + ")").left().get();
+        header("Checkpoints & Recoverable World Editing (Offline Only)");
+        String blockReason = WorldEditEngine.unavailableReason();
+        boolean offlineOk = blockReason == null;
+        if (!offlineOk) {
+            body.add("[gold]" + blockReason + "[]").wrap().width(width).left().padBottom(6f).row();
+        }
+
+        // Checkpoints bar
+        Label cpLbl = body.add("").left().padBottom(4f).get();
+        Runnable refreshCpLbl = () -> {
+            WorldEditEngine.CheckpointInfo cp = WorldEditEngine.lastCheckpoint();
+            if (cp == null) {
+                cpLbl.setText("Checkpoint: [gold]None for this world[] (required before destructive edits)");
+            } else if (cp.verified) {
+                cpLbl.setText("Checkpoint: [lime]" + cp.name + "[] (verified readable, wave " + cp.wave + ")");
+            } else {
+                cpLbl.setText("Checkpoint: [scarlet]" + cp.name + " FAILED (" + cp.error + ")[]");
+            }
+        };
+        refreshCpLbl.run();
+        body.row();
+
+        Table cpRow = new Table();
+        cpRow.defaults().height(36f).pad(2f);
+        cpRow.button("Save Checkpoint", Icon.save, () ->
+            Vars.ui.showTextInput("Named Checkpoint", "Save slot name:", 48, "EditBackup-" + Vars.state.wave, false, name -> {
+                var cp = WorldEditEngine.createCheckpoint(name);
+                refreshCpLbl.run();
+                if (cp.verified) UiHelper.toastOk("Verified checkpoint '" + cp.name + "' saved.");
+                else UiHelper.toastWarn("Checkpoint verification failed: " + cp.error);
+            })
+        ).disabled(!offlineOk);
+        cpRow.button("Restore Copy", Icon.copy, () -> {
+            var cp = WorldEditEngine.lastCheckpoint();
+            if (cp == null) { UiHelper.toastWarn("Create a checkpoint first."); return; }
+            var copy = WorldEditEngine.restoreIntoCopy(cp, cp.name + " (Copy)");
+            if (copy.verified) UiHelper.toastOk("Restored copy '" + copy.name + "' into separate save slot.");
+            else UiHelper.toastWarn("Copy failed: " + copy.error);
+        }).disabled(!offlineOk);
+        cpRow.button("Load Checkpoint", Icon.refresh, () -> {
+            var cp = WorldEditEngine.lastCheckpoint();
+            if (cp == null) { UiHelper.toastWarn("Create a checkpoint first."); return; }
+            Vars.ui.showConfirm("Load Checkpoint", "Replace live world with verified checkpoint '" + cp.name + "'?", () -> {
+                var res = WorldEditEngine.loadCheckpoint(cp);
+                if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+                refreshCpLbl.run();
+            });
+        }).disabled(!offlineOk);
+        cpRow.button("Undo (" + WorldEditEngine.undoCount() + ")", Icon.undo, () -> {
+            var res = WorldEditEngine.undo();
+            if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+            rebuildBody();
+        }).disabled(!offlineOk || !WorldEditEngine.canUndo());
+        cpRow.button("Redo (" + WorldEditEngine.redoCount() + ")", Icon.redo, () -> {
+            var res = WorldEditEngine.redo();
+            if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+            rebuildBody();
+        }).disabled(!offlineOk || !WorldEditEngine.canRedo());
+        body.add(cpRow).left().padBottom(8f).row();
+
+        // Pending mobile confirmation / cancel banner
+        WorldEditEngine.PendingAction pending = WorldEditEngine.pendingPreview();
+        if (pending != null) {
+            Table conf = new Table(Tex.pane);
+            conf.margin(6f);
+            conf.add("[accent]Preview staged:[] " + pending.label + " (" + pending.tiles.size + " tiles)").left().padRight(8f);
+            conf.button("Confirm", Icon.ok, () -> {
+                var res = WorldEditEngine.commitPending();
+                if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+                rebuildBody();
+            }).size(110f, 36f).pad(2f);
+            conf.button("Cancel", Icon.cancel, () -> {
+                WorldEditEngine.cancelPending();
+                UiHelper.toastInfo("Preview cancelled; zero tiles changed.");
+                rebuildBody();
+            }).size(100f, 36f).pad(2f);
+            body.add(conf).left().padBottom(8f).row();
+        }
+
+        header("Brush, Shapes, Seeded Veins & Lakes");
+        Table brushRow = new Table();
+        brushRow.defaults().height(34f).pad(2f);
+        ButtonGroup<TextButton> shapeGrp = new ButtonGroup<>();
+        for (WorldEditEngine.BrushShape sh : WorldEditEngine.BrushShape.values()) {
+            TextButton sb = brushRow.button(sh.name(), Styles.togglet, () -> brushShape = sh)
+                .group(shapeGrp).minWidth(Vars.mobile ? 76f : 90f).get();
+            if (sh == brushShape) sb.setChecked(true);
+        }
+        body.add(brushRow).left().padBottom(4f).row();
+
+        Label radLbl = body.add("Radius: " + brushRadius + " | Seed: " + terrainSeed).left().get();
         body.row();
         Table radRow = new Table();
+        radRow.defaults().height(34f).pad(2f);
         for (int r : new int[]{0, 1, 2, 3, 5, 8}) {
-            radRow.button((r * 2 + 1) + "x" + (r * 2 + 1), () -> {
+            radRow.button("r=" + r, () -> {
                 brushRadius = r;
-                radLbl.setText("Brush radius: " + brushRadius + " (" + (brushRadius * 2 + 1) + "x" + (brushRadius * 2 + 1) + ")");
-            }).size(66f, 34f).pad(2f);
+                radLbl.setText("Radius: " + brushRadius + " | Seed: " + terrainSeed);
+            }).minWidth(54f);
         }
-        body.add(radRow).left().padBottom(8f).row();
+        radRow.button("New Seed", Icon.refresh, () -> {
+            terrainSeed = Math.abs(Time.millis() % 99999L) + 1L;
+            radLbl.setText("Radius: " + brushRadius + " | Seed: " + terrainSeed);
+        }).minWidth(100f);
+        radRow.check("Protect Cores/Occupied", protectOccupied, on -> protectOccupied = on).padLeft(8f);
+        radRow.check("Allow Destructive (CP)", allowDestructive, on -> allowDestructive = on).padLeft(6f);
+        body.add(radRow).left().padBottom(6f).row();
 
-        body.add("[accent]Ores / Overlays[]").left().padBottom(4f).row();
-        Table ores = new Table();
+        Table paintActs = new Table();
+        paintActs.defaults().height(36f).pad(2f).disabled(!offlineOk);
+        paintActs.button("Stage Brush Preview", Icon.eye, () -> {
+            if (Vars.player == null) return;
+            Block b = eraseOreMode ? Blocks.air : selectedBrush;
+            WorldEditEngine.CatalogKind k = eraseOreMode ? WorldEditEngine.CatalogKind.ORE : terrainKind;
+            int px = Vars.player.tileX(), py = Vars.player.tileY();
+            var tiles = WorldEditEngine.previewBrushTiles(brushShape, px, py, px + brushRadius, py + brushRadius, brushRadius,
+                Seq.with(new arc.math.geom.Point2(px, py)));
+            WorldEditEngine.stagePreview(brushShape.name() + " " + (b == null ? "air" : b.localizedName),
+                tiles, b, k, protectOccupied, allowDestructive);
+            rebuildBody();
+        });
+        paintActs.button("Paint Vein", Icon.terrain, () -> {
+            if (Vars.player == null || selectedBrush == null) { UiHelper.toastWarn("Pick an ore first."); return; }
+            var tiles = WorldEditEngine.previewVeinTiles(Vars.player.tileX(), Vars.player.tileY(), Math.max(2, brushRadius), terrainSeed, 0.72f);
+            WorldEditEngine.stagePreview("Seeded Vein (" + terrainSeed + ") " + selectedBrush.localizedName,
+                tiles, selectedBrush, WorldEditEngine.CatalogKind.ORE, protectOccupied, allowDestructive);
+            rebuildBody();
+        });
+        paintActs.button("Paint Lake", Icon.waves, () -> {
+            if (Vars.player == null || selectedBrush == null) { UiHelper.toastWarn("Pick a liquid pool first."); return; }
+            var tiles = WorldEditEngine.previewLakeTiles(Vars.player.tileX(), Vars.player.tileY(), Math.max(2, brushRadius), terrainSeed);
+            WorldEditEngine.stagePreview("Seeded Lake (" + terrainSeed + ") " + selectedBrush.localizedName,
+                tiles, selectedBrush, WorldEditEngine.CatalogKind.POOL, protectOccupied, allowDestructive);
+            rebuildBody();
+        });
+        body.add(paintActs).left().padBottom(8f).row();
+
+        header("Search All Registered Content (No 40-Floor Limit)");
+        Table kindRow = new Table();
+        kindRow.defaults().height(34f).pad(2f);
+        ButtonGroup<TextButton> kindGrp = new ButtonGroup<>();
+        for (WorldEditEngine.CatalogKind k : WorldEditEngine.CatalogKind.values()) {
+            TextButton kb = kindRow.button(k.name(), Styles.togglet, () -> {
+                terrainKind = k;
+                eraseOreMode = false;
+                rebuildBody();
+            }).group(kindGrp).minWidth(80f).get();
+            if (k == terrainKind && !eraseOreMode) kb.setChecked(true);
+        }
+        kindRow.button("ERASE ORE", Styles.togglet, () -> {
+            terrainKind = WorldEditEngine.CatalogKind.ORE;
+            eraseOreMode = true;
+            selectedBrush = Blocks.air;
+            rebuildBody();
+        }).group(kindGrp).minWidth(100f).checked(eraseOreMode);
+        body.add(kindRow).left().padBottom(4f).row();
+
+        Table filterRow = new Table();
+        TextField searchTf = filterRow.field(terrainSearch, val -> {
+            terrainSearch = val == null ? "" : val;
+            rebuildBody();
+        }).width(Math.min(280f, width * 0.55f)).get();
+        searchTf.setMessageText("Search floors, ores, pools, blocks...");
+        Table modRow = new Table();
+        modRow.defaults().height(32f).pad(1f);
+        ButtonGroup<TextButton> modGrp = new ButtonGroup<>();
+        Seq<String> mods = new Seq<>();
+        mods.add("All");
+        mods.addAll(WorldEditEngine.registeredMods());
+        for (String m : mods) {
+            TextButton mb = modRow.button(m, Styles.togglet, () -> {
+                terrainMod = m;
+                rebuildBody();
+            }).group(modGrp).minWidth(72f).get();
+            if (m.equals(terrainMod)) mb.setChecked(true);
+        }
+        filterRow.pane(modRow).growX().height(38f).padLeft(6f);
+        body.add(filterRow).width(width).left().padBottom(6f).row();
+
+        Seq<Block> matches = WorldEditEngine.searchCatalog(terrainKind, terrainSearch, terrainMod);
+        body.add("[gray]Showing " + matches.size + " registered " + terrainKind.name().toLowerCase() + " entries (mod=" + terrainMod + ")[]")
+            .left().padBottom(4f).row();
+        Table grid = new Table();
         int cols = Vars.mobile ? 2 : 4;
         float bw = Math.max(130f, (width - 24f) / cols);
         int i = 0;
-        for (Block b : Vars.content.blocks()) {
-            if (!(b instanceof OverlayFloor)) continue;
-            ores.button(btn -> {
+        for (Block b : matches) {
+            boolean sel = selectedBrush == b;
+            grid.button(btn -> {
                 btn.left();
                 btn.image(b.uiIcon).size(24f).padRight(6f);
-                btn.add(b.localizedName).ellipsis(true).left().growX();
-            }, () -> paintAroundPlayer(b, true)).size(bw, 40f).pad(2f);
-            if (++i % cols == 0) ores.row();
+                btn.add((sel ? "[accent]* " : "") + b.localizedName).ellipsis(true).left().growX();
+            }, () -> {
+                selectedBrush = b;
+                eraseOreMode = false;
+                if (Vars.player != null) {
+                    var tiles = WorldEditEngine.previewBrushTiles(brushShape, Vars.player.tileX(), Vars.player.tileY(),
+                        Vars.player.tileX() + brushRadius, Vars.player.tileY() + brushRadius, brushRadius,
+                        Seq.with(new arc.math.geom.Point2(Vars.player.tileX(), Vars.player.tileY())));
+                    WorldEditEngine.stagePreview(brushShape.name() + " " + b.localizedName,
+                        tiles, b, terrainKind, protectOccupied, allowDestructive);
+                }
+                rebuildBody();
+            }).size(bw, 40f).pad(2f);
+            if (++i % cols == 0) grid.row();
         }
-        body.add(ores).left().padBottom(10f).row();
+        body.add(grid).left().padBottom(12f).row();
 
-        body.add("[accent]Floors (First 40)[]").left().padBottom(4f).row();
-        Table floors = new Table();
-        int fcount = 0;
-        for (Block b : Vars.content.blocks()) {
-            if (!(b instanceof Floor) || b instanceof OverlayFloor) continue;
-            if (fcount >= 40) break;
-            floors.button(btn -> {
-                btn.left();
-                btn.image(b.uiIcon).size(24f).padRight(6f);
-                btn.add(b.localizedName).ellipsis(true).left().growX();
-            }, () -> paintAroundPlayer(b, false)).size(bw, 40f).pad(2f);
-            if (++fcount % cols == 0) floors.row();
-        }
-        body.add(floors).left().row();
-    }
+        header("Base Selection, Copy, Rotate, Paste, Move & Replace");
+        var clip = WorldEditEngine.activeClipboard();
+        body.add("Selection: (" + selX0 + "," + selY0 + ") to (" + selX1 + "," + selY1 + ") -> Dst (" + dstX + "," + dstY + ")"
+            + " | Clipboard: " + (clip == null ? "[gray]empty[]" : "[accent]" + clip.entries.size + " building(s), rot=" + (WorldEditEngine.clipboardRotation() * 90) + "deg[]"))
+            .left().padBottom(4f).row();
+        Table baseRow = new Table();
+        baseRow.defaults().height(36f).pad(2f).disabled(!offlineOk);
+        baseRow.button("Select 12x12 Here", Icon.zoom, () -> {
+            if (Vars.player == null) return;
+            selX0 = Vars.player.tileX() - 6; selY0 = Vars.player.tileY() - 6;
+            selX1 = Vars.player.tileX() + 6; selY1 = Vars.player.tileY() + 6;
+            rebuildBody();
+        });
+        baseRow.button("Copy", Icon.copy, () -> {
+            var c = WorldEditEngine.captureBase(selX0, selY0, selX1, selY1, "Base Copy");
+            UiHelper.toastOk("Copied " + c.entries.size + " building(s)" + (c.warnings.isEmpty() ? "" : " (" + c.warnings.size + " warning(s))"));
+            rebuildBody();
+        });
+        baseRow.button("Rotate +90", Icon.rotate, () -> {
+            WorldEditEngine.setClipboardRotation(WorldEditEngine.clipboardRotation() + 1);
+            rebuildBody();
+        });
+        baseRow.button("Set Dst Here", Icon.move, () -> {
+            if (Vars.player == null) return;
+            dstX = Vars.player.tileX(); dstY = Vars.player.tileY();
+            rebuildBody();
+        });
+        baseRow.button("Paste", Icon.paste, () -> {
+            var res = WorldEditEngine.pasteBase(WorldEditEngine.activeClipboard(), dstX, dstY,
+                WorldEditEngine.clipboardRotation(), !protectOccupied);
+            if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+            rebuildBody();
+        });
+        baseRow.button("Move", Icon.export, () -> {
+            var res = WorldEditEngine.moveBase(selX0, selY0, selX1, selY1, dstX, dstY,
+                WorldEditEngine.clipboardRotation(), !protectOccupied);
+            if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+            rebuildBody();
+        });
+        body.add(baseRow).left().padBottom(4f).row();
 
-    private void paintAroundPlayer(Block b, boolean overlay) {
-        if (!checkGame()) return;
-        int px = Vars.player.tileX(), py = Vars.player.tileY();
-        int painted = 0;
-        for (int dx = -brushRadius; dx <= brushRadius; dx++) {
-            for (int dy = -brushRadius; dy <= brushRadius; dy++) {
-                Tile t = Vars.world.tile(px + dx, py + dy);
-                if (t == null) continue;
-                if (overlay) t.setOverlay(b);
-                else if (b instanceof Floor f) t.setFloor(f);
-                painted++;
-            }
-        }
-        UiHelper.toastOk("Painted " + painted + " tiles with " + b.localizedName);
+        Table repRow = new Table();
+        repRow.defaults().height(34f).pad(2f).disabled(!offlineOk);
+        repRow.button("Replace From: " + (replaceFrom == null ? "pick" : replaceFrom.localizedName), () -> {
+            if (selectedBrush != null && !(selectedBrush instanceof Floor)) { replaceFrom = selectedBrush; rebuildBody(); }
+            else UiHelper.toastInfo("Pick a Block in the catalog first.");
+        });
+        repRow.button("To: " + (replaceTo == null ? "pick" : replaceTo.localizedName), () -> {
+            if (selectedBrush != null && !(selectedBrush instanceof Floor)) { replaceTo = selectedBrush; rebuildBody(); }
+            else UiHelper.toastInfo("Pick a Block in the catalog first.");
+        });
+        repRow.button("Run Replace", Icon.hammer, () -> {
+            var res = WorldEditEngine.replaceBlockInRegion(selX0, selY0, selX1, selY1, replaceFrom, replaceTo);
+            if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+            rebuildBody();
+        });
+        body.add(repRow).left().row();
     }
 
     private void buildWeatherTab(float width) {

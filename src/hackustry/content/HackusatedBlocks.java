@@ -1080,13 +1080,11 @@ public final class HackusatedBlocks {
                             UiHelper.toastWarn("No ore overlay exists for " + item.localizedName);
                             return;
                         }
-                        for (int dx = -2; dx <= 2; dx++) {
-                            for (int dy = -2; dy <= 2; dy++) {
-                                Tile tile = Vars.world.tile(tileX() + dx, tileY() + dy);
-                                if (tile != null) tile.setOverlay(oreBlock);
-                            }
-                        }
-                        UiHelper.toastOk("Painted 5x5 " + item.localizedName + " ore!");
+                        Seq<arc.math.geom.Point2> coords = WorldEditEngine.previewBrushTiles(
+                            WorldEditEngine.BrushShape.SQUARE, tileX(), tileY(), tileX(), tileY(), 2, null);
+                        var res = WorldEditEngine.paintTiles(coords, oreBlock, WorldEditEngine.CatalogKind.ORE,
+                            "Ore Tiler: " + item.localizedName, true);
+                        if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
                     }
                 };
             }
@@ -1116,14 +1114,16 @@ public final class HackusatedBlocks {
                             UiHelper.toastWarn("No liquid floor exists for " + liq.localizedName);
                             return;
                         }
+                        Seq<arc.math.geom.Point2> coords = new Seq<>();
                         for (int dx = -2; dx <= 2; dx++) {
                             for (int dy = -2; dy <= 2; dy++) {
                                 if (dx == 0 && dy == 0) continue;
-                                Tile tile = Vars.world.tile(tileX() + dx, tileY() + dy);
-                                if (tile != null) tile.setFloor((mindustry.world.blocks.environment.Floor) floor);
+                                coords.add(new arc.math.geom.Point2(tileX() + dx, tileY() + dy));
                             }
                         }
-                        UiHelper.toastOk("Painted 5x5 " + liq.localizedName + " pool!");
+                        var res = WorldEditEngine.paintTiles(coords, floor, WorldEditEngine.CatalogKind.POOL,
+                            "Liquid Tiler: " + liq.localizedName, true);
+                        if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
                     }
                 };
             }

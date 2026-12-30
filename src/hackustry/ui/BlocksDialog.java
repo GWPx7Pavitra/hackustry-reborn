@@ -124,8 +124,8 @@ public class BlocksDialog extends BaseDialog {
 
             actions.button("Place", Icon.hammer, () -> placeNearPlayer(entry))
                 .size(100f, 38f)
-                .disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.ARBITRARY_PLACEMENT) || !Vars.state.isGame() || Vars.net.client())
-                .tooltip("Place near player (Unrestricted SP/Host)");
+                .disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.ARBITRARY_PLACEMENT) || !Vars.state.isGame() || Vars.net.active())
+                .tooltip("Place near player (Unrestricted Offline, undoable)");
 
             card.add(actions).right();
             listTable.add(card).width(width).padBottom(6f).row();
@@ -139,19 +139,18 @@ public class BlocksDialog extends BaseDialog {
 
     private void placeNearPlayer(BlockEntry entry) {
         if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.ARBITRARY_PLACEMENT)) return;
-        if (!Vars.state.isGame() || Vars.net.client() || Vars.player == null) return;
+        if (!Vars.state.isGame() || Vars.net.active() || Vars.player == null) {
+            UiHelper.toastWarn("Instant placement is offline-only.");
+            return;
+        }
         Block block = entry.block;
         Team team = Vars.player.team() != null ? Vars.player.team() : Team.sharded;
         int tx = Vars.player.tileX();
         int ty = Vars.player.tileY() + Math.max(2, block.size);
 
-        Tile target = Vars.world.tile(tx, ty);
-        if (target == null) {
-            UiHelper.toastWarn("No valid tile near player.");
-            return;
-        }
-        target.setBlock(block, team, 0);
-        UiHelper.toastOk("Placed " + entry.title + " at (" + tx + ", " + ty + ")");
+        WorldEditEngine.OpResult res = WorldEditEngine.placeBlockUndoable(block, team, tx, ty, 0, true);
+        if (res.ok) UiHelper.toastOk(res.message);
+        else UiHelper.toastWarn(res.message);
     }
 
     private void openQuickStatEditor(BlockEntry entry) {

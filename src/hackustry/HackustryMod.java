@@ -144,6 +144,7 @@ public class HackustryMod extends Mod {
             if (Vars.headless || !Vars.state.isGame()) return;
             ArmySpawnerEngine.drawActivePreview();
             TimeControlEngine.drawPreview();
+            WorldEditEngine.drawPreview();
         });
     }
 
@@ -154,6 +155,7 @@ public class HackustryMod extends Mod {
         ContentInspectorEngine.onWorldReset();
         ArmySpawnerEngine.onWorldReset();
         TimeControlEngine.onWorldReset();
+        WorldEditEngine.onWorldReset();
         CheatStudioManager.clearTimedEffects();
         bossTracker.clear();
         waveWarnings.reset();

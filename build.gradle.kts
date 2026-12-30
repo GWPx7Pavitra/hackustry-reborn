@@ -353,3 +353,17 @@ tasks.register<JavaExec>("testTimeControls") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testTerrainAndCheckpoints") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for named checkpoints, full mod-filtered floor/ore/pool/block search, edge-clipped brush strokes, resource erase & mixed terrain undo/redo, seeded vein/lake determinism, configured multiblock move/rotation with inventory & link preservation, failed paste rollback, offline guard, and mobile preview confirm/cancel."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("TerrainAndCheckpointsTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}
