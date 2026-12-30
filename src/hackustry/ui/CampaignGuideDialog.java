@@ -68,23 +68,8 @@ public class CampaignGuideDialog extends BaseDialog {
     }
 
     private void buildSectors(float width) {
-        String[][] rows = {
-            {"1. Quantum Landing", "Diff 1 | Win Wave 10", "Hackium, Aether Crystal, Hyper Coolant, Molten Hackium", "Light waves + early NE ruin cache (Survey Beacon choice)"},
-            {"2. Chrono Canyons", "Diff 3 | Win Wave 15", "Chronos Shard, Glitch Dust, Chrono Fluid", "Guarded Sentinel outpost + boss raids"},
-            {"3. Aether Bastion (Optional)", "Diff 4 | Win Wave 18", "Omega Alloy, Omega Serum springs", "Optional side sector — heavy air/ground raids + Sentinel outpost"},
-            {"4. Void Trench", "Diff 6 | Attack", "Voidite, Void Plasma, Null Sludge hazards", "Twin Sentinel fortresses + attack-mode boss raids"},
-            {"5. Null Singularity", "Diff 9 | Attack (Citadel)", "Null Ingot, Quantum Matrix", "Multi-layered Sentinel Citadel + full boss escalation"}
-        };
-        SectorPreset[] presets = {
-            HackusatedPlanets.quantumLanding,
-            HackusatedPlanets.chronoCanyons,
-            HackusatedPlanets.aetherBastion,
-            HackusatedPlanets.voidTrench,
-            HackusatedPlanets.nullSingularity
-        };
-
-        for (int i = 0; i < rows.length; i++) {
-            SectorPreset sp = presets[i];
+        for (SectorMissionEngine.MissionDef def : SectorMissionEngine.definitions()) {
+            SectorPreset sp = def.preset();
             int tier = HackusisPlanetGenerator.presetTier(sp);
             int guideMaxWave = sp.captureWave > 0 ? sp.captureWave : 25;
             String bossWaves = HackusisPlanetGenerator.describeBossWaves(HackusisPlanetGenerator.buildWaves(tier), guideMaxWave);
@@ -97,9 +82,10 @@ public class CampaignGuideDialog extends BaseDialog {
             card.left();
             Table info = new Table();
             info.left();
-            info.add("[accent]" + rows[i][0] + "[]   " + badge + "   [gold]" + rows[i][1] + "[]").left().row();
-            info.add("[lightgray]Resources:[] " + rows[i][2]).left().wrap().width(width - 40f).padTop(3f).row();
-            info.add("[gray]Threat: " + rows[i][3] + "[]").left().wrap().width(width - 40f).padTop(2f).row();
+            info.add("[accent]" + def.title + "[]   " + badge + "   [gold]" + def.difficultyLabel + " | " + def.victoryKind.label + "[]").left().row();
+            info.add("[white]Objective:[] " + def.primaryGoal).left().wrap().width(width - 40f).padTop(3f).row();
+            info.add("[lime]Optional:[] " + def.optionalGoal).left().wrap().width(width - 40f).padTop(2f).row();
+            info.add("[gray]Unlock: " + def.unlockCondition + " | Resources: " + def.resources + "[]").left().wrap().width(width - 40f).padTop(2f).row();
             info.add("[scarlet]Boss Waves (1-" + guideMaxWave + "):[] [lightgray]" + bossWaves + "[]").left().wrap().width(width - 40f).padTop(2f);
             card.add(info).growX().left();
             body.add(card).width(width).padBottom(6f).row();

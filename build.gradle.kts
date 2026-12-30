@@ -395,3 +395,17 @@ tasks.register<JavaExec>("testArtifactsAndEvents") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testSectorMissions") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for all 5 sector mission definitions, ordinary vs Aether-skipped routes, Quantum Landing without cache, Chrono Canyons decision & interrupt, Aether Bastion convoy choice, Void Trench pylons, Null Singularity early-core vs boss outcomes, spoiler-free views, midway save/reload, lost sector retry, late capture, and completed replay with zero duplicate rewards."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("SectorMissionsTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

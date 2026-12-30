@@ -89,6 +89,7 @@ public class HackustryMod extends Mod {
             ExpeditionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             ArtifactEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             DynamicEventEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            SectorMissionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
         });
         Events.on(ResetEvent.class, e -> clearWorldState());
         Events.on(SaveLoadEvent.class, e -> {
@@ -97,6 +98,7 @@ public class HackustryMod extends Mod {
             ExpeditionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             ArtifactEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             DynamicEventEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            SectorMissionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
         });
         Events.on(StateChangeEvent.class, e -> {
             if (e.to == GameState.State.menu) {
@@ -124,7 +126,8 @@ public class HackustryMod extends Mod {
 
         Events.on(SectorCaptureEvent.class, e -> {
             if (Vars.headless || e.sector == null) return;
-            UiHelper.toastOk("SECTOR CONQUERED: " + e.sector.name() + "! Check the Tech Tree for new unlocks.");
+            var mr = SectorMissionEngine.recordSectorCaptured(Vars.state.wave > 15, currentPlayerTeam());
+            UiHelper.toastOk("SECTOR CONQUERED: " + e.sector.name() + "! " + mr.message);
         });
 
         Events.run(Trigger.update, () -> {
@@ -177,6 +180,7 @@ public class HackustryMod extends Mod {
         ExpeditionEngine.onWorldReset();
         ArtifactEngine.onWorldReset();
         DynamicEventEngine.onWorldReset();
+        SectorMissionEngine.onWorldReset();
         CheatStudioManager.clearTimedEffects();
         bossTracker.clear();
         waveWarnings.reset();
@@ -426,7 +430,7 @@ public class HackustryMod extends Mod {
         holder.touchable = Touchable.disabled;
         holder.top().left().marginTop(Vars.mobile ? 64f : 14f).marginLeft(10f);
         holder.visible(() -> Vars.state.isGame()
-            && OnboardingGoalTracker.isQuantumLanding(Vars.state.rules)
+            && SectorMissionEngine.definitionForRules(Vars.state.rules) != null
             && Vars.ui.hudfrag != null
             && Vars.ui.hudfrag.shown);
 
@@ -435,15 +439,14 @@ public class HackustryMod extends Mod {
         card.left();
         Label title = card.add("").color(Pal.accent).left().get();
         card.row();
-        Label body = card.add("").wrap().width(Vars.mobile ? 210f : 280f).fontScale(0.8f).left().get();
+        Label body = card.add("").wrap().width(Vars.mobile ? 210f : 290f).fontScale(0.8f).left().get();
         card.update(() -> {
-            if (!OnboardingGoalTracker.isQuantumLanding(Vars.state.rules)) return;
-            Team team = currentPlayerTeam();
-            OnboardingGoalTracker.GoalState st = OnboardingGoalTracker.evaluate(Vars.state.rules, team);
-            title.setText(st.goal.title);
-            StringBuilder sb = new StringBuilder(st.detail);
-            if (st.nextIngredient != null) sb.append("\nNext: [accent]").append(st.nextIngredient).append("[]");
-            if (st.blockedReason != null) sb.append("\n[gold]").append(st.blockedReason).append("[]");
+            SectorMissionEngine.MissionView mv = SectorMissionEngine.evaluate(Vars.state.rules, currentPlayerTeam(), false);
+            if (mv == null) return;
+            title.setText(mv.def.title + " [" + mv.def.victoryKind.label + "]");
+            StringBuilder sb = new StringBuilder(mv.currentObjective);
+            sb.append("\nOptional: ").append(mv.optionalStatus);
+            if (mv.missingItems != null) sb.append("\nMissing: [accent]").append(mv.missingItems).append("[]");
             body.setText(sb.toString());
         });
         holder.add(card);

@@ -65,6 +65,35 @@ public class JournalDialog extends BaseDialog {
     }
 
     private void buildExpeditionTab(Table body, float width, Team team) {
+        SectorMissionEngine.MissionView mv = Vars.state != null ? SectorMissionEngine.evaluate(Vars.state.rules, team, false) : null;
+        if (mv != null) {
+            Table mCard = new Table(Tex.pane);
+            mCard.margin(8f);
+            mCard.left();
+            mCard.add("[accent]" + mv.def.title + "[] [gold](" + mv.def.victoryKind.label + ")[]").left().row();
+            mCard.add("[white]Objective:[] " + mv.currentObjective
+                + "\n[lime]Optional:[] " + mv.optionalStatus
+                + (mv.missingItems != null ? "\n[gold]Missing:[] " + mv.missingItems : "")
+                + "\n[gray]Recovery: " + mv.def.recoveryNote + "[]")
+                .wrap().width(width - 48f).fontScale(0.85f).left().padTop(3f).row();
+            if (SectorMissionEngine.choice().isEmpty() && !mv.completed && mv.def.sectorId > 0) {
+                Table dec = new Table();
+                dec.defaults().height(34f).pad(2f);
+                dec.button(mv.def.choiceALabel, () -> {
+                    var res = SectorMissionEngine.chooseOption(mv.def.sectorId, mv.def.choiceAId, team);
+                    if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+                    rebuild();
+                }).disabled(Vars.net.client());
+                dec.button(mv.def.choiceBLabel, () -> {
+                    var res = SectorMissionEngine.chooseOption(mv.def.sectorId, mv.def.choiceBId, team);
+                    if (res.ok) UiHelper.toastOk(res.message); else UiHelper.toastWarn(res.message);
+                    rebuild();
+                }).disabled(Vars.net.client());
+                mCard.add(dec).left().padTop(4f);
+            }
+            body.add(mCard).width(width - 24f).padBottom(6f).row();
+        }
+
         body.add("[accent]Seed: " + ExpeditionEngine.currentSeed()
             + " | Completion: " + Math.round(ExpeditionEngine.completionPercent()) + "%[]").row();
         body.add("[accent]Outpost Consequences (NW Citadel Final Fight)[]").row();
