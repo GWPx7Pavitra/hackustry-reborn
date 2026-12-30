@@ -180,18 +180,37 @@ public final class PolishAndAssetsTestTool {
         }
         System.out.println("[OK] ALL registered sprites & bundle verified (entries=" + entries.size() + ", checkedSprites=" + checkedSprites + ", keys=" + requiredKeys.length + ").");
 
-        // Verify Unrestricted mode makes enabled blocks BuildVisibility.shown even when persistent cheat-blocks starts false!
+        // Verify Unrestricted mode makes enabled blocks visible & buildable on Serpulo/Erekir too,
+        // even when persistent cheat-blocks starts false and TechTree restricts shownPlanets to Hackusis Prime!
         Class<?> regCls = modClass("hackustry.features.FeatureRegistry");
         Class<?> policyCls = modClass("hackustry.game.PlayModePolicy");
         Class<?> modeCls = modClass("hackustry.game.PlayModePolicy$Mode");
+        Class<?> planetsCls = modClass("hackustry.content.HackusatedPlanets");
+        mindustry.type.Planet hackusis = (mindustry.type.Planet) planetsCls.getField("hackusisPrime").get(null);
+        Block conveyor = Vars.content.block("hackustry-reborn-hackusated-conveyor");
+        Block gravity = Vars.content.block("hackustry-reborn-gravity-anchor");
+        System.out.println("[INFO] Pre-fix shownPlanets on hackusated-conveyor: " + conveyor.shownPlanets + " envEnabled=" + conveyor.envEnabled);
+        // Ensure TechTree-style restriction is simulated if not already set headlessly
+        if (conveyor.shownPlanets.isEmpty() && hackusis != null) {
+            conveyor.shownPlanets.add(hackusis);
+        }
+
         Vars.state.rules = new Rules();
+        Vars.state.rules.sector = mindustry.content.Planets.serpulo.sectors.first();
         Vars.state.set(GameState.State.playing);
         Core.settings.put("hackustry-reborn.feature.cheat-blocks", false);
         regCls.getMethod("applyAllPersisted").invoke(null);
         policyCls.getMethod("setWorldMode", modeCls, boolean.class).invoke(null, enumVal(modeCls, "UNRESTRICTED"), false);
         assertTrue((Boolean) blocksCls.getMethod("isMasterVisible").invoke(null), "Unrestricted mode enables master build-menu visibility");
-        Block gravity = Vars.content.block("hackustry-reborn-gravity-anchor");
         assertEquals(mindustry.world.meta.BuildVisibility.shown, gravity.buildVisibility, "Enabled block is shown in build menu in Unrestricted mode");
+        assertTrue(conveyor.isOnPlanet(mindustry.content.Planets.serpulo), "Unrestricted block must be buildable on Serpulo");
+        assertTrue(conveyor.isOnPlanet(mindustry.content.Planets.erekir), "Unrestricted block must be buildable on Erekir");
+        assertTrue(conveyor.environmentBuildable(), "environmentBuildable() must be true on Serpulo in Unrestricted mode");
+        assertTrue(conveyor.supportsEnv(mindustry.world.meta.Env.scorching | mindustry.world.meta.Env.spores), "Unrestricted block must support Erekir env");
+        assertTrue(conveyor.isVisible() && conveyor.isPlaceable(), "Unrestricted block must be visible and placeable on Serpulo");
+        // Verify leaving Unrestricted restores baseline planet scope cleanly
+        policyCls.getMethod("setWorldMode", modeCls, boolean.class).invoke(null, enumVal(modeCls, "CAMPAIGN"), false);
+        assertTrue(!conveyor.isOnPlanet(mindustry.content.Planets.serpulo), "Campaign mode must restore planet restriction on Serpulo");
     }
 
     private static void testQualityPresetsHeadlessSafetyAndRateLimits(Class<?> fxCls, Class<?> qCls, Class<?> cueCls) throws Exception {

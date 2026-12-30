@@ -122,11 +122,15 @@ public final class HackusatedBlocks {
         final int health;
         final ItemStack[] requirements;
         final float buildCostMultiplier;
+        final int envEnabled;
+        final ObjectSet<Planet> shownPlanets;
 
         BlockBaseline(Block b) {
             this.health = b.health;
             this.requirements = b.requirements != null ? b.requirements : ItemStack.empty;
             this.buildCostMultiplier = b.buildCostMultiplier;
+            this.envEnabled = b.envEnabled;
+            this.shownPlanets = new ObjectSet<>(b.shownPlanets);
         }
     }
 
@@ -167,16 +171,36 @@ public final class HackusatedBlocks {
     }
 
     public static void applyVisibility() {
+        boolean unrestricted = (appliedPlayMode == PlayModePolicy.Mode.UNRESTRICTED);
         boolean restricted = (appliedPlayMode == PlayModePolicy.Mode.CAMPAIGN || appliedPlayMode == PlayModePolicy.Mode.ASSISTED);
+        Planet currentPlanet = (Vars.state != null) ? Vars.state.getPlanet() : null;
         for (BlockEntry entry : entries) {
+            Block b = entry.block;
             boolean show;
             if (restricted) {
                 show = CAMPAIGN_ALLOWED_IDS.contains(entry.id) && isBlockEnabled(entry.id);
             } else {
                 show = masterVisible && isBlockEnabled(entry.id);
             }
-            entry.block.inEditor = show;
-            entry.block.buildVisibility = show ? BuildVisibility.shown : BuildVisibility.hidden;
+            b.inEditor = show;
+            b.buildVisibility = show ? BuildVisibility.shown : BuildVisibility.hidden;
+
+            BlockBaseline base = modeBaselines.get(b);
+            if (unrestricted && show) {
+                // Mindustry v160.9 filters PlacementFragment via Block.isOnPlanet(state.getPlanet())
+                // and Block.supportsEnv(rules.env). Because Hackustry's tech tree attaches blocks
+                // under Hackusis Prime, shownPlanets excludes Serpulo/Erekir unless expanded here!
+                b.envEnabled = Env.any;
+                if (!b.shownPlanets.isEmpty()) {
+                    b.shownPlanets.add(Planets.serpulo);
+                    b.shownPlanets.add(Planets.erekir);
+                    if (currentPlanet != null) b.shownPlanets.add(currentPlanet);
+                }
+            } else if (base != null) {
+                b.envEnabled = base.envEnabled;
+                b.shownPlanets.clear();
+                b.shownPlanets.addAll(base.shownPlanets);
+            }
         }
         if (!Vars.headless && Vars.ui != null && Vars.ui.hudfrag != null && Vars.ui.hudfrag.blockfrag != null
                 && Vars.state != null && Vars.state.isGame()) {
