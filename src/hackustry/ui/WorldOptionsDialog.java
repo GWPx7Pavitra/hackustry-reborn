@@ -55,6 +55,48 @@ public class WorldOptionsDialog extends BaseDialog {
         listTable.defaults().left().padBottom(4f);
 
         if (search.isEmpty()) {
+            addHeader("Rule Presets");
+            Table presets = new Table();
+            presets.defaults().size(138f, 38f).pad(2f);
+            presets.button("Default", () -> {
+                rules.infiniteResources = false;
+                rules.instantBuild = false;
+                rules.buildSpeedMultiplier = 1f;
+                rules.unitDamageMultiplier = 1f;
+                rules.unitHealthMultiplier = 1f;
+                rules.blockHealthMultiplier = 1f;
+                rules.disableUnitCap = false;
+                UiHelper.toastOk("Applied Default rules.");
+                rebuildList(rules);
+            });
+            presets.button("Sandbox God", () -> {
+                rules.infiniteResources = true;
+                rules.instantBuild = true;
+                rules.disableUnitCap = true;
+                rules.buildSpeedMultiplier = 20f;
+                rules.unitDamageMultiplier = 10f;
+                rules.unitHealthMultiplier = 10f;
+                UiHelper.toastOk("Applied Sandbox God preset!");
+                rebuildList(rules);
+            });
+            presets.button("Boss Rush", () -> {
+                rules.waves = true;
+                rules.waveTimer = true;
+                rules.waveSpacing = 600f;
+                rules.spawns = hackustry.world.HackusisPlanetGenerator.buildWaves(4);
+                UiHelper.toastWarn("Boss Rush enabled! Prepare for Singularity Overlord!");
+                rebuildList(rules);
+            });
+            presets.button("Ultra Fast", () -> {
+                rules.buildSpeedMultiplier = 50f;
+                rules.unitBuildSpeedMultiplier = 50f;
+                rules.unitMineSpeedMultiplier = 50f;
+                rules.solarMultiplier = 20f;
+                UiHelper.toastOk("Applied Ultra Fast factory preset!");
+                rebuildList(rules);
+            });
+            listTable.add(presets).growX().center().padBottom(8f).row();
+
             addHeader("Quick Actions");
             Table actions = new Table();
             actions.defaults().size(160f, 44f).pad(3f);
@@ -85,7 +127,23 @@ public class WorldOptionsDialog extends BaseDialog {
                 rules.infiniteResources = !rules.infiniteResources;
                 rebuildList(rules);
             });
-            listTable.add(actions).growX().center().padBottom(10f).row();
+            actions.row();
+            actions.button("Warden Boss", Icon.warning, () -> spawnBoss(hackustry.content.HackusatedUnits.wardenPrime));
+            actions.button("Archon Boss", Icon.warning, () -> spawnBoss(hackustry.content.HackusatedUnits.abyssalArchon));
+            actions.button("Overlord Boss", Icon.warning, () -> spawnBoss(hackustry.content.HackusatedUnits.singularityOverlord));
+            listTable.add(actions).growX().center().padBottom(8f).row();
+
+            Table waveJump = new Table();
+            waveJump.add("Jump to Wave:").padRight(6f);
+            TextField wField = waveJump.field(String.valueOf(Vars.state.wave), TextField.TextFieldFilter.digitsOnly, v -> {}).width(90f).get();
+            waveJump.button("Set", () -> {
+                try {
+                    int w = Math.max(1, Integer.parseInt(wField.getText()));
+                    Vars.state.wave = w;
+                    UiHelper.toastOk("Wave set to " + w);
+                } catch (NumberFormatException ignored) {}
+            }).size(72f, 36f).padLeft(6f);
+            listTable.add(waveJump).left().padLeft(4f).padBottom(10f).row();
 
             Team team = Vars.player != null ? Vars.player.team() : Team.sharded;
             Rules.TeamRule tr = rules.teams.get(team);
@@ -223,5 +281,11 @@ public class WorldOptionsDialog extends BaseDialog {
             u.kill();
         }
         return enemies.size;
+    }
+
+    private void spawnBoss(UnitType boss) {
+        if (Vars.player == null || Vars.net.client()) return;
+        boss.spawn(Team.crux, Vars.player.x() + 180f, Vars.player.y() + 180f);
+        UiHelper.toastWarn("WARNING: Spawned " + boss.localizedName + "!");
     }
 }

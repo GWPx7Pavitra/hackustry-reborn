@@ -155,9 +155,15 @@ public final class HackusatedTechTree {
                 node(chronoOreTiler, with(chronosShard, 120), () -> {
                     node(chronoLiquidTiler, with(chronosShard, 120), () -> {});
                 });
+                node(hackiumCrucible, with(hackium, 80, aetherCrystal, 60), () -> {
+                    node(chronosSynthesizer, with(chronosShard, 100, glitchDust, 80), () -> {
+                        node(singularityForge, with(voidite, 160, omegaAlloy, 120), () -> {});
+                    });
+                });
             });
 
             node(hackusatedCore, with(hackium, 300, aetherCrystal, 200, chronosShard, 120), Seq.with(new SectorComplete(quantumLanding)), () -> {
+                node(omegaFactory, with(hackium, 180, omegaAlloy, 120), () -> {});
                 // Tier 2+ OP Turrets
                 node(hackusatedTurret, with(omegaAlloy, 120, aetherCrystal, 120), () -> {
                     node(freezeTurret, with(chronosShard, 120), () -> {});

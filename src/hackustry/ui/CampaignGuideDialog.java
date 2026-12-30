@@ -1,0 +1,173 @@
+package hackustry.ui;
+
+import arc.scene.ui.*;
+import arc.scene.ui.layout.*;
+import hackustry.content.*;
+import mindustry.*;
+import mindustry.game.*;
+import mindustry.gen.*;
+import mindustry.graphics.*;
+import mindustry.type.*;
+import mindustry.ui.*;
+import mindustry.ui.dialogs.*;
+
+/** Interactive guide to Hackusis Prime sectors, Mega-Bosses, custom ores, and liquid pools. */
+public class CampaignGuideDialog extends BaseDialog {
+    private enum Tab { SECTORS, BOSSES, RESOURCES }
+    private Tab tab = Tab.SECTORS;
+    private Table body;
+
+    public CampaignGuideDialog() {
+        super("Campaign & Boss Guide");
+        addCloseButton();
+        buttons.button("Open Planet Map", Icon.planet, () -> {
+            hide();
+            if (Vars.ui.planet != null) Vars.ui.planet.show();
+        }).size(200f, 54f);
+        shown(this::rebuild);
+    }
+
+    private void rebuild() {
+        cont.clear();
+        float width = UiHelper.wideDialogWidth();
+
+        Table tabs = new Table();
+        tabs.defaults().height(38f).pad(3f);
+        ButtonGroup<TextButton> group = new ButtonGroup<>();
+        for (Tab t : Tab.values()) {
+            String lbl = switch (t) {
+                case SECTORS -> "Sectors (5)";
+                case BOSSES -> "Mega Bosses (3)";
+                case RESOURCES -> "Ores & Pools (14)";
+            };
+            TextButton btn = tabs.button(lbl, Styles.togglet, () -> {
+                tab = t;
+                rebuildBody();
+            }).group(group).minWidth(130f).get();
+            if (t == tab) btn.setChecked(true);
+        }
+        cont.add(tabs).width(width).padBottom(6f).row();
+
+        body = new Table();
+        cont.pane(body).width(width).growY().row();
+        rebuildBody();
+    }
+
+    private void rebuildBody() {
+        if (body == null) return;
+        body.clear();
+        float width = UiHelper.wideDialogWidth() - 32f;
+
+        switch (tab) {
+            case SECTORS -> buildSectors(width);
+            case BOSSES -> buildBosses(width);
+            case RESOURCES -> buildResources(width);
+        }
+    }
+
+    private void buildSectors(float width) {
+        String[][] rows = {
+            {"1. Quantum Landing", "Diff 1 | Wave 10", "Hackium, Aether Crystal, Hyper Coolant, Molten Hackium", "Light waves + NE derelict ruin cache", "quantum-landing"},
+            {"2. Chrono Canyons", "Diff 3 | Wave 15", "Chronos Shard, Glitch Dust, Chrono Fluid", "Guarded Sentinel outpost + Warden Prime boss!", "chrono-canyons"},
+            {"3. Aether Bastion", "Diff 4 | Wave 18", "Omega Alloy, Omega Serum springs", "Heavy air/ground raids + Sentinel outpost", "aether-bastion"},
+            {"4. Void Trench", "Diff 6 | Attack", "Voidite, Void Plasma, Null Sludge hazards", "Twin Sentinel fortresses + Abyssal Archon boss!", "void-trench"},
+            {"5. Null Singularity", "Diff 9 | Final Citadel", "Null Ingot, Quantum Matrix", "Multi-layered Sentinel Citadel + Singularity Overlord!", "null-singularity"}
+        };
+        SectorPreset[] presets = {
+            HackusatedPlanets.quantumLanding,
+            HackusatedPlanets.chronoCanyons,
+            HackusatedPlanets.aetherBastion,
+            HackusatedPlanets.voidTrench,
+            HackusatedPlanets.nullSingularity
+        };
+
+        for (int i = 0; i < rows.length; i++) {
+            SectorPreset sp = presets[i];
+            boolean unlocked = sp.sector != null && sp.sector.unlocked();
+            boolean captured = sp.sector != null && sp.sector.isCaptured();
+            String badge = captured ? "[lime]CAPTURED[]" : (unlocked || sp.alwaysUnlocked ? "[accent]UNLOCKED[]" : "[gray]LOCKED[]");
+
+            Table card = new Table(Tex.pane);
+            card.margin(10f);
+            card.left();
+            Table info = new Table();
+            info.left();
+            info.add("[accent]" + rows[i][0] + "[]   " + badge + "   [gold]" + rows[i][1] + "[]").left().row();
+            info.add("[lightgray]Resources:[] " + rows[i][2]).left().wrap().width(width - 40f).padTop(3f).row();
+            info.add("[gray]Threat: " + rows[i][3] + "[]").left().wrap().width(width - 40f).padTop(2f);
+            card.add(info).growX().left();
+            body.add(card).width(width).padBottom(6f).row();
+        }
+        body.add("[gray]Also explore the standalone 360x360 'Hackusis Archipelago' map in Play -> Custom Game -> Maps![]")
+            .padTop(8f).wrap().width(width).center().row();
+    }
+
+    private void buildBosses(float width) {
+        UnitType[] bosses = {HackusatedUnits.wardenPrime, HackusatedUnits.abyssalArchon, HackusatedUnits.singularityOverlord};
+        String[] stats = {
+            "25M HP | 600 Armor | 10M Shield | Dual 180K crimson-gold beams + EMP homing rockets",
+            "150M HP | 1200 Armor | 60M Shield | Dual 650K Null Drain rails + 120K lightning storms",
+            "500M HP | 2500 Armor | 200M Shield | Twin 2.5M annihilation rails + homing volleys + 400K lightning!"
+        };
+        String[] tips = {
+            "Counter: Omega Core + Aegis Dome + Oblivion Turret / Omega Prime",
+            "Counter: One-Shot Delete Cannon + Mind-Control Beacon + Void Reaper",
+            "Counter: Hyperion Nexus Core + Omega Meltdown + Singularity Titan"
+        };
+
+        for (int i = 0; i < bosses.length; i++) {
+            final UnitType boss = bosses[i];
+            Table card = new Table(Tex.pane);
+            card.margin(10f);
+            card.image(boss.uiIcon).size(72f).padRight(12f);
+
+            Table info = new Table();
+            info.left();
+            info.add("[scarlet]" + boss.localizedName + "[]").left().row();
+            info.add("[lightgray]" + stats[i] + "[]").left().wrap().width(Math.max(200f, width - 250f)).padTop(2f).row();
+            info.add("[accent]" + tips[i] + "[]").left().wrap().width(Math.max(200f, width - 250f)).padTop(2f);
+            card.add(info).growX().left();
+
+            card.button("Spawn", Icon.play, () -> {
+                if (!Vars.state.isGame() || Vars.net.client() || Vars.player == null) {
+                    UiHelper.toastWarn("Only available in SP/Host game.");
+                    return;
+                }
+                boss.spawn(Team.crux, Vars.player.x() + 180f, Vars.player.y() + 180f);
+                UiHelper.toastWarn("WARNING: Spawned " + boss.localizedName + "!");
+            }).size(110f, 44f).disabled(b -> !Vars.state.isGame() || Vars.net.client());
+
+            body.add(card).width(width).padBottom(8f).row();
+        }
+    }
+
+    private void buildResources(float width) {
+        body.add("[accent]Mineable Custom Ores (8)[]").left().padBottom(4f).row();
+        String[][] ores = {
+            {"ore-hackium", "Hackium", "Tier 1 — Obsidian Flats, Quantum Landing"},
+            {"ore-aether-crystal", "Aether Crystal", "Tier 1 — Crystal Basin, Quantum Landing"},
+            {"ore-chronos-shard", "Chronos Shard", "Tier 2 — Chrono Canyons (SE Archipelago)"},
+            {"ore-glitch-dust", "Glitch Dust", "Tier 2 — Glitch Wastes, Chrono Canyons"},
+            {"ore-omega-alloy", "Omega Alloy", "Tier 3 — Aether Bastion (also crafted in Hackium Crucible!)"},
+            {"ore-voidite", "Voidite", "Tier 4 — Void Trench (SW Archipelago)"},
+            {"ore-quantum-matrix", "Quantum Matrix", "Tier 4 — Ruins & Citadel (also crafted in Chronos Synthesizer!)"},
+            {"ore-null-ingot", "Null Ingot", "Tier 5 — Null Singularity (also crafted in Singularity Forge!)"}
+        };
+        for (String[] o : ores) {
+            body.add("[white]\u2022 " + o[1] + "[]  [gray]- " + o[2] + "[]").left().wrap().width(width).padBottom(3f).row();
+        }
+
+        body.add("[accent]Custom Liquid Pools (6)[]").left().padTop(10f).padBottom(4f).row();
+        String[][] pools = {
+            {"Hyper Coolant", "5.0x heat capacity — Obsidian Flats & Crystal Basin"},
+            {"Molten Hackium", "High-tech alloy coolant — Obsidian Flats"},
+            {"Chrono Fluid", "Applies Hyper Haste — Chrono Canyons"},
+            {"Omega Serum", "Applies God Blessing regen — Aether Bastion sanctuaries"},
+            {"Void Plasma", "HAZARD: Null Drain damage — Void Trench rifts"},
+            {"Null Sludge", "HAZARD: Chrono Freeze slow — Singularity moats"}
+        };
+        for (String[] p : pools) {
+            body.add("[white]\u2022 " + p[0] + "[]  [gray]- " + p[1] + "[]").left().wrap().width(width).padBottom(3f).row();
+        }
+    }
+}

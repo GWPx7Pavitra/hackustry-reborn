@@ -86,13 +86,20 @@ public final class HackusisMapBuilder {
         HackusisPlanetGenerator.stampOrePatch(tiles, cx, cy - 14, 4, Blocks.oreCopper);
         HackusisPlanetGenerator.stampOrePatch(tiles, cx, cy + 14, 4, Blocks.oreLead);
 
-        // 3. Guarded Sentinel Outposts in NE, SE, SW + Hidden Derelict Caches!
+        // 3. Expedition Roads (Singularity Plating) guiding players out to every biome fortress!
+        carveRoad(tiles, cx, cy, cx + 108, cy + 108, HackusatedEnvironment.hackiumCrystalProp);
+        carveRoad(tiles, cx, cy, cx + 108, cy - 108, HackusatedEnvironment.chronoObeliskProp);
+        carveRoad(tiles, cx, cy, cx - 108, cy - 108, HackusatedEnvironment.voiditeShardProp);
+        carveRoad(tiles, cx, cy, cx - 108, cy + 108, HackusatedEnvironment.voiditeShardProp);
+
+        // 4. Guarded Sentinel Outposts in NE, SE, SW + Hidden Derelict Caches!
         HackusisPlanetGenerator.buildRuinedCache(tiles, cx + 62, cy + 62, true);
+        HackusisPlanetGenerator.buildRuinedCache(tiles, cx - 62, cy - 62, true);
         HackusisPlanetGenerator.buildSentinelFortress(tiles, cx + 108, cy + 108, 5, false); // NE Crystal Bastion
         HackusisPlanetGenerator.buildSentinelFortress(tiles, cx + 108, cy - 108, 5, false); // SE Chrono Stronghold
         HackusisPlanetGenerator.buildSentinelFortress(tiles, cx - 108, cy - 108, 7, false); // SW Void Outpost
 
-        // 4. Colossal NW Final Boss Citadel (Singularity Overlord fortress!)
+        // 5. Colossal NW Final Boss Citadel (Singularity Overlord fortress!)
         HackusisPlanetGenerator.buildSentinelFortress(tiles, cx - 108, cy + 108, 9, true);
         HackusisPlanetGenerator.stampOrePatch(tiles, cx - 80, cy + 108, 5, HackusatedEnvironment.oreNullIngot);
         HackusisPlanetGenerator.stampOrePatch(tiles, cx - 108, cy + 80, 5, HackusatedEnvironment.oreQuantumMatrix);
@@ -117,6 +124,28 @@ public final class HackusisMapBuilder {
             "description", "360x360 5-biome exploration map with ALL 8 custom ores, ALL 6 liquid pools, Sentinel fortresses, and the NW Singularity Overlord Boss Citadel!"
         ));
         Vars.world.endMapLoad();
+    }
+
+    private static void carveRoad(Tiles tiles, int x0, int y0, int x1, int y1, Block marker) {
+        int steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+        for (int i = 0; i <= steps; i++) {
+            float t = i / (float) steps;
+            int px = Math.round(Mathf.lerp(x0, x1, t));
+            int py = Math.round(Mathf.lerp(y0, y1, t));
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dy = -2; dy <= 2; dy++) {
+                    int tx = px + dx, ty = py + dy;
+                    if (!tiles.in(tx, ty)) continue;
+                    Tile tile = tiles.getn(tx, ty);
+                    tile.setFloor(HackusatedEnvironment.singularityPlating);
+                    if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) tile.setBlock(Blocks.air);
+                }
+            }
+            if (i > 16 && i < steps - 18 && i % 22 == 0 && tiles.in(px + 3, py)) {
+                Tile m = tiles.getn(px + 3, py);
+                if (!m.floor().isLiquid) m.setBlock(marker);
+            }
+        }
     }
 
     public static void exportMsav(Fi dest) {

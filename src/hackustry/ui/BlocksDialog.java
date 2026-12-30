@@ -17,7 +17,7 @@ import java.lang.reflect.*;
 
 /** Explorable Cheat Blocks hub: inspect, toggle visibility, edit stats, or place blocks directly. */
 public class BlocksDialog extends BaseDialog {
-    private static final String[] FILTERS = {"All", "Core", "Defense", "Support", "Control", "Turret", "Logistics", "Production", "Spawner"};
+    private static final String[] FILTERS = {"All", "Core", "Defense", "Support", "Control", "Turret", "Logistics", "Production", "Factory", "Spawner"};
 
     private String filter = "All";
     private String search = "";

@@ -113,12 +113,17 @@ public final class HackusatedBuildBase {
                 String text = format(lastDps) + " DPS";
                 var font = mindustry.ui.Fonts.outline;
                 boolean wasScaled = font.usesIntegerPositions();
-                font.setUseIntegerPositions(false);
-                font.getData().setScale(0.22f);
-                font.setColor(GOLD);
-                font.draw(text, x, worldY, Align.center);
-                font.getData().setScale(1f);
-                font.setUseIntegerPositions(wasScaled);
+                float oldScaleX = font.getData().scaleX;
+                float oldScaleY = font.getData().scaleY;
+                try {
+                    font.setUseIntegerPositions(false);
+                    font.getData().setScale(0.22f);
+                    font.setColor(GOLD);
+                    font.draw(text, x, worldY, Align.center);
+                } finally {
+                    font.getData().setScale(oldScaleX, oldScaleY);
+                    font.setUseIntegerPositions(wasScaled);
+                }
                 Draw.reset();
             }
         }

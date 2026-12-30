@@ -8,6 +8,7 @@ import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
+import arc.util.io.*;
 import hackustry.content.HackusatedBuildBase.*;
 import static hackustry.content.HackusatedBuildBase.*;
 import hackustry.ui.*;
@@ -30,6 +31,7 @@ import mindustry.world.blocks.power.*;
 import mindustry.world.blocks.production.*;
 import mindustry.world.blocks.sandbox.*;
 import mindustry.world.blocks.storage.*;
+import mindustry.world.blocks.units.*;
 import mindustry.world.draw.*;
 import mindustry.world.meta.*;
 
@@ -82,6 +84,9 @@ public final class HackusatedBlocks {
     public static Wall sentinelWall;
     public static PowerTurret sentinelTurret;
     public static ForceProjector sentinelDome;
+    // Progression Refineries & Ship Fabricator (4)
+    public static GenericCrafter hackiumCrucible, chronosSynthesizer, singularityForge;
+    public static UnitFactory omegaFactory;
 
     private static final Seq<BlockEntry> entries = new Seq<>();
 
@@ -390,6 +395,8 @@ public final class HackusatedBlocks {
                         card.add(row);
                         t.add(card);
                     }
+                    @Override public void write(Writes write) { super.write(write); write.f(mult); }
+                    @Override public void read(Reads read, byte revision) { super.read(read, revision); mult = Mathf.clamp(read.f(), 0.1f, 50f); }
                 };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
@@ -431,15 +438,7 @@ public final class HackusatedBlocks {
                 baseBlock(this, "Global Omniscience Radar", "2x2 radar clearing fog of war across a colossal 200-tile radius.", Category.effect, 2);
                 fogRadius = 200;
                 update = true;
-                buildType = () -> new InvincibleBuilding() {
-                    @Override public void updateTile() {
-                        super.updateTile();
-                        if (!Vars.net.client() && Vars.state.rules != null && Vars.state.rules.fog) {
-                            Vars.state.rules.fog = false;
-                            Vars.state.rules.staticFog = false;
-                        }
-                    }
-                };
+                buildType = () -> new InvincibleBuilding() {};
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -517,6 +516,8 @@ public final class HackusatedBlocks {
                         }
                         t.add(row);
                     }
+                    @Override public void write(Writes write) { super.write(write); write.b(target.id); }
+                    @Override public void read(Reads read, byte revision) { super.read(read, revision); target = Team.get(read.b() & 0xFF); }
                 };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
@@ -858,6 +859,12 @@ public final class HackusatedBlocks {
                         Draw.rect(block.region, x, y);
                         if (selected != null) { Draw.color(selected.color); Fill.square(x, y, 2f); Draw.color(); }
                     }
+                    @Override public void write(Writes write) { super.write(write); write.str(selected != null ? selected.name : ""); }
+                    @Override public void read(Reads read, byte revision) {
+                        super.read(read, revision);
+                        String nm = read.str();
+                        selected = nm.isEmpty() ? null : Vars.content.item(nm);
+                    }
                 };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
@@ -922,6 +929,12 @@ public final class HackusatedBlocks {
                     @Override public void draw() {
                         Draw.rect(block.region, x, y);
                         if (out != null) { Draw.color(out.color); Fill.square(x, y, 3f, 45f); Draw.color(); }
+                    }
+                    @Override public void write(Writes write) { super.write(write); write.str(out != null ? out.name : ""); }
+                    @Override public void read(Reads read, byte revision) {
+                        super.read(read, revision);
+                        String nm = read.str();
+                        out = nm.isEmpty() ? null : Vars.content.item(nm);
                     }
                 };
             }
@@ -1101,6 +1114,87 @@ public final class HackusatedBlocks {
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
         reg("sentinel-dome", "Sentinel Security Dome", "Defense", "3x3 destructible 5M HP security shield", sentinelDome);
+
+        // ================= 9. PROGRESSION REFINERIES & SHIP FABRICATOR (4) =================
+        hackiumCrucible = new GenericCrafter("hackium-crucible") {
+            {
+                baseBlock(this, "Hackium Crucible", "2x2 refinery fusing Hackium + Aether Crystal into Omega Alloy.", Category.crafting, 2);
+                craftTime = 45f;
+                consumeItems(ItemStack.with(HackusatedItems.hackium, 2, HackusatedItems.aetherCrystal, 1));
+                outputItem = new ItemStack(HackusatedItems.omegaAlloy, 2);
+                drawer = new DrawDefault();
+                buildType = () -> new GenericCrafterBuild() {
+                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("hackium-crucible", "Hackium Crucible", "Factory", "2x2 refines Hackium + Aether -> Omega Alloy", hackiumCrucible);
+
+        chronosSynthesizer = new GenericCrafter("chronos-synthesizer") {
+            {
+                baseBlock(this, "Chronos Synthesizer", "2x2 synthesizer forging Chronos Shard + Glitch Dust into Quantum Matrix.", Category.crafting, 2);
+                craftTime = 50f;
+                consumeItems(ItemStack.with(HackusatedItems.chronosShard, 2, HackusatedItems.glitchDust, 2));
+                outputItem = new ItemStack(HackusatedItems.quantumCoreItem, 2);
+                drawer = new DrawDefault();
+                buildType = () -> new GenericCrafterBuild() {
+                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("chronos-synthesizer", "Chronos Synthesizer", "Factory", "2x2 crafts Chronos + Glitch -> Quantum Matrix", chronosSynthesizer);
+
+        singularityForge = new GenericCrafter("singularity-forge") {
+            {
+                baseBlock(this, "Singularity Forge", "3x3 endgame foundry forging Voidite + Omega Alloy into Null Ingot.", Category.crafting, 3);
+                craftTime = 60f;
+                consumeItems(ItemStack.with(HackusatedItems.voidite, 3, HackusatedItems.omegaAlloy, 2));
+                outputItem = new ItemStack(HackusatedItems.nullIngot, 2);
+                drawer = new DrawDefault();
+                buildType = () -> new GenericCrafterBuild() {
+                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("singularity-forge", "Singularity Forge", "Factory", "3x3 forges Voidite + Omega Alloy -> Null Ingot", singularityForge);
+
+        omegaFactory = new UnitFactory("omega-factory") {
+            {
+                baseBlock(this, "Omega Ship Fabricator", "3x3 progression shipyard constructing custom Hackusated OP ships from custom ores.", Category.units, 3);
+                plans = Seq.with(
+                    new UnitPlan(HackusatedUnits.chronoSprite, 60f * 4f, ItemStack.with(HackusatedItems.hackium, 25, HackusatedItems.aetherCrystal, 15)),
+                    new UnitPlan(HackusatedUnits.omegaPrime, 60f * 8f, ItemStack.with(HackusatedItems.omegaAlloy, 40, HackusatedItems.quantumCoreItem, 20)),
+                    new UnitPlan(HackusatedUnits.nanoFabricator, 60f * 6f, ItemStack.with(HackusatedItems.chronosShard, 35, HackusatedItems.hackium, 30)),
+                    new UnitPlan(HackusatedUnits.voidReaper, 60f * 8f, ItemStack.with(HackusatedItems.voidite, 45, HackusatedItems.glitchDust, 35)),
+                    new UnitPlan(HackusatedUnits.aegisGuardian, 60f * 10f, ItemStack.with(HackusatedItems.aetherCrystal, 80, HackusatedItems.omegaAlloy, 50)),
+                    new UnitPlan(HackusatedUnits.tempestAngel, 60f * 9f, ItemStack.with(HackusatedItems.chronosShard, 60, HackusatedItems.omegaAlloy, 40)),
+                    new UnitPlan(HackusatedUnits.glitchSeraph, 60f * 9f, ItemStack.with(HackusatedItems.glitchDust, 80, HackusatedItems.voidite, 40))
+                );
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("omega-factory", "Omega Ship Fabricator", "Factory", "3x3 constructs custom OP ships from ores", omegaFactory);
     }
 
     public static void applyProgressionMode(boolean progression) {
@@ -1231,6 +1325,12 @@ public final class HackusatedBlocks {
                         }
                         ScrollPane sp = new ScrollPane(pane);
                         t.add(sp).size(370f, 180f);
+                    }
+                    @Override public void write(Writes write) { super.write(write); write.str(effect != null ? effect.name : ""); }
+                    @Override public void read(Reads read, byte revision) {
+                        super.read(read, revision);
+                        String nm = read.str();
+                        effect = nm.isEmpty() ? def : Vars.content.statusEffect(nm);
                     }
                 };
             }
@@ -1472,6 +1572,18 @@ public final class HackusatedBlocks {
             Team target = spawnTeam != null ? spawnTeam : team;
             for (int i = 0; i < spawnCount; i++) type.spawn(target, x + Mathf.range(8f), y + Mathf.range(8f));
             UiHelper.toastOk("Spawned " + spawnCount + "x " + type.localizedName + " (" + target.name + ")");
+        }
+
+        @Override public void write(Writes write) {
+            super.write(write);
+            write.b((spawnTeam != null ? spawnTeam : team).id);
+            write.i(spawnCount);
+        }
+
+        @Override public void read(Reads read, byte revision) {
+            super.read(read, revision);
+            spawnTeam = Team.get(read.b() & 0xFF);
+            spawnCount = Mathf.clamp(read.i(), 1, 50);
         }
     }
 }
