@@ -1755,65 +1755,17 @@ public final class HackusatedBlocks {
         reg("hackium-pump", "Hackium Pump", "Logistics", "2x2 power-free pump for custom pools", hackiumPump);
 
         hackiumConduit = new Conduit("hackium-conduit") {
-            TextureRegion frameRegion;
             {
                 baseBlock(this, "Hackium Conduit", "1x1 leak-free pipe carrying custom liquids to augmenters, cannons, and traps.", Category.liquid, 1);
                 health = 90;
                 liquidCapacity = 20f;
+                botColor = Color.valueOf("26303d");
+                padCorners = true;
+                leaks = false;
                 requirements = ItemStack.with(Items.copper, 2, HackusatedItems.hackium, 1);
                 buildCostMultiplier = 1f;
-                buildType = () -> new ConduitBuild() {
-                    @Override public void draw() {
-                        float rot = rotdeg();
-                        float ca = Mathf.cosDeg(rot);
-                        float sa = Mathf.sinDeg(rot);
-                        Draw.rect(frameRegion != null ? frameRegion : block.region, x, y, rot);
-
-                        if (liquids != null && liquids.currentAmount() >= 0.02f) {
-                            Liquid liq = liquids.current();
-                            float frac = Mathf.clamp(liquids.currentAmount() / liquidCapacity);
-                            // Distinct multi-state channel width & brightness by fill level:
-                            // empty (<0.02) = dark hollow glass | low (0.02-0.35) | mid (0.35-0.75) | full (>=0.75)
-                            float stroke;
-                            float alpha;
-                            if (frac < 0.35f) {
-                                stroke = 1.1f;
-                                alpha = 0.62f;
-                            } else if (frac < 0.75f) {
-                                stroke = 2.0f;
-                                alpha = 0.84f;
-                            } else {
-                                stroke = 2.9f;
-                                alpha = 0.98f;
-                            }
-                            Draw.color(liq.color, alpha);
-                            Lines.stroke(stroke);
-                            Lines.line(x - ca * 4.0f, y - sa * 4.0f, x + ca * 4.0f, y + sa * 4.0f);
-
-                            // Animated flow pulse racing in conduit direction (faster when fuller)
-                            float speed = 0.04f + 0.08f * frac;
-                            float phase = ((Time.time * speed) % 1f) - 0.5f;
-                            float px = x + ca * (phase * 6.5f);
-                            float py = y + sa * (phase * 6.5f);
-                            Draw.color(liq.color.cpy().lerp(Color.white, frac >= 0.75f ? 0.70f : 0.40f), 0.75f + 0.25f * frac);
-                            Fill.circle(px, py, frac >= 0.75f ? 1.25f : (frac >= 0.35f ? 0.95f : 0.65f));
-                            if (frac >= 0.75f) {
-                                float phase2 = (((Time.time * speed) + 0.5f) % 1f) - 0.5f;
-                                Fill.circle(x + ca * (phase2 * 6.5f), y + sa * (phase2 * 6.5f), 1.1f);
-                            }
-                            Draw.reset();
-                        }
-                    }
-                };
-            }
-            @Override public void load() {
-                super.load();
-                frameRegion = Core.atlas.find(name + "-frame", region);
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
-            @Override public void drawPlanRegion(mindustry.entities.units.BuildPlan plan, Eachable<mindustry.entities.units.BuildPlan> list) {
-                Draw.rect(frameRegion != null ? frameRegion : region, plan.drawx(), plan.drawy(), plan.rotation * 90f);
-            }
         };
         reg("hackium-conduit", "Hackium Conduit", "Logistics", "1x1 conduit for custom liquids", hackiumConduit);
 
