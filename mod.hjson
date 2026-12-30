@@ -11,10 +11,10 @@ author: "Hackustry Reborn"
 main: "hackustry.HackustryMod"
 
 # The mod description as seen in the mod dialog
-description: "Modern Java Hackustry suite for Mindustry v8 (Build 160.9): 11 special cheat blocks (Omega Core, Oblivion Turret, Aegis Dome, Unit Portal, Quantum Drill/Mender, Hyper Overdrive, Omni Source, Walls, Conveyor) with custom Nano Banana textures, explorable Cheat Blocks hub, settings, world rules, transform, content inspector, and config import/export."
+description: "Mega Hackustry Suite for Mindustry v8 (Build 160.9): 60 special cheat blocks (3 custom cores, DPS walls, teleporters, mind-control, stasis/EMP, OP turrets, fluid/ore tilers, spawners), 10 custom OP ships (Omega Prime, Hyperion Sovereign, Chrono Sprite, etc.), 8 custom items, 6 custom liquids, 8 custom statuses, Time Control, Cheat Codes, Terrain Painter, Weather Studio, Alt+Click teleport, and Content/World Editors."
 
 # The mod version
-version: "2.0.0"
+version: "3.0.0"
 
 # The minimum game build required to run this mod
 minGameVersion: "160.9"

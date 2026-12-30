@@ -182,6 +182,10 @@ public final class HackustryFeatures {
     private static boolean fastBuildActive = false;
     private static boolean godModeActive = false;
     private static boolean titleBarActive = false;
+    public static volatile boolean altTeleportActive = false;
+    public static volatile boolean extendedZoomActive = false;
+    public static volatile float timeSpeed = 1f;
+    private static Float origMinZoom, origMaxZoom, origMinZoomGame, origMaxZoomGame;
 
     private HackustryFeatures() {}
 
@@ -313,6 +317,46 @@ public final class HackustryFeatures {
                 TitleBarUpdater.setEnabled(on);
             }
         );
+
+        FeatureRegistry.register(
+            "alt-teleport",
+            "Alt + Click Teleport",
+            "Hold Alt and click anywhere on the map to teleport your unit (desktop, SP/host).",
+            true,
+            true,
+            on -> altTeleportActive = on
+        );
+
+        FeatureRegistry.register(
+            "extended-zoom",
+            "Extended Camera Zoom",
+            "Unlocks extreme zoom-out / zoom-in camera limits across the whole map.",
+            false,
+            true,
+            HackustryFeatures::applyExtendedZoom
+        );
+    }
+
+    private static void applyExtendedZoom(boolean on) {
+        extendedZoomActive = on;
+        if (Vars.headless || Vars.renderer == null) return;
+        if (origMinZoom == null) {
+            origMinZoom = Vars.renderer.minZoom;
+            origMaxZoom = Vars.renderer.maxZoom;
+            origMinZoomGame = Vars.renderer.minZoomInGame;
+            origMaxZoomGame = Vars.renderer.maxZoomInGame;
+        }
+        if (on) {
+            Vars.renderer.minZoom = 0.25f;
+            Vars.renderer.maxZoom = 32f;
+            Vars.renderer.minZoomInGame = 0.25f;
+            Vars.renderer.maxZoomInGame = 32f;
+        } else {
+            Vars.renderer.minZoom = origMinZoom;
+            Vars.renderer.maxZoom = origMaxZoom;
+            Vars.renderer.minZoomInGame = origMinZoomGame;
+            Vars.renderer.maxZoomInGame = origMaxZoomGame;
+        }
     }
 
     public static void update() {

@@ -8,6 +8,8 @@ import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
 import arc.util.*;
+import hackustry.content.HackusatedBuildBase.*;
+import static hackustry.content.HackusatedBuildBase.*;
 import hackustry.ui.*;
 import mindustry.*;
 import mindustry.content.*;
@@ -19,26 +21,25 @@ import mindustry.type.*;
 import mindustry.ui.*;
 import mindustry.ui.dialogs.*;
 import mindustry.world.*;
+import mindustry.world.blocks.*;
 import mindustry.world.blocks.defense.*;
 import mindustry.world.blocks.defense.turrets.*;
 import mindustry.world.blocks.distribution.*;
+import mindustry.world.blocks.heat.*;
+import mindustry.world.blocks.power.*;
 import mindustry.world.blocks.production.*;
 import mindustry.world.blocks.sandbox.*;
 import mindustry.world.blocks.storage.*;
 import mindustry.world.draw.*;
 import mindustry.world.meta.*;
 
-/** Full suite of Hackusated cheat blocks (v2.0.0) with Nano Banana sprites and per-block visibility. */
+/** 60 special Hackusated cheat blocks (v3.0 Mega Suite) across 7 categories. */
 public final class HackusatedBlocks {
     public static final String VIS_PREFIX = "hackustry-reborn.block.";
 
     public static final class BlockEntry {
-        public final String id;
-        public final String title;
-        public final String categoryLabel;
-        public final String tagline;
+        public final String id, title, categoryLabel, tagline;
         public final Block block;
-
         BlockEntry(String id, String title, String categoryLabel, String tagline, Block block) {
             this.id = id;
             this.title = title;
@@ -48,17 +49,35 @@ public final class HackusatedBlocks {
         }
     }
 
-    public static CoreBlock hackusatedCore;
-    public static Block hackusatedMender;
-    public static Block hackusatedOverdrive;
-    public static Block hackusatedDome;
-    public static Block hackusatedTurret;
-    public static Block hackusatedDrill;
-    public static Block hackusatedSource;
-    public static Block hackusatedSpawner;
-    public static Block hackusatedConveyor;
-    public static Block hackusatedWall;
-    public static Block hackusatedWallLarge;
+    // Cores & Storage (6)
+    public static CoreBlock hackusatedCore, miniCore, nexusCore;
+    public static Block chronoVault, infiniteVault, coreFiller;
+    // Defense, Walls & DPS Testing (11)
+    public static Wall hackusatedWall, hackusatedWallLarge, hackusatedWallHuge, hackusatedWallMega, reflectWall, regenWall;
+    public static Wall dpsWall1, dpsWall2, dpsWall3;
+    public static ForceProjector hackusatedDome, globalDome;
+    // Support, Healing, Overdrive & Builders (9)
+    public static MendProjector hackusatedMender;
+    public static Block globalMender, repairTower;
+    public static OverdriveProjector hackusatedOverdrive;
+    public static Block adjOverdrive, chronoBuffer, chronoDebuffer, buildTower, globalRadar;
+    // Enemy Control & Chaos (9)
+    public static Block enemyFreezer, enemyDisarmer, enemyEraser, hypnoTower, teamChanger;
+    public static Block waveSkipper, killSwitch, blackHolePuller, chronoRepulsor;
+    // OP Turrets & Super-Weapons (8)
+    public static PowerTurret hackusatedTurret, oneShotTurret, mustDieTurret, freezeTurret, lightningSpire, healBeamTurret, meltdownOmega;
+    public static PointDefenseTurret pointEraser;
+    // Logistics, Teleporters, Sources & Voids (11)
+    public static Conveyor hackusatedConveyor;
+    public static ItemSource hackusatedSource, turboItemSource;
+    public static LiquidSource turboLiquidSource;
+    public static PowerSource turboPowerSource;
+    public static Battery superBattery;
+    public static HeatProducer cheatHeatSource;
+    public static Block chronoUnloader, chronoPusher, omniVoid, itemConverter;
+    // Production & Spawners (6)
+    public static Drill hackusatedDrill, megaDrill;
+    public static Block chronoOreTiler, chronoLiquidTiler, hackusatedSpawner, waveSpawnerPad;
 
     private static final Seq<BlockEntry> entries = new Seq<>();
 
@@ -68,9 +87,7 @@ public final class HackusatedBlocks {
 
     private HackusatedBlocks() {}
 
-    public static Seq<BlockEntry> allEntries() {
-        return entries;
-    }
+    public static Seq<BlockEntry> allEntries() { return entries; }
 
     public static boolean isBlockEnabled(String id) {
         return Core.settings.getBool(VIS_PREFIX + id, true);
@@ -86,6 +103,11 @@ public final class HackusatedBlocks {
         applyVisibility();
     }
 
+    public static void setAllBlocksEnabled(boolean enabled) {
+        for (BlockEntry entry : entries) Core.settings.put(VIS_PREFIX + entry.id, enabled);
+        applyVisibility();
+    }
+
     public static void applyVisibility() {
         for (BlockEntry entry : entries) {
             boolean show = masterVisible && isBlockEnabled(entry.id);
@@ -94,653 +116,1231 @@ public final class HackusatedBlocks {
         }
     }
 
-    public static void setAllBlocksEnabled(boolean enabled) {
-        for (BlockEntry entry : entries) {
-            Core.settings.put(VIS_PREFIX + entry.id, enabled);
-        }
-        applyVisibility();
+    private static void reg(String id, String title, String cat, String tagline, Block block) {
+        entries.add(new BlockEntry(id, title, cat, tagline, block));
+    }
+
+    private static void baseBlock(Block b, String name, String desc, Category cat, int sz) {
+        b.localizedName = name;
+        b.description = desc;
+        b.category = cat;
+        b.requirements = ItemStack.empty;
+        b.buildCostMultiplier = 0f;
+        b.alwaysUnlocked = true;
+        b.buildVisibility = BuildVisibility.shown;
+        b.inEditor = true;
+        b.size = sz;
+        b.scaledHealth = -1f;
+        b.health = 100_000_000;
     }
 
     public static void load() {
         entries.clear();
 
-        // 1. Flagship 4x4 Omega Core
-        hackusatedCore = new CoreBlock("hackusated-core") {{
-            localizedName = "Omega Core";
-            description = "Placeable anywhere 4x4 cheat core: 1M item capacity, +1000 unit cap, invincible, optional auto-refill & aura heal.";
-            category = Category.effect;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            size = 4;
-            health = Integer.MAX_VALUE / 4;
-            itemCapacity = 1_000_000;
-            unitCapModifier = 1000;
-            unitType = UnitTypes.gamma;
-            requiresCoreZone = false;
-            isFirstTier = false;
-            update = true;
+        // ================= 1. CORES & STORAGE (6) =================
+        hackusatedCore = makeCore("hackusated-core", "Omega Core", "Place-anywhere 4x4 core spawning custom Omega Prime ship. 1M cap, +1000 unit cap, auto-refill & aura heal.", 4, 1_000_000, 1000, HackusatedUnits.omegaPrime, 320f, CYAN);
+        reg("hackusated-core", "Omega Core", "Core", "4x4 core spawning Omega Prime ship (1M cap, +1000 unit cap)", hackusatedCore);
 
-            buildType = OmegaCoreBuild::new;
-        }
-            @Override
-            public boolean canPlaceOn(Tile tile, Team team, int rotation) {
-                return tile != null;
-            }
+        miniCore = makeCore("mini-core", "Chrono Micro Core", "Tiny 1x1 place-anywhere core spawning custom Chrono Sprite drone. 100K cap, +100 unit cap.", 1, 100_000, 100, HackusatedUnits.chronoSprite, 160f, CYAN);
+        reg("mini-core", "Chrono Micro Core", "Core", "1x1 micro core spawning Chrono Sprite drone", miniCore);
 
-            @Override
-            public TextureRegion[] icons() {
-                return new TextureRegion[]{region};
+        nexusCore = makeCore("nexus-core", "Hyperion Nexus Core", "Colossal 5x5 core spawning Hyperion Sovereign dreadnought. 10M cap, +5000 unit cap, 60-tile aura heal.", 5, 10_000_000, 5000, HackusatedUnits.hyperionSovereign, 480f, GOLD);
+        reg("nexus-core", "Hyperion Nexus Core", "Core", "5x5 mega core spawning Hyperion Sovereign (10M cap, +5000 units)", nexusCore);
+
+        chronoVault = new StorageBlock("chrono-vault") {
+            {
+                baseBlock(this, "Chrono Vault", "2x2 invincible storage vault holding 100,000 of each item.", Category.effect, 2);
+                itemCapacity = 100_000;
+                coreMerge = true;
+                buildType = () -> new InvincibleBuilding() {};
             }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
+        reg("chrono-vault", "Chrono Vault", "Core", "2x2 core-linked vault (100K cap)", chronoVault);
 
-        // 2. Quantum Mender (2x2)
-        hackusatedMender = new MendProjector("hackusated-mender") {{
-            localizedName = "Quantum Mender";
-            description = "Full-heal 100% repair pulse across 40 tiles, 4x/sec, zero power cost, invincible.";
-            category = Category.effect;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            size = 2;
-            health = Integer.MAX_VALUE / 4;
-            range = 320f;
-            healPercent = 100f;
-            reload = 15f;
-            useTime = 1f;
-            hasPower = false;
-            consumesPower = false;
-
-            buildType = QuantumMenderBuild::new;
-        }
-            @Override
-            public TextureRegion[] icons() {
-                return new TextureRegion[]{region};
+        infiniteVault = new StorageBlock("infinite-vault") {
+            {
+                baseBlock(this, "Singularity Vault", "3x3 storage block holding 10,000,000 of every item.", Category.effect, 3);
+                itemCapacity = 10_000_000;
+                coreMerge = true;
+                buildType = () -> new InvincibleBuilding() {};
             }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
+        reg("infinite-vault", "Singularity Vault", "Core", "3x3 singularity vault (10M cap)", infiniteVault);
 
-        // 3. Hyper Overdrive (2x2)
-        hackusatedOverdrive = new OverdriveProjector("hackusated-overdrive") {{
-            localizedName = "Hyper Overdrive";
-            description = "1000% speed boost across 45 tiles with no phase or power needed. Invincible.";
-            category = Category.effect;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            size = 2;
-            health = Integer.MAX_VALUE / 4;
-            range = 360f;
-            speedBoost = 10f;
-            hasBoost = false;
-            reload = 15f;
-            hasPower = false;
-            consumesPower = false;
-
-            buildType = HyperOverdriveBuild::new;
-        }
-            @Override
-            public TextureRegion[] icons() {
-                return new TextureRegion[]{region};
-            }
-        };
-
-        // 4. Aegis Force Dome (3x3)
-        hackusatedDome = new ForceProjector("hackusated-dome") {{
-            localizedName = "Aegis Force Dome";
-            description = "Massive 35-tile near-infinite octagonal shield dome. Zero power or coolant required.";
-            category = Category.effect;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            size = 3;
-            health = Integer.MAX_VALUE / 4;
-            radius = 280f;
-            sides = 8;
-            shieldHealth = 1_000_000_000f;
-            cooldownNormal = 1000f;
-            cooldownLiquid = 1000f;
-            cooldownBrokenBase = 0.01f;
-            consumeCoolant = false;
-            hasPower = false;
-            consumesPower = false;
-
-            buildType = AegisDomeBuild::new;
-        }
-            @Override
-            public TextureRegion[] icons() {
-                return new TextureRegion[]{region};
-            }
-        };
-
-        // 5. Oblivion Turret (3x3)
-        hackusatedTurret = new PowerTurret("hackusated-turret") {{
-            localizedName = "Oblivion Turret";
-            description = "Zero-cost twin-rail orbital laser turret. 1M damage piercing beams across 80 tiles (air + ground).";
-            category = Category.turret;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            size = 3;
-            health = Integer.MAX_VALUE / 4;
-            range = 640f;
-            reload = 6f;
-            rotateSpeed = 120f;
-            recoil = 0f;
-            cooldownTime = 1f;
-            targetAir = true;
-            targetGround = true;
-            hasPower = false;
-            consumesPower = false;
-            drawer = new DrawDefault();
-            shootSound = Sounds.shootBeamPlasma;
-            shootType = new LaserBulletType(1_000_000f) {{
-                length = 640f;
-                width = 22f;
-                lifetime = 16f;
-                collidesAir = true;
-                collidesGround = true;
-                colors = new Color[]{
-                    Color.valueOf("ff4fd866"),
-                    Color.valueOf("3df5e6"),
-                    Color.white
+        coreFiller = new Block("core-filler") {
+            {
+                baseBlock(this, "Smart Core Filler", "1x1 block: tap to instantly fill team cores with 1M of all items (including custom items!).", Category.effect, 1);
+                configurable = true;
+                update = true;
+                solid = false;
+                buildType = () -> new InvincibleBuilding() {
+                    @Override
+                    public void buildConfiguration(Table t) {
+                        if (Vars.net.client()) return;
+                        t.button("Fill All Cores", Icon.box, () -> {
+                            for (CoreBlock.CoreBuild c : team.cores()) {
+                                for (Item item : Vars.content.items()) c.items.set(item, c.storageCapacity);
+                            }
+                            UiHelper.toastOk("Filled all " + team.name + " cores!");
+                        }).size(180f, 44f);
+                    }
                 };
-            }};
-
-            buildType = OblivionTurretBuild::new;
-        }
-            @Override
-            public TextureRegion[] icons() {
-                return new TextureRegion[]{region};
             }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
+        reg("core-filler", "Smart Core Filler", "Core", "1x1 tap-to-fill all team cores instantly", coreFiller);
 
-        // 6. Quantum Drill (2x2)
-        hackusatedDrill = new Drill("hackusated-drill") {{
-            localizedName = "Quantum Drill";
-            description = "Mines every ore tier instantly with zero power or coolant. Invincible.";
-            category = Category.production;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            size = 2;
-            health = Integer.MAX_VALUE / 4;
-            tier = 99;
-            drillTime = 1f;
-            itemCapacity = 500;
-            rotateSpeed = 24f;
-            drawSpinSprite = false;
-            drawRim = false;
-            hasPower = false;
-            consumesPower = false;
+        // ================= 2. DEFENSE, WALLS & DPS (11) =================
+        hackusatedWall = makeWall("hackusated-wall", "Hackusated Wall", "Indestructible 1x1 armor wall.", 1, false, 0f);
+        reg("hackusated-wall", "Hackusated Wall", "Defense", "1x1 indestructible armor wall", hackusatedWall);
 
-            buildType = QuantumDrillBuild::new;
-        }
-            @Override
-            public TextureRegion[] icons() {
-                return new TextureRegion[]{region};
+        hackusatedWallLarge = makeWall("hackusated-wall-large", "Large Hackusated Wall", "Indestructible 2x2 fortress wall.", 2, false, 0f);
+        reg("hackusated-wall-large", "Large Hackusated Wall", "Defense", "2x2 indestructible fortress wall", hackusatedWallLarge);
+
+        hackusatedWallHuge = makeWall("hackusated-wall-huge", "Huge Hackusated Wall", "Indestructible 3x3 bastion wall.", 3, false, 0f);
+        reg("hackusated-wall-huge", "Huge Hackusated Wall", "Defense", "3x3 indestructible bastion wall", hackusatedWallHuge);
+
+        hackusatedWallMega = makeWall("hackusated-wall-mega", "Mega Hackusated Wall", "Indestructible 4x4 titan wall.", 4, false, 0f);
+        reg("hackusated-wall-mega", "Mega Hackusated Wall", "Defense", "4x4 indestructible titan wall", hackusatedWallMega);
+
+        reflectWall = makeWall("reflect-wall", "Phase Mirror Wall", "Indestructible 2x2 wall with 100% bullet deflection and counter lightning.", 2, true, 1f);
+        reg("reflect-wall", "Phase Mirror Wall", "Defense", "2x2 100% bullet-reflecting lightning wall", reflectWall);
+
+        regenWall = new Wall("regen-wall") {
+            {
+                baseBlock(this, "Nano Regen Wall", "2x2 indestructible wall that continuously heals all nearby allies.", Category.defense, 2);
+                update = true;
+                absorbLasers = true;
+                buildType = () -> new InvincibleWallBuild(this) {
+                    float timer = 0f;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        timer += Time.delta;
+                        if (!Vars.net.client() && timer >= 20f) {
+                            timer = 0f;
+                            if (Vars.indexer != null) Vars.indexer.eachBlock(this, 96f, Building::damaged, b -> b.heal(b.maxHealth() * 0.25f));
+                        }
+                    }
+                };
             }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
+        reg("regen-wall", "Nano Regen Wall", "Defense", "2x2 wall healing nearby structures", regenWall);
 
-        // 7. Omni Source (1x1)
-        hackusatedSource = new ItemSource("hackusated-source") {{
-            localizedName = "Omni Source";
-            description = "Configurable infinite item source outputting 10,000 items/sec. Invincible.";
-            category = Category.distribution;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            size = 1;
-            health = Integer.MAX_VALUE / 4;
-            itemsPerSecond = 10000;
+        dpsWall1 = makeDpsWall("dps-wall-1", "DPS Test Wall (1x1)", 1);
+        reg("dps-wall-1", "DPS Test Wall (1x1)", "Defense", "1x1 floating live DPS meter wall", dpsWall1);
+        dpsWall2 = makeDpsWall("dps-wall-2", "DPS Test Wall (2x2)", 2);
+        reg("dps-wall-2", "DPS Test Wall (2x2)", "Defense", "2x2 floating live DPS meter wall", dpsWall2);
+        dpsWall3 = makeDpsWall("dps-wall-3", "DPS Test Wall (3x3)", 3);
+        reg("dps-wall-3", "DPS Test Wall (3x3)", "Defense", "3x3 floating live DPS meter wall", dpsWall3);
 
-            buildType = OmniSourceBuild::new;
-        }
-            @Override
-            public TextureRegion[] icons() {
-                return new TextureRegion[]{region};
+        hackusatedDome = makeDome("hackusated-dome", "Aegis Force Dome", "Massive 35-tile 1B HP force shield dome with instant recharge.", 3, 280f, 1_000_000_000f);
+        reg("hackusated-dome", "Aegis Force Dome", "Defense", "3x3 1B HP shield dome (35 tiles)", hackusatedDome);
+
+        globalDome = makeDome("global-dome", "Planetary Force Dome", "Colossal 90-tile 10B HP shield dome protecting your whole base.", 4, 720f, 10_000_000_000f);
+        reg("global-dome", "Planetary Force Dome", "Defense", "4x4 10B HP shield dome (90 tiles)", globalDome);
+
+        // ================= 3. SUPPORT, HEAL, OVERDRIVE & BUILD (9) =================
+        hackusatedMender = new MendProjector("hackusated-mender") {
+            {
+                baseBlock(this, "Quantum Mender", "Full-heal 100% repair pulse across 40 tiles, 4x/sec, zero power.", Category.effect, 2);
+                range = 320f;
+                healPercent = 100f;
+                reload = 15f;
+                useTime = 1f;
+                hasPower = false;
+                consumesPower = false;
+                buildType = () -> new MendBuild() {
+                    @Override public void updateTile() { efficiency = 1f; super.updateTile(); stayAlive(this); }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        Draw.color(CYAN, 0.25f + 0.2f * Mathf.absin(Time.time, 6f, 1f));
+                        Lines.stroke(1.5f);
+                        Lines.circle(x, y, 7f + Mathf.absin(Time.time, 6f, 1.5f));
+                        Draw.reset();
+                    }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
             }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
+        reg("hackusated-mender", "Quantum Mender", "Support", "2x2 100% heal beacon (40 tiles)", hackusatedMender);
 
-        // 8. Unit Portal (3x3 interactive spawner)
-        hackusatedSpawner = new Block("hackusated-spawner") {{
-            localizedName = "Unit Portal";
-            description = "Tap/click to instantly spawn any unit for any team (ally or enemy) with zero cost.";
-            category = Category.units;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            size = 3;
-            health = Integer.MAX_VALUE / 4;
-            update = true;
-            solid = false;
-            configurable = true;
-            destructible = true;
-
-            buildType = UnitPortalBuild::new;
-        }
-            @Override
-            public TextureRegion[] icons() {
-                return new TextureRegion[]{region};
+        globalMender = new Block("global-mender") {
+            {
+                baseBlock(this, "Global Chrono Mender", "2x2 tower healing EVERY damaged friendly building across the ENTIRE map.", Category.effect, 2);
+                update = true;
+                buildType = () -> new InvincibleBuilding() {
+                    float timer = 0f;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        timer += Time.delta;
+                        if (!Vars.net.client() && timer >= 20f) {
+                            timer = 0f;
+                            for (Building b : team.data().buildings) {
+                                if (b != null && b.damaged()) b.heal(b.maxHealth());
+                            }
+                        }
+                    }
+                };
             }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
+        reg("global-mender", "Global Chrono Mender", "Support", "2x2 heals every ally building map-wide", globalMender);
 
-        // 9. Hackusated Conveyor (1x1)
+        repairTower = new Block("repair-tower") {
+            {
+                baseBlock(this, "Global Repair Spire", "2x2 spire repairing ALL friendly units across the entire map.", Category.effect, 2);
+                update = true;
+                buildType = () -> new InvincibleBuilding() {
+                    float timer = 0f;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        timer += Time.delta;
+                        if (!Vars.net.client() && timer >= 15f) {
+                            timer = 0f;
+                            Groups.unit.each(u -> {
+                                if (u != null && u.team() == team && !u.dead()) {
+                                    u.health(u.maxHealth());
+                                    if (u.shield() < u.maxHealth()) u.shield(u.maxHealth());
+                                }
+                            });
+                        }
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("repair-tower", "Global Repair Spire", "Support", "2x2 heals & shields all ally units map-wide", repairTower);
+
+        hackusatedOverdrive = new OverdriveProjector("hackusated-overdrive") {
+            {
+                baseBlock(this, "Hyper Overdrive", "1000% speed boost across 45 tiles with no phase or power needed.", Category.effect, 2);
+                range = 360f;
+                speedBoost = 10f;
+                hasBoost = false;
+                reload = 15f;
+                hasPower = false;
+                consumesPower = false;
+                buildType = () -> new OverdriveBuild() {
+                    @Override public void updateTile() { efficiency = 1f; super.updateTile(); stayAlive(this); }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        Draw.color(GOLD, 0.25f + 0.25f * Mathf.absin(Time.time, 5f, 1f));
+                        Lines.stroke(1.6f);
+                        Lines.poly(x, y, 4, 8f + Mathf.absin(Time.time, 5f, 1.5f), Time.time * 2f);
+                        Draw.reset();
+                    }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("hackusated-overdrive", "Hyper Overdrive", "Support", "2x2 1000% boost across 45 tiles", hackusatedOverdrive);
+
+        adjOverdrive = new Block("adj-overdrive") {
+            {
+                baseBlock(this, "Adjustable Overdrive", "2x2 projector — click to tune nearby building speed from 0.1x slow-mo up to 50x turbo!", Category.effect, 2);
+                update = true;
+                configurable = true;
+                buildType = () -> new InvincibleBuilding() {
+                    float mult = 5f;
+                    float timer = 0f;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        timer += Time.delta;
+                        if (!Vars.net.client() && timer >= 10f) {
+                            timer = 0f;
+                            if (Vars.indexer != null) {
+                                Vars.indexer.eachBlock(this, 360f, b -> b.block.canOverdrive, b -> b.applyBoost(mult, 40f));
+                            }
+                        }
+                    }
+                    @Override public void buildConfiguration(Table t) {
+                        Table card = new Table(Tex.pane);
+                        card.margin(6f);
+                        Label lbl = card.add("Speed: " + Strings.fixed(mult, 1) + "x").color(GOLD).padBottom(4f).get();
+                        card.row();
+                        float[] presets = {0.1f, 0.5f, 1f, 3f, 5f, 10f, 25f, 50f};
+                        Table row = new Table();
+                        for (int i = 0; i < presets.length; i++) {
+                            float p = presets[i];
+                            row.button(p + "x", () -> {
+                                mult = p;
+                                lbl.setText("Speed: " + Strings.fixed(mult, 1) + "x");
+                            }).size(54f, 32f).pad(2f);
+                            if (i == 3) row.row();
+                        }
+                        card.add(row);
+                        t.add(card);
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("adj-overdrive", "Adjustable Overdrive", "Support", "2x2 click to set 0.1x–50x boost", adjOverdrive);
+
+        chronoBuffer = makeStatusTower("chrono-buffer", "Allied Status Buffer", "Applies any chosen buff status effect to friendly units in 45 tiles.", true, HackusatedStatuses.omegaOverdrive);
+        reg("chrono-buffer", "Allied Status Buffer", "Support", "2x2 configurable ally buff aura", chronoBuffer);
+
+        chronoDebuffer = makeStatusTower("chrono-debuffer", "Enemy Status Debuffer", "Applies any chosen debuff status effect to enemy units in 45 tiles.", false, HackusatedStatuses.nullDrain);
+        reg("chrono-debuffer", "Enemy Status Debuffer", "Support", "2x2 configurable enemy debuff aura", chronoDebuffer);
+
+        buildTower = new Block("chrono-build-tower") {
+            {
+                baseBlock(this, "Global Build Tower", "2x2 tower that speeds up construction and rebuilds across the whole map.", Category.effect, 2);
+                update = true;
+                buildType = () -> new InvincibleBuilding() {
+                    float timer = 0f;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        timer += Time.delta;
+                        if (!Vars.net.client() && timer >= 6f) {
+                            timer = 0f;
+                            for (Building b : team.data().buildings) {
+                                if (b instanceof mindustry.world.blocks.ConstructBlock.ConstructBuild cb) {
+                                    cb.progress = 1f;
+                                }
+                            }
+                        }
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("chrono-build-tower", "Global Build Tower", "Support", "2x2 instantly finishes construction plans", buildTower);
+
+        globalRadar = new Block("global-radar") {
+            {
+                baseBlock(this, "Global Omniscience Radar", "2x2 radar clearing fog of war across a colossal 200-tile radius.", Category.effect, 2);
+                fogRadius = 200;
+                update = true;
+                buildType = () -> new InvincibleBuilding() {
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        if (!Vars.net.client() && Vars.state.rules != null && Vars.state.rules.fog) {
+                            Vars.state.rules.fog = false;
+                            Vars.state.rules.staticFog = false;
+                        }
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("global-radar", "Global Omniscience Radar", "Support", "2x2 clears fog of war globally", globalRadar);
+
+        // ================= 4. ENEMY CONTROL & CHAOS (9) =================
+        enemyFreezer = makeAuraBlock("enemy-freezer", "Chrono Stasis Tower", "Freezes all enemy units within 50 tiles solid.", 2, 400f, u -> u.apply(HackusatedStatuses.chronoFreeze, 120f));
+        reg("enemy-freezer", "Chrono Stasis Tower", "Control", "2x2 freezes enemies in 50 tiles", enemyFreezer);
+
+        enemyDisarmer = makeAuraBlock("enemy-disarmer", "EMP Nullifier", "Disarms all enemy units within 50 tiles.", 2, 400f, u -> u.apply(HackusatedStatuses.pacified, 120f));
+        reg("enemy-disarmer", "EMP Nullifier", "Control", "2x2 disarms enemies in 50 tiles", enemyDisarmer);
+
+        enemyEraser = makeAuraBlock("enemy-eraser", "Void Eraser", "Instantly vaporizes any enemy unit entering 40 tiles.", 2, 320f, Unit::kill);
+        reg("enemy-eraser", "Void Eraser", "Control", "2x2 vaporizes enemies in 40 tiles", enemyEraser);
+
+        hypnoTower = new Block("hypno-tower") {
+            {
+                baseBlock(this, "Mind-Control Beacon", "3x3 psychic tower converting enemy units in 35 tiles to YOUR team!", Category.effect, 3);
+                update = true;
+                buildType = () -> new InvincibleBuilding() {
+                    float timer = 0f;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        timer += Time.delta;
+                        if (!Vars.net.client() && timer >= 15f) {
+                            timer = 0f;
+                            Seq<Unit> enemies = new Seq<>();
+                            Groups.unit.each(u -> {
+                                if (u != null && u.team() != team && !u.dead() && u.within(x, y, 280f)) enemies.add(u);
+                            });
+                            for (Unit u : enemies) u.team(team);
+                        }
+                    }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        Draw.color(MAGENTA, 0.35f);
+                        Lines.stroke(1.5f);
+                        Lines.circle(x, y, 10f + Mathf.absin(Time.time, 6f, 2f));
+                        Draw.reset();
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("hypno-tower", "Mind-Control Beacon", "Control", "3x3 flips enemies to your team", hypnoTower);
+
+        teamChanger = new Block("team-changer") {
+            {
+                baseBlock(this, "Team Changer Pad", "2x2 pad — click to choose a team; nearby units switch to that team.", Category.effect, 2);
+                update = true;
+                configurable = true;
+                solid = false;
+                buildType = () -> new InvincibleBuilding() {
+                    Team target = Team.sharded;
+                    float timer = 0f;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        timer += Time.delta;
+                        if (!Vars.net.client() && timer >= 15f) {
+                            timer = 0f;
+                            Seq<Unit> near = new Seq<>();
+                            Groups.unit.each(u -> {
+                                if (u != null && !u.dead() && u.team() != target && u.within(x, y, 56f)) near.add(u);
+                            });
+                            for (Unit u : near) u.team(target);
+                        }
+                    }
+                    @Override public void buildConfiguration(Table t) {
+                        Table row = new Table(Tex.pane);
+                        row.margin(4f);
+                        Team[] ts = {Team.sharded, Team.crux, Team.malis, Team.green, Team.blue, Team.derelict};
+                        for (Team tm : ts) {
+                            TextButton b = row.button(tm.name, Styles.togglet, () -> target = tm).size(66f, 32f).pad(2f).get();
+                            b.update(() -> b.setChecked(target == tm));
+                        }
+                        t.add(row);
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("team-changer", "Team Changer Pad", "Control", "2x2 converts nearby units to chosen team", teamChanger);
+
+        waveSkipper = new Block("wave-skipper") {
+            {
+                baseBlock(this, "Wave Skipper Switch", "1x1 switch — tap to immediately launch the next wave.", Category.effect, 1);
+                configurable = true;
+                solid = false;
+                buildType = () -> new InvincibleBuilding() {
+                    @Override public void buildConfiguration(Table t) {
+                        if (Vars.net.client()) return;
+                        t.button("Spawn Wave", Icon.play, () -> {
+                            Vars.logic.runWave();
+                            UiHelper.toastOk("Spawned wave " + Vars.state.wave);
+                        }).size(160f, 42f);
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("wave-skipper", "Wave Skipper Switch", "Control", "1x1 tap to trigger next wave", waveSkipper);
+
+        killSwitch = new Block("kill-switch") {
+            {
+                baseBlock(this, "Doomsday Kill Switch", "1x1 switch — tap to obliterate every enemy unit on the map.", Category.effect, 1);
+                configurable = true;
+                solid = false;
+                buildType = () -> new InvincibleBuilding() {
+                    @Override public void buildConfiguration(Table t) {
+                        if (Vars.net.client()) return;
+                        t.button("Kill All Enemies", Icon.cancel, () -> {
+                            Seq<Unit> enemies = new Seq<>();
+                            Groups.unit.each(u -> { if (u != null && u.team() != team && !u.dead()) enemies.add(u); });
+                            for (Unit u : enemies) u.kill();
+                            UiHelper.toastOk("Vaporized " + enemies.size + " enemies!");
+                        }).size(180f, 42f);
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("kill-switch", "Doomsday Kill Switch", "Control", "1x1 tap to erase all enemies map-wide", killSwitch);
+
+        blackHolePuller = makeAuraBlock("black-hole-puller", "Gravity Well", "Pulls all enemy units within 45 tiles tightly into its center.", 2, 360f, (u, b) -> {
+            float dx = b.x - u.x, dy = b.y - u.y;
+            float dist = Mathf.dst(dx, dy);
+            if (dist > 4f) u.impulse(dx / dist * 400f, dy / dist * 400f);
+        });
+        reg("black-hole-puller", "Gravity Well", "Control", "2x2 pulls enemies into a singularity", blackHolePuller);
+
+        chronoRepulsor = makeAuraBlock("chrono-repulsor", "Shock Repulsor", "Blasts enemy units away across 45 tiles.", 2, 360f, (u, b) -> {
+            float dx = u.x - b.x, dy = u.y - b.y;
+            float dist = Mathf.dst(dx, dy);
+            if (dist > 1f) u.impulse(dx / dist * 600f, dy / dist * 600f);
+        });
+        reg("chrono-repulsor", "Shock Repulsor", "Control", "2x2 blasts enemies across the map", chronoRepulsor);
+
+        // ================= 5. OP TURRETS & SUPER-WEAPONS (8) =================
+        hackusatedTurret = makeLaserTurret("hackusated-turret", "Oblivion Turret", "Twin-rail 1M damage piercing cyan-magenta laser across 80 tiles.", 3, 640f, 6f, 1_000_000f, 22f, new Color[]{MAGENTA.cpy().a(0.45f), CYAN, Color.white});
+        reg("hackusated-turret", "Oblivion Turret", "Turret", "3x3 1M piercing orbital laser (80 tiles)", hackusatedTurret);
+
+        oneShotTurret = makeLaserTurret("one-shot-turret", "One-Shot Delete Cannon", "Instant-delete 100M damage hitscan beam across 90 tiles.", 2, 720f, 4f, 100_000_000f, 18f, new Color[]{Color.valueOf("ff2a55aa"), Color.valueOf("ff809a"), Color.white});
+        reg("one-shot-turret", "One-Shot Delete Cannon", "Turret", "2x2 100M instant-kill beam (90 tiles)", oneShotTurret);
+
+        mustDieTurret = new PowerTurret("must-die-turret") {
+            {
+                baseBlock(this, "Annihilator Artillery", "3x3 rapid homing plasma volley wiping entire enemy waves.", Category.turret, 3);
+                range = 760f;
+                reload = 3f;
+                rotateSpeed = 120f;
+                targetAir = true;
+                targetGround = true;
+                hasPower = false;
+                consumesPower = false;
+                drawer = new DrawDefault();
+                shootType = new BasicBulletType(12f, 5_000_000f) {{
+                    splashDamage = 2_000_000f;
+                    splashDamageRadius = 110f;
+                    homingPower = 0.35f;
+                    homingRange = 640f;
+                    lifetime = 90f;
+                    width = 16f;
+                    height = 20f;
+                    frontColor = GOLD;
+                    backColor = MAGENTA;
+                    collidesAir = true;
+                    collidesGround = true;
+                }};
+                buildType = () -> makeTurretBuild(this);
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("must-die-turret", "Annihilator Artillery", "Turret", "3x3 homing 5M plasma wave wiper", mustDieTurret);
+
+        pointEraser = new PointDefenseTurret("point-eraser") {
+            {
+                baseBlock(this, "Omega Point Defense", "2x2 turret vaporizing every enemy bullet in 50-tile radius.", Category.turret, 2);
+                range = 400f;
+                reload = 1f;
+                retargetTime = 1f;
+                bulletDamage = 100_000_000f;
+                hasPower = false;
+                consumesPower = false;
+                buildType = () -> new PointDefenseBuild() {
+                    @Override public void updateTile() { efficiency = 1f; super.updateTile(); stayAlive(this); }
+                    @Override public void draw() { Draw.rect(block.region, x, y, rotation - 90f); }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("point-eraser", "Omega Point Defense", "Turret", "2x2 deletes enemy bullets in 50 tiles", pointEraser);
+
+        freezeTurret = new PowerTurret("freeze-turret") {
+            {
+                baseBlock(this, "Cryo-Stasis Cannon", "2x2 turret applying Chrono Freeze to entire enemy swarms.", Category.turret, 2);
+                range = 560f;
+                reload = 4f;
+                targetAir = true;
+                targetGround = true;
+                hasPower = false;
+                consumesPower = false;
+                drawer = new DrawDefault();
+                shootType = new BasicBulletType(14f, 50_000f) {{
+                    splashDamage = 10_000f;
+                    splashDamageRadius = 140f;
+                    status = HackusatedStatuses.chronoFreeze;
+                    statusDuration = 300f;
+                    lifetime = 60f;
+                    frontColor = Color.valueOf("98f5ff");
+                    backColor = Color.valueOf("2da6ff");
+                    collidesAir = true;
+                    collidesGround = true;
+                }};
+                buildType = () -> makeTurretBuild(this);
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("freeze-turret", "Cryo-Stasis Cannon", "Turret", "2x2 splash Chrono Freeze cannon", freezeTurret);
+
+        lightningSpire = new PowerTurret("lightning-spire") {
+            {
+                baseBlock(this, "Tempest Tesla Spire", "3x3 spire unleashing relentless cyan-gold lightning storms.", Category.turret, 3);
+                range = 520f;
+                reload = 2f;
+                targetAir = true;
+                targetGround = true;
+                hasPower = false;
+                consumesPower = false;
+                drawer = new DrawDefault();
+                shootType = new LightningBulletType() {{
+                    damage = 500_000f;
+                    lightningLength = 42;
+                    lightningColor = GOLD;
+                }};
+                buildType = () -> makeTurretBuild(this);
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("lightning-spire", "Tempest Tesla Spire", "Turret", "3x3 rapid 500K lightning storm spire", lightningSpire);
+
+        healBeamTurret = new PowerTurret("heal-beam-turret") {
+            {
+                baseBlock(this, "Sanctuary Beam Turret", "2x2 supportive turret firing friendly repair beams (and hurting enemies).", Category.turret, 2);
+                range = 480f;
+                reload = 3f;
+                targetAir = true;
+                targetGround = true;
+                targetHealing = true;
+                hasPower = false;
+                consumesPower = false;
+                drawer = new DrawDefault();
+                shootType = new LaserBulletType(500_000f) {{
+                    length = 480f;
+                    width = 12f;
+                    healPercent = 100f;
+                    collidesTeam = true;
+                    collidesAir = true;
+                    collidesGround = true;
+                    colors = new Color[]{Color.valueOf("40ffaa88"), CYAN, Color.white};
+                }};
+                buildType = () -> makeTurretBuild(this);
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("heal-beam-turret", "Sanctuary Beam Turret", "Turret", "2x2 full-heal friendly laser turret", healBeamTurret);
+
+        meltdownOmega = makeLaserTurret("meltdown-omega", "Omega Meltdown", "Colossal 4x4 annihilation beam piercing 110 tiles with 50M damage.", 4, 880f, 3f, 50_000_000f, 38f, new Color[]{MAGENTA.cpy().a(0.65f), CYAN, Color.white});
+        reg("meltdown-omega", "Omega Meltdown", "Turret", "4x4 50M screen-crossing laser beam", meltdownOmega);
+
+        // ================= 6. LOGISTICS, TELEPORTERS & SOURCES (11) =================
         hackusatedConveyor = new Conveyor("hackusated-conveyor") {{
-            localizedName = "Hackusated Conveyor";
-            description = "Ultra-fast invincible conveyor and unit railgun.";
-            category = Category.distribution;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            health = 1_000_000;
+            baseBlock(this, "Hackusated Conveyor", "Ultra-fast invincible conveyor and unit railgun.", Category.distribution, 1);
             speed = 1.25f;
             displayedSpeed = 9999f;
             pushUnits = true;
             solid = false;
-
-            buildType = HackusatedConveyorBuild::new;
+            buildType = () -> new ConveyorBuild() {
+                @Override public void updateTile() { super.updateTile(); stayAlive(this); }
+                @Override public void damage(float d) {}
+                @Override public void damage(float d, boolean e) {}
+                @Override public void damage(Team s, float d) {}
+                @Override public void damage(Bullet b, Team s, float d) {}
+                @Override public void kill() { stayAlive(this); }
+                @Override public void killed() { stayAlive(this); }
+            };
         }};
+        reg("hackusated-conveyor", "Hackusated Conveyor", "Logistics", "1x1 ultra-fast conveyor & unit railgun", hackusatedConveyor);
 
-        // 10. Hackusated Wall (1x1)
-        hackusatedWall = new Wall("hackusated-wall") {{
-            localizedName = "Hackusated Wall";
-            description = "Indestructible 1x1 defense wall. Can still be intentionally deconstructed or erased.";
-            category = Category.defense;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            size = 1;
-            health = Integer.MAX_VALUE / 4;
-            update = true;
-            absorbLasers = true;
+        hackusatedSource = makeItemSource("hackusated-source", "Omni Source", "Configurable infinite item source (10k items/sec).", 10000);
+        reg("hackusated-source", "Omni Source", "Logistics", "1x1 infinite item source (10k/sec)", hackusatedSource);
 
-            buildType = HackusatedWallBuild::new;
-        }};
+        turboItemSource = makeItemSource("turbo-item-source", "Hyper Item Source", "36x turbocharged infinite item source (360k items/sec!).", 360000);
+        reg("turbo-item-source", "Hyper Item Source", "Logistics", "1x1 36x turbo item source", turboItemSource);
 
-        // 11. Large Hackusated Wall (2x2)
-        hackusatedWallLarge = new Wall("hackusated-wall-large") {{
-            localizedName = "Large Hackusated Wall";
-            description = "Indestructible 2x2 fortress wall. Can still be intentionally deconstructed or erased.";
-            category = Category.defense;
-            requirements = ItemStack.empty;
-            buildCostMultiplier = 0f;
-            alwaysUnlocked = true;
-            buildVisibility = BuildVisibility.shown;
-            inEditor = true;
-            size = 2;
-            health = Integer.MAX_VALUE / 4;
-            update = true;
-            absorbLasers = true;
-
-            buildType = HackusatedLargeWallBuild::new;
-        }};
-
-        entries.add(new BlockEntry("hackusated-core", "Omega Core", "Core", "4x4 place-anywhere core: 1M cap, +1000 unit cap, auto-refill & aura heal", hackusatedCore));
-        entries.add(new BlockEntry("hackusated-mender", "Quantum Mender", "Support", "2x2 instant 100% heal beacon across 40 tiles (no power)", hackusatedMender));
-        entries.add(new BlockEntry("hackusated-overdrive", "Hyper Overdrive", "Support", "2x2 1000% overdrive amplifier across 45 tiles (no phase/power)", hackusatedOverdrive));
-        entries.add(new BlockEntry("hackusated-dome", "Aegis Force Dome", "Defense", "3x3 1B HP force shield dome across 35 tiles (instant recharge)", hackusatedDome));
-        entries.add(new BlockEntry("hackusated-turret", "Oblivion Turret", "Turret", "3x3 1M DPS piercing cyan-magenta orbital laser turret", hackusatedTurret));
-        entries.add(new BlockEntry("hackusated-drill", "Quantum Drill", "Production", "2x2 instant tier-99 universal drill (no power/coolant)", hackusatedDrill));
-        entries.add(new BlockEntry("hackusated-source", "Omni Source", "Logistics", "1x1 infinite configurable item source (10k items/sec)", hackusatedSource));
-        entries.add(new BlockEntry("hackusated-spawner", "Unit Portal", "Spawner", "3x3 click-to-spawn portal for any unit & any team", hackusatedSpawner));
-        entries.add(new BlockEntry("hackusated-conveyor", "Hackusated Conveyor", "Logistics", "1x1 ultra-fast invincible conveyor & unit railgun", hackusatedConveyor));
-        entries.add(new BlockEntry("hackusated-wall", "Hackusated Wall", "Defense", "1x1 indestructible bullet-absorbing armor wall", hackusatedWall));
-        entries.add(new BlockEntry("hackusated-wall-large", "Large Hackusated Wall", "Defense", "2x2 indestructible fortress bulkhead wall", hackusatedWallLarge));
-    }
-
-    private static void stayAlive(Building b) {
-        b.dead = false;
-        b.health = b.maxHealth;
-    }
-
-    private static boolean allowRemove(Building b) {
-        return Groups.isClearing || Vars.state.isMenu() || b.tile == null || b.tile.block() != b.block;
-    }
-
-    // --- 1. Omega Core Build ---
-    public static class OmegaCoreBuild extends CoreBlock.CoreBuild {
-        private float passiveTimer = 0f;
-
-        public OmegaCoreBuild() {
-            hackusatedCore.super();
-        }
-
-        @Override
-        public void updateTile() {
-            super.updateTile();
-            stayAlive(this);
-            if (Vars.net.client()) return;
-
-            passiveTimer += Time.delta;
-            if (passiveTimer >= 30f) {
-                passiveTimer = 0f;
-                if (omegaCoreAutoRefill && items != null) {
-                    for (Item item : Vars.content.items()) {
-                        if (items.get(item) < storageCapacity) {
-                            items.set(item, storageCapacity);
+        turboLiquidSource = new LiquidSource("turbo-liquid-source") {
+            {
+                baseBlock(this, "Hyper Liquid Source", "1x1 infinite liquid source outputting any vanilla or mod liquid.", Category.liquid, 1);
+                buildType = () -> new LiquidSourceBuild() {
+                    @Override public void updateTile() {
+                        if (source != null) {
+                            liquids.add(source, liquidCapacity);
+                            dumpLiquid(source);
+                        }
+                        stayAlive(this);
+                    }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        if (source != null) {
+                            Draw.color(source.color);
+                            Fill.circle(x, y, 2.2f);
+                            Draw.color();
                         }
                     }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("turbo-liquid-source", "Hyper Liquid Source", "Logistics", "1x1 infinite liquid source", turboLiquidSource);
+
+        turboPowerSource = new PowerSource("turbo-power-source") {
+            {
+                baseBlock(this, "Singularity Power Source", "1x1 node generating 600B power/sec (finite NaN-safe) with 100 links.", Category.power, 1);
+                powerProduction = 10_000_000_000f;
+                maxNodes = 100;
+                laserRange = 40f;
+                buildType = () -> new PowerSourceBuild() {
+                    @Override public void updateTile() { super.updateTile(); stayAlive(this); }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("turbo-power-source", "Singularity Power Source", "Logistics", "1x1 600B power/sec + 100 links", turboPowerSource);
+
+        superBattery = new Battery("super-battery") {
+            {
+                baseBlock(this, "Omega Battery", "2x2 battery storing 100B power.", Category.power, 2);
+                consumePowerBuffered(100_000_000_000f);
+                drawer = new DrawDefault();
+                buildType = () -> new BatteryBuild() {
+                    @Override public void updateTile() { super.updateTile(); stayAlive(this); }
+                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("super-battery", "Omega Battery", "Logistics", "2x2 100B power storage battery", superBattery);
+
+        cheatHeatSource = new HeatProducer("cheat-heat-source") {
+            {
+                baseBlock(this, "Supernova Heat Source", "1x1 radiator outputting 10,000 heat constantly for Erekir machines.", Category.power, 1);
+                heatOutput = 10_000f;
+                drawer = new DrawDefault();
+                buildType = () -> new HeatProducerBuild() {
+                    @Override public void updateTile() { heat = 10_000f; stayAlive(this); }
+                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("cheat-heat-source", "Supernova Heat Source", "Logistics", "1x1 free 10,000 heat source", cheatHeatSource);
+
+        chronoUnloader = new Block("chrono-unloader") {
+            {
+                baseBlock(this, "Chrono Global Unloader", "1x1 teleporter pulling any selected item directly out of your Core globally!", Category.distribution, 1);
+                update = true;
+                configurable = true;
+                hasItems = true;
+                itemCapacity = 100;
+                buildType = () -> new InvincibleBuilding() {
+                    Item selected = null;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        CoreBlock.CoreBuild core = team.core();
+                        if (selected != null && core != null && core.items.get(selected) > 0) {
+                            if (items.get(selected) < block.itemCapacity) {
+                                core.items.remove(selected, 1);
+                                items.add(selected, 1);
+                            }
+                            dump(selected);
+                        }
+                    }
+                    @Override public void buildConfiguration(Table t) {
+                        ItemSelection.buildTable(chronoUnloader, t, Vars.content.items(), () -> selected, i -> selected = i);
+                    }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        if (selected != null) { Draw.color(selected.color); Fill.square(x, y, 2f); Draw.color(); }
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("chrono-unloader", "Chrono Global Unloader", "Logistics", "1x1 pulls items from Core anywhere", chronoUnloader);
+
+        chronoPusher = new Block("chrono-pusher") {
+            {
+                baseBlock(this, "Chrono Global Pusher", "1x1 teleporter warping all incoming conveyor items directly into your Core!", Category.distribution, 1);
+                update = true;
+                hasItems = true;
+                itemCapacity = 100;
+                buildType = () -> new InvincibleBuilding() {
+                    @Override public boolean acceptItem(Building source, Item item) { return team.core() != null; }
+                    @Override public void handleItem(Building source, Item item) {
+                        CoreBlock.CoreBuild core = team.core();
+                        if (core != null) core.items.add(item, 1);
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("chrono-pusher", "Chrono Global Pusher", "Logistics", "1x1 warps incoming items into Core", chronoPusher);
+
+        omniVoid = new Block("omni-void") {
+            {
+                baseBlock(this, "Omni Void", "1x1 singularity sink permanently deleting incoming items AND liquids.", Category.distribution, 1);
+                hasItems = true;
+                hasLiquids = true;
+                liquidCapacity = 1000f;
+                update = true;
+                buildType = () -> new InvincibleBuilding() {
+                    @Override public boolean acceptItem(Building source, Item item) { return true; }
+                    @Override public void handleItem(Building source, Item item) {}
+                    @Override public boolean acceptLiquid(Building source, Liquid liquid) { return true; }
+                    @Override public void handleLiquid(Building source, Liquid liquid, float amount) {}
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("omni-void", "Omni Void", "Logistics", "1x1 deletes both items and liquids", omniVoid);
+
+        itemConverter = new Block("item-converter") {
+            {
+                baseBlock(this, "Chrono Item Transmuter", "2x2 factory conjuring any chosen vanilla or mod item freely.", Category.crafting, 2);
+                update = true;
+                configurable = true;
+                hasItems = true;
+                itemCapacity = 1000;
+                buildType = () -> new InvincibleBuilding() {
+                    Item out = null;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        if (out != null) {
+                            items.set(out, block.itemCapacity);
+                            for (int i = 0; i < 8; i++) dump(out);
+                        }
+                    }
+                    @Override public void buildConfiguration(Table t) {
+                        ItemSelection.buildTable(itemConverter, t, Vars.content.items(), () -> out, i -> out = i);
+                    }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        if (out != null) { Draw.color(out.color); Fill.square(x, y, 3f, 45f); Draw.color(); }
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("item-converter", "Chrono Item Transmuter", "Logistics", "2x2 freely transmutes any item", itemConverter);
+
+        // ================= 7. PRODUCTION & SPAWNERS (6) =================
+        hackusatedDrill = makeDrill("hackusated-drill", "Quantum Drill", "Mines every ore tier instantly with zero power or coolant.", 2, 500);
+        reg("hackusated-drill", "Quantum Drill", "Production", "2x2 tier-99 instant universal drill", hackusatedDrill);
+
+        megaDrill = makeDrill("mega-drill", "Planet-Cracker Drill", "Colossal 4x4 tier-99 drill holding 5,000 ore.", 4, 5000);
+        reg("mega-drill", "Planet-Cracker Drill", "Production", "4x4 tier-99 drill (5000 cap)", megaDrill);
+
+        chronoOreTiler = new Block("chrono-ore-tiler") {
+            {
+                baseBlock(this, "Ore Tiler", "1x1 block — pick an ore item to paint the 5x5 floor around it with that ore!", Category.production, 1);
+                configurable = true;
+                update = true;
+                solid = false;
+                buildType = () -> new InvincibleBuilding() {
+                    Item chosen = null;
+                    @Override public void buildConfiguration(Table t) {
+                        ItemSelection.buildTable(chronoOreTiler, t, Vars.content.items(), () -> chosen, item -> {
+                            chosen = item;
+                            paintOre(item);
+                        });
+                    }
+                    private void paintOre(Item item) {
+                        if (Vars.net.client() || item == null) return;
+                        Block oreBlock = Vars.content.blocks().find(b -> b instanceof mindustry.world.blocks.environment.OverlayFloor && b.itemDrop == item);
+                        if (oreBlock == null) {
+                            UiHelper.toastWarn("No ore overlay exists for " + item.localizedName);
+                            return;
+                        }
+                        for (int dx = -2; dx <= 2; dx++) {
+                            for (int dy = -2; dy <= 2; dy++) {
+                                Tile tile = Vars.world.tile(tileX() + dx, tileY() + dy);
+                                if (tile != null) tile.setOverlay(oreBlock);
+                            }
+                        }
+                        UiHelper.toastOk("Painted 5x5 " + item.localizedName + " ore!");
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("chrono-ore-tiler", "Ore Tiler", "Production", "1x1 paints 5x5 ore veins", chronoOreTiler);
+
+        chronoLiquidTiler = new Block("chrono-liquid-tiler") {
+            {
+                baseBlock(this, "Liquid Floor Tiler", "1x1 block — pick a liquid to turn the 5x5 surrounding floor into that liquid pool!", Category.production, 1);
+                configurable = true;
+                update = true;
+                solid = false;
+                buildType = () -> new InvincibleBuilding() {
+                    Liquid chosen = null;
+                    @Override public void buildConfiguration(Table t) {
+                        ItemSelection.buildTable(chronoLiquidTiler, t, Vars.content.liquids(), () -> chosen, liq -> {
+                            chosen = liq;
+                            paintLiq(liq);
+                        });
+                    }
+                    private void paintLiq(Liquid liq) {
+                        if (Vars.net.client() || liq == null) return;
+                        Block floor = Vars.content.blocks().find(b -> b instanceof mindustry.world.blocks.environment.Floor f && f.isLiquid && f.liquidDrop == liq);
+                        if (floor == null) {
+                            UiHelper.toastWarn("No liquid floor exists for " + liq.localizedName);
+                            return;
+                        }
+                        for (int dx = -2; dx <= 2; dx++) {
+                            for (int dy = -2; dy <= 2; dy++) {
+                                if (dx == 0 && dy == 0) continue;
+                                Tile tile = Vars.world.tile(tileX() + dx, tileY() + dy);
+                                if (tile != null) tile.setFloor((mindustry.world.blocks.environment.Floor) floor);
+                            }
+                        }
+                        UiHelper.toastOk("Painted 5x5 " + liq.localizedName + " pool!");
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("chrono-liquid-tiler", "Liquid Floor Tiler", "Production", "1x1 paints 5x5 liquid pools", chronoLiquidTiler);
+
+        hackusatedSpawner = new Block("hackusated-spawner") {
+            {
+                baseBlock(this, "Unit Portal", "3x3 pad — tap to spawn ANY vanilla or custom Hackusated unit for any team in batches!", Category.units, 3);
+                update = true;
+                solid = false;
+                configurable = true;
+                buildType = () -> new UnitPortalBuild(false);
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("hackusated-spawner", "Unit Portal", "Spawner", "3x3 spawns any unit for any team", hackusatedSpawner);
+
+        waveSpawnerPad = new Block("wave-spawner-pad") {
+            {
+                baseBlock(this, "Enemy Wave Tester Pad", "2x2 pad — tap to spawn DPS test bosses (Reign, Corvus, Toxopid, Eclipse, DPS Dummy)!", Category.units, 2);
+                update = true;
+                solid = false;
+                configurable = true;
+                buildType = () -> new UnitPortalBuild(true);
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("wave-spawner-pad", "Enemy Wave Tester Pad", "Spawner", "2x2 instant boss & DPS dummy spawner", waveSpawnerPad);
+    }
+
+    // ================ FACTORY HELPERS ================
+    private static CoreBlock makeCore(String id, String name, String desc, int sz, int cap, int unitMod, UnitType ship, float auraRange, Color ringCol) {
+        return new CoreBlock(id) {
+            {
+                baseBlock(this, name, desc, Category.effect, sz);
+                itemCapacity = cap;
+                unitCapModifier = unitMod;
+                unitType = ship;
+                requiresCoreZone = false;
+                isFirstTier = false;
+                update = true;
+                buildType = () -> new CheatCoreBuild(this, auraRange, ringCol);
+            }
+            @Override public boolean canPlaceOn(Tile tile, Team team, int rotation) { return tile != null; }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+    }
+
+    private static Wall makeWall(String id, String name, String desc, int sz, boolean deflect, float deflectChance) {
+        return new Wall(id) {
+            {
+                baseBlock(this, name, desc, Category.defense, sz);
+                update = true;
+                absorbLasers = true;
+                if (deflect) {
+                    chanceDeflect = deflectChance;
+                    lightningChance = 1f;
+                    lightningDamage = 5000f;
+                    lightningLength = 16;
+                    lightningColor = CYAN;
                 }
-                if (omegaCoreAuraHeal && Vars.indexer != null) {
-                    Vars.indexer.eachBlock(this, 320f, Building::damaged, b -> b.heal(b.maxHealth()));
-                }
+                buildType = () -> new InvincibleWallBuild(this);
             }
-        }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+    }
 
-        @Override
-        public void draw() {
-            Draw.rect(block.region, x, y);
-            // Subtle breathing cyan core ring overlay
-            float pulse = 0.25f + 0.15f * Mathf.absin(Time.time, 8f, 1f);
-            Draw.color(Color.valueOf("3df5e6"), pulse);
-            Lines.stroke(2f);
-            Lines.circle(x, y, 10f + Mathf.absin(Time.time, 8f, 2f));
-            Draw.reset();
-        }
-
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void damagePierce(float a) { stayAlive(this); }
-        @Override public void damagePierce(float a, boolean e) { stayAlive(this); }
-        @Override public void damageContinuous(float a) { stayAlive(this); }
-        @Override public void damageContinuousPierce(float a) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m, boolean e) { stayAlive(this); }
-        @Override public void damageContinuousArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-
-        @Override
-        public void remove() {
-            if (allowRemove(this)) {
-                super.remove();
-                return;
+    private static Wall makeDpsWall(String id, String name, int sz) {
+        return new Wall(id) {
+            {
+                baseBlock(this, name, "Indestructible DPS meter wall displaying live floating damage/sec.", Category.defense, sz);
+                update = true;
+                absorbLasers = true;
+                buildType = () -> new DpsWallBuild(this);
             }
-            stayAlive(this);
-        }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
     }
 
-    // --- 2. Quantum Mender Build ---
-    public static class QuantumMenderBuild extends MendProjector.MendBuild {
-        public QuantumMenderBuild() {
-            ((MendProjector) hackusatedMender).super();
-        }
-
-        @Override
-        public void updateTile() {
-            efficiency = 1f;
-            super.updateTile();
-            stayAlive(this);
-        }
-
-        @Override
-        public void draw() {
-            Draw.rect(block.region, x, y);
-            float pulse = 0.2f + 0.25f * Mathf.absin(Time.time, 6f, 1f);
-            Draw.color(Color.valueOf("3df5e6"), pulse);
-            Lines.stroke(1.5f);
-            Lines.circle(x, y, 7f + Mathf.absin(Time.time, 6f, 1.5f));
-            Draw.reset();
-        }
-
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-        @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
-    }
-
-    // --- 3. Hyper Overdrive Build ---
-    public static class HyperOverdriveBuild extends OverdriveProjector.OverdriveBuild {
-        public HyperOverdriveBuild() {
-            ((OverdriveProjector) hackusatedOverdrive).super();
-        }
-
-        @Override
-        public void updateTile() {
-            efficiency = 1f;
-            super.updateTile();
-            stayAlive(this);
-        }
-
-        @Override
-        public void draw() {
-            Draw.rect(block.region, x, y);
-            float pulse = 0.25f + 0.25f * Mathf.absin(Time.time, 5f, 1f);
-            Draw.color(Color.valueOf("ffd65c"), pulse);
-            Lines.stroke(1.6f);
-            Lines.poly(x, y, 4, 8f + Mathf.absin(Time.time, 5f, 1.5f), Time.time * 2f);
-            Draw.reset();
-        }
-
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-        @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
-    }
-
-    // --- 4. Aegis Force Dome Build ---
-    public static class AegisDomeBuild extends ForceProjector.ForceBuild {
-        public AegisDomeBuild() {
-            ((ForceProjector) hackusatedDome).super();
-        }
-
-        @Override
-        public void updateTile() {
-            efficiency = 1f;
-            buildup = 0f;
-            broken = false;
-            super.updateTile();
-            stayAlive(this);
-        }
-
-        @Override
-        public void draw() {
-            Draw.rect(block.region, x, y);
-            float pulse = 0.25f + 0.2f * Mathf.absin(Time.time, 7f, 1f);
-            Draw.color(Color.valueOf("3df5e6"), pulse);
-            Lines.stroke(1.8f);
-            Lines.poly(x, y, 6, 11f, Time.time * 0.8f);
-            Draw.reset();
-        }
-
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-        @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
-    }
-
-    // --- 5. Oblivion Turret Build ---
-    public static class OblivionTurretBuild extends PowerTurret.PowerTurretBuild {
-        public OblivionTurretBuild() {
-            ((PowerTurret) hackusatedTurret).super();
-        }
-
-        @Override
-        public float getAmmoFraction() {
-            return 1f;
-        }
-
-        @Override
-        public void updateTile() {
-            efficiency = 1f;
-            super.updateTile();
-            stayAlive(this);
-        }
-
-        @Override
-        public void draw() {
-            Draw.z(Layer.turret);
-            Drawf.shadow(block.region, x - (block.size / 2f), y - (block.size / 2f), rotation - 90f);
-            Draw.rect(block.region, x, y, rotation - 90f);
-        }
-
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-        @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
-    }
-
-    // --- 6. Quantum Drill Build ---
-    public static class QuantumDrillBuild extends Drill.DrillBuild {
-        public QuantumDrillBuild() {
-            ((Drill) hackusatedDrill).super();
-        }
-
-        @Override
-        public void updateTile() {
-            efficiency = 1f;
-            super.updateTile();
-            stayAlive(this);
-        }
-
-        @Override
-        public void draw() {
-            Draw.rect(block.region, x, y);
-            Draw.color(Color.valueOf("ff4fd8"), 0.35f);
-            Lines.stroke(1.4f);
-            Lines.poly(x, y, 4, 6f, -Time.time * 6f);
-            Draw.reset();
-        }
-
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-        @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
-    }
-
-    // --- 7. Omni Source Build ---
-    public static class OmniSourceBuild extends ItemSource.ItemSourceBuild {
-        public OmniSourceBuild() {
-            ((ItemSource) hackusatedSource).super();
-        }
-
-        @Override
-        public void updateTile() {
-            super.updateTile();
-            stayAlive(this);
-        }
-
-        @Override
-        public void draw() {
-            Draw.rect(block.region, x, y);
-            if (outputItem != null) {
-                Draw.color(outputItem.color);
-                Fill.square(x, y, 2.2f, 45f);
-                Draw.color();
+    private static ForceProjector makeDome(String id, String name, String desc, int sz, float rad, float shieldHp) {
+        return new ForceProjector(id) {
+            {
+                baseBlock(this, name, desc, Category.effect, sz);
+                radius = rad;
+                sides = 8;
+                shieldHealth = shieldHp;
+                cooldownNormal = 1000f;
+                cooldownLiquid = 1000f;
+                cooldownBrokenBase = 0.01f;
+                consumeCoolant = false;
+                hasPower = false;
+                consumesPower = false;
+                buildType = () -> new ForceBuild() {
+                    @Override public void updateTile() { efficiency = 1f; buildup = 0f; broken = false; super.updateTile(); stayAlive(this); }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        Draw.color(CYAN, 0.25f + 0.2f * Mathf.absin(Time.time, 7f, 1f));
+                        Lines.stroke(1.8f);
+                        Lines.poly(x, y, 6, block.size * 3.5f, Time.time * 0.8f);
+                        Draw.reset();
+                    }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
             }
-        }
-
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-        @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
     }
 
-    // --- 8. Unit Portal Build ---
-    public static class UnitPortalBuild extends Building {
+    private static Block makeStatusTower(String id, String name, String desc, boolean allies, StatusEffect def) {
+        return new Block(id) {
+            {
+                baseBlock(this, name, desc, Category.effect, 2);
+                update = true;
+                configurable = true;
+                buildType = () -> new InvincibleBuilding() {
+                    StatusEffect effect = def;
+                    float timer = 0f;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        timer += Time.delta;
+                        if (!Vars.net.client() && timer >= 20f && effect != null) {
+                            timer = 0f;
+                            Groups.unit.each(u -> {
+                                if (u == null || u.dead() || !u.within(x, y, 360f)) return;
+                                if ((allies && u.team() == team) || (!allies && u.team() != team)) {
+                                    u.apply(effect, 120f);
+                                }
+                            });
+                        }
+                    }
+                    @Override public void buildConfiguration(Table t) {
+                        Table pane = new Table(Tex.pane);
+                        pane.margin(4f);
+                        int i = 0;
+                        for (StatusEffect s : Vars.content.statusEffects()) {
+                            if (s == StatusEffects.none) continue;
+                            TextButton b = pane.button(s.localizedName, Styles.togglet, () -> effect = s).size(116f, 30f).pad(1f).get();
+                            b.update(() -> b.setChecked(effect == s));
+                            if (++i % 3 == 0) pane.row();
+                        }
+                        ScrollPane sp = new ScrollPane(pane);
+                        t.add(sp).size(370f, 180f);
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+    }
+
+    private static Block makeAuraBlock(String id, String name, String desc, int sz, float range, arc.func.Cons<Unit> act) {
+        return makeAuraBlock(id, name, desc, sz, range, (u, b) -> act.get(u));
+    }
+
+    private static Block makeAuraBlock(String id, String name, String desc, int sz, float range, arc.func.Cons2<Unit, Building> act) {
+        return new Block(id) {
+            {
+                baseBlock(this, name, desc, Category.effect, sz);
+                update = true;
+                buildType = () -> new InvincibleBuilding() {
+                    float timer = 0f;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        timer += Time.delta;
+                        if (!Vars.net.client() && timer >= 6f) {
+                            timer = 0f;
+                            Seq<Unit> targets = new Seq<>();
+                            Groups.unit.each(u -> {
+                                if (u != null && u.team() != team && !u.dead() && u.within(x, y, range)) targets.add(u);
+                            });
+                            for (Unit u : targets) act.get(u, this);
+                        }
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+    }
+
+    private static PowerTurret makeLaserTurret(String id, String name, String desc, int sz, float rng, float rld, float dmg, float width, Color[] cols) {
+        return new PowerTurret(id) {
+            {
+                baseBlock(this, name, desc, Category.turret, sz);
+                range = rng;
+                reload = rld;
+                rotateSpeed = 120f;
+                recoil = 0f;
+                cooldownTime = 1f;
+                targetAir = true;
+                targetGround = true;
+                hasPower = false;
+                consumesPower = false;
+                drawer = new DrawDefault();
+                shootSound = Sounds.shootBeamPlasma;
+                shootType = new LaserBulletType(dmg) {{
+                    length = rng;
+                    this.width = width;
+                    lifetime = 16f;
+                    collidesAir = true;
+                    collidesGround = true;
+                    colors = cols;
+                }};
+                buildType = () -> makeTurretBuild(this);
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+    }
+
+    private static Building makeTurretBuild(PowerTurret parent) {
+        return parent.new PowerTurretBuild() {
+            @Override public float getAmmoFraction() { return 1f; }
+            @Override public void updateTile() { efficiency = 1f; super.updateTile(); stayAlive(this); }
+            @Override public void draw() {
+                Draw.z(Layer.turret);
+                Drawf.shadow(block.region, x - (block.size / 2f), y - (block.size / 2f), rotation - 90f);
+                Draw.rect(block.region, x, y, rotation - 90f);
+            }
+            @Override public void damage(float d) { stayAlive(this); }
+            @Override public void damage(Team s, float d) { stayAlive(this); }
+            @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+            @Override public void kill() { stayAlive(this); }
+            @Override public void killed() { stayAlive(this); }
+            @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+        };
+    }
+
+    private static ItemSource makeItemSource(String id, String name, String desc, int ips) {
+        return new ItemSource(id) {
+            {
+                baseBlock(this, name, desc, Category.distribution, 1);
+                itemsPerSecond = ips;
+                buildType = () -> new ItemSourceBuild() {
+                    @Override public void updateTile() { super.updateTile(); stayAlive(this); }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        if (outputItem != null) { Draw.color(outputItem.color); Fill.square(x, y, 2.2f, 45f); Draw.color(); }
+                    }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+    }
+
+    private static Drill makeDrill(String id, String name, String desc, int sz, int cap) {
+        return new Drill(id) {
+            {
+                baseBlock(this, name, desc, Category.production, sz);
+                tier = 99;
+                drillTime = 1f;
+                itemCapacity = cap;
+                rotateSpeed = 24f;
+                drawSpinSprite = false;
+                drawRim = false;
+                hasPower = false;
+                consumesPower = false;
+                buildType = () -> new DrillBuild() {
+                    @Override public void updateTile() { efficiency = 1f; super.updateTile(); stayAlive(this); }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        Draw.color(MAGENTA, 0.35f);
+                        Lines.stroke(1.4f);
+                        Lines.poly(x, y, 4, block.size * 3f, -Time.time * 6f);
+                        Draw.reset();
+                    }
+                    @Override public void damage(float d) { stayAlive(this); }
+                    @Override public void damage(Team s, float d) { stayAlive(this); }
+                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
+                    @Override public void kill() { stayAlive(this); }
+                    @Override public void killed() { stayAlive(this); }
+                    @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+    }
+
+    /** Shared interactive unit portal spawner (used by Unit Portal and Enemy Wave Tester Pad). */
+    public static class UnitPortalBuild extends InvincibleBuilding {
+        private final boolean enemyPreset;
         private Team spawnTeam = null;
         private int spawnCount = 1;
 
-        @Override
-        public void updateTile() {
-            stayAlive(this);
+        public UnitPortalBuild(boolean enemyPreset) {
+            this.enemyPreset = enemyPreset;
         }
 
         @Override
         public void draw() {
             Draw.rect(block.region, x, y);
-            Draw.color(Color.valueOf("3df5e6"), 0.45f);
+            Draw.color(enemyPreset ? Color.valueOf("ff5a64") : CYAN, 0.45f);
             Lines.stroke(1.6f);
-            Lines.circle(x, y, 9f + Mathf.absin(Time.time, 5f, 1.5f));
-            Draw.color(Color.valueOf("ff4fd8"), 0.4f);
-            Lines.poly(x, y, 6, 7f, -Time.time * 3f);
+            Lines.circle(x, y, block.size * 3f + Mathf.absin(Time.time, 5f, 1.5f));
+            Draw.color(MAGENTA, 0.4f);
+            Lines.poly(x, y, 6, block.size * 2.3f, -Time.time * 3f);
             Draw.reset();
         }
 
         @Override
         public void buildConfiguration(Table table) {
-            if (Vars.net.client()) {
-                table.add("[scarlet]Host/SP only[]").pad(6f);
-                return;
-            }
-            if (spawnTeam == null) spawnTeam = team;
+            if (Vars.net.client()) { table.add("[scarlet]Host/SP only[]").pad(6f); return; }
+            if (spawnTeam == null) spawnTeam = enemyPreset ? Team.crux : team;
 
             Table card = new Table(Tex.pane);
             card.margin(6f);
             card.defaults().pad(2f);
 
-            // Team row
             Table teamRow = new Table();
             Team[] teams = {team, Team.crux, Team.malis, Team.green, Team.blue};
             String[] names = {"Ally", "Crux", "Malis", "Green", "Blue"};
             for (int i = 0; i < teams.length; i++) {
                 final Team t = teams[i];
-                TextButton btn = teamRow.button(names[i], Styles.togglet, () -> spawnTeam = t)
-                    .size(56f, 32f).pad(1f).get();
+                TextButton btn = teamRow.button(names[i], Styles.togglet, () -> spawnTeam = t).size(56f, 32f).pad(1f).get();
                 btn.update(() -> btn.setChecked(spawnTeam == t));
             }
             card.add(teamRow).row();
 
-            // Quantity row
             Table qtyRow = new Table();
-            int[] qtys = {1, 3, 5, 10};
-            for (int q : qtys) {
+            for (int q : new int[]{1, 3, 5, 10}) {
                 final int fq = q;
-                TextButton btn = qtyRow.button("x" + q, Styles.togglet, () -> spawnCount = fq)
-                    .size(54f, 30f).pad(1f).get();
+                TextButton btn = qtyRow.button("x" + q, Styles.togglet, () -> spawnCount = fq).size(54f, 30f).pad(1f).get();
                 btn.update(() -> btn.setChecked(spawnCount == fq));
             }
             card.add(qtyRow).row();
 
-            // Quick favorites + full picker
             Table quick = new Table();
-            UnitType[] favs = {UnitTypes.gamma, UnitTypes.dagger, UnitTypes.reign, UnitTypes.corvus, UnitTypes.eclipse};
+            UnitType[] favs = enemyPreset
+                ? new UnitType[]{HackusatedUnits.dpsDummy, UnitTypes.reign, UnitTypes.corvus, UnitTypes.toxopid, UnitTypes.eclipse}
+                : new UnitType[]{HackusatedUnits.omegaPrime, HackusatedUnits.hyperionSovereign, HackusatedUnits.voidReaper, HackusatedUnits.aegisGuardian, HackusatedUnits.singularityTitan};
             for (UnitType ut : favs) {
                 quick.button(b -> b.image(ut.uiIcon).size(26f), Styles.clearNonei, () -> spawnUnits(ut))
                     .size(38f).tooltip("Spawn " + ut.localizedName);
             }
             card.add(quick).row();
-
             card.button("Pick Any Unit...", Icon.units, this::openUnitPicker).size(220f, 40f).row();
             table.add(card);
         }
@@ -751,13 +1351,12 @@ public final class HackusatedBlocks {
             float width = UiHelper.dialogWidth();
             final String[] query = {""};
             Table grid = new Table();
-
             Table searchRow = new Table();
             searchRow.image(Icon.zoom).padRight(6f).color(Pal.accent);
             searchRow.field("", val -> {
                 query[0] = val == null ? "" : val.trim().toLowerCase();
                 rebuildUnitGrid(grid, query[0], d);
-            }).growX().get().setMessageText("Search units...");
+            }).growX().get().setMessageText("Search units (incl. custom OP ships)...");
             d.cont.add(searchRow).width(width).padBottom(8f).row();
             d.cont.pane(grid).width(width).growY().row();
             rebuildUnitGrid(grid, "", d);
@@ -769,129 +1368,24 @@ public final class HackusatedBlocks {
             int cols = Vars.mobile ? 2 : 3;
             float bw = Math.max(150f, (UiHelper.dialogWidth() - 40f) / cols);
             grid.defaults().size(bw, 56f).pad(3f);
-
             int count = 0;
             for (UnitType type : Vars.content.units()) {
                 if (type == null || type == UnitTypes.block || type.internal) continue;
-                if (!query.isEmpty()
-                    && !type.localizedName.toLowerCase().contains(query)
-                    && !type.name.toLowerCase().contains(query)) continue;
-
+                if (!query.isEmpty() && !type.localizedName.toLowerCase().contains(query) && !type.name.toLowerCase().contains(query)) continue;
                 grid.button(b -> {
                     b.left();
                     b.image(type.uiIcon).size(28f).padRight(8f);
                     b.add(type.localizedName).ellipsis(true).growX().left();
-                }, () -> {
-                    spawnUnits(type);
-                    dialog.hide();
-                });
-                count++;
-                if (count % cols == 0) grid.row();
+                }, () -> { spawnUnits(type); dialog.hide(); });
+                if (++count % cols == 0) grid.row();
             }
         }
 
         private void spawnUnits(UnitType type) {
             if (Vars.net.client() || !Vars.state.isGame()) return;
             Team target = spawnTeam != null ? spawnTeam : team;
-            for (int i = 0; i < spawnCount; i++) {
-                float ox = Mathf.range(8f);
-                float oy = Mathf.range(8f);
-                type.spawn(target, x + ox, y + oy);
-            }
+            for (int i = 0; i < spawnCount; i++) type.spawn(target, x + Mathf.range(8f), y + Mathf.range(8f));
             UiHelper.toastOk("Spawned " + spawnCount + "x " + type.localizedName + " (" + target.name + ")");
         }
-
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-        @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
-    }
-
-    // --- 9. Hackusated Conveyor Build ---
-    public static class HackusatedConveyorBuild extends Conveyor.ConveyorBuild {
-        public HackusatedConveyorBuild() {
-            ((Conveyor) hackusatedConveyor).super();
-        }
-
-        @Override
-        public void updateTile() {
-            super.updateTile();
-            stayAlive(this);
-        }
-
-        @Override public void damage(float d) {}
-        @Override public void damage(float d, boolean e) {}
-        @Override public void damage(Team s, float d) {}
-        @Override public void damage(Bullet b, Team s, float d) {}
-        @Override public void damagePierce(float a) {}
-        @Override public void damagePierce(float a, boolean e) {}
-        @Override public void damageContinuous(float a) {}
-        @Override public void damageContinuousPierce(float a) {}
-        @Override public void damageArmorMult(float a, float m) {}
-        @Override public void damageArmorMult(float a, float m, boolean e) {}
-        @Override public void damageContinuousArmorMult(float a, float m) {}
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-    }
-
-    // --- 10. Hackusated Wall Build (1x1) ---
-    public static class HackusatedWallBuild extends Wall.WallBuild {
-        public HackusatedWallBuild() {
-            ((Wall) hackusatedWall).super();
-        }
-
-        @Override
-        public void updateTile() {
-            super.updateTile();
-            stayAlive(this);
-        }
-
-        @Override public boolean collision(Bullet other) { return true; }
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void damagePierce(float a) { stayAlive(this); }
-        @Override public void damagePierce(float a, boolean e) { stayAlive(this); }
-        @Override public void damageContinuous(float a) { stayAlive(this); }
-        @Override public void damageContinuousPierce(float a) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m, boolean e) { stayAlive(this); }
-        @Override public void damageContinuousArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-        @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
-    }
-
-    // --- 11. Large Hackusated Wall Build (2x2) ---
-    public static class HackusatedLargeWallBuild extends Wall.WallBuild {
-        public HackusatedLargeWallBuild() {
-            ((Wall) hackusatedWallLarge).super();
-        }
-
-        @Override
-        public void updateTile() {
-            super.updateTile();
-            stayAlive(this);
-        }
-
-        @Override public boolean collision(Bullet other) { return true; }
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void damagePierce(float a) { stayAlive(this); }
-        @Override public void damagePierce(float a, boolean e) { stayAlive(this); }
-        @Override public void damageContinuous(float a) { stayAlive(this); }
-        @Override public void damageContinuousPierce(float a) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m, boolean e) { stayAlive(this); }
-        @Override public void damageContinuousArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
-        @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
     }
 }

@@ -17,7 +17,7 @@ import java.lang.reflect.*;
 
 /** Explorable Cheat Blocks hub: inspect, toggle visibility, edit stats, or place blocks directly. */
 public class BlocksDialog extends BaseDialog {
-    private static final String[] FILTERS = {"All", "Core", "Support", "Defense", "Turret", "Production", "Logistics", "Spawner"};
+    private static final String[] FILTERS = {"All", "Core", "Defense", "Support", "Control", "Turret", "Logistics", "Production", "Spawner"};
 
     private String filter = "All";
     private String search = "";
@@ -28,7 +28,7 @@ public class BlocksDialog extends BaseDialog {
         addCloseButton();
         buttons.button("Show All", Icon.eye, () -> {
             HackusatedBlocks.setAllBlocksEnabled(true);
-            UiHelper.toastOk("All 11 cheat blocks enabled in build menu.");
+            UiHelper.toastOk("All " + HackusatedBlocks.allEntries().size + " cheat blocks enabled in build menu.");
             rebuildList();
         }).size(150f, 54f);
         buttons.button("Hide All", Icon.lock, () -> {

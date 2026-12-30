@@ -1,48 +1,40 @@
 # Hackustry Reborn
 
-A modern Java remake and expansion of [Hackustry](https://github.com/QmelZ/hackustry) built for **Mindustry v8 (Build 160.9)** with **11 custom cheat blocks** (including a brand-new place-anywhere **Omega Core**), Nano Banana-generated sprites, explorable UI & settings, reversible cheat toggles, and universal Desktop + Android JAR packaging.
+A mega-scale Java remake & expansion of [Hackustry](https://github.com/QmelZ/hackustry) (with features inspired by `abomb4/super-cheat`, `namds666/item-liquid-teleport`, `MEEPofFaith/testing-utilities-java`, `sk7725/timecontrol`, and `ElectricGun/cheat-codes-mod`) built for **Mindustry v8 (Build 160.9)**.
 
-## Special Cheat Blocks (11)
+## Mega Content Pack — 92 Custom Entries!
 
-All blocks are visible by default, free to build, invincible against enemy damage/bullets/kills (while still removable via intentional deconstruction/editor erase), and individually toggleable inside **Cheat Blocks Explorer** or **Settings → Hackustry Reborn**:
+- **60 Special Functional Cheat Blocks** (free, invincible, removable via deconstruct/erase, individually toggleable in Explorer & Settings!)
+  - **Cores & Storage (6):** **Omega Core** (4×4, spawns *Omega Prime*), **Chrono Micro Core** (1×1, spawns *Chrono Sprite*), **Hyperion Nexus Core** (5×5, spawns *Hyperion Sovereign*), **Chrono Vault** (100K), **Singularity Vault** (10M), **Smart Core Filler**
+  - **Defense, Walls & DPS Testing (11):** 1×1 / 2×2 / 3×3 / 4×4 indestructible walls, **Phase Mirror Wall** (100% deflect + lightning), **Nano Regen Wall**, **DPS Test Walls (1×1, 2×2, 3×3)** with live floating DPS readout, **Aegis Force Dome** (1B HP), **Planetary Force Dome** (10B HP)
+  - **Support, Healing, Overdrive & Builders (9):** **Quantum Mender**, **Global Chrono Mender** (map-wide), **Global Repair Spire** (all ally units map-wide), **Hyper Overdrive**, **Adjustable Overdrive** (0.1×–50×), **Allied Status Buffer**, **Enemy Status Debuffer**, **Global Build Tower**, **Global Omniscience Radar**
+  - **Enemy Control & Chaos (9):** **Chrono Stasis Tower**, **EMP Nullifier**, **Void Eraser**, **Mind-Control Beacon** (converts enemies to your team!), **Team Changer Pad**, **Wave Skipper Switch**, **Doomsday Kill Switch**, **Gravity Well**, **Shock Repulsor**
+  - **OP Turrets & Super-Weapons (8):** **Oblivion Turret** (1M laser), **One-Shot Delete Cannon** (100M beam), **Annihilator Artillery** (5M homing flak), **Omega Point Defense** (bullet eraser), **Cryo-Stasis Cannon**, **Tempest Tesla Spire**, **Sanctuary Beam Turret** (full-heal laser), **Omega Meltdown** (50M screen-crossing beam)
+  - **Logistics, Teleporters & Sources (11):** **Hackusated Conveyor** (7×4 animated unit railgun), **Omni Source**, **Hyper Item Source** (360K/sec), **Hyper Liquid Source**, **Singularity Power Source** (600B/sec finite NaN-safe), **Omega Battery** (100B), **Supernova Heat Source** (10K heat), **Chrono Global Unloader**, **Chrono Global Pusher**, **Omni Void**, **Chrono Item Transmuter**
+  - **Production & Spawners (6):** **Quantum Drill** (tier 99), **Planet-Cracker Drill** (4×4 tier 99), **Ore Tiler** (paints 5×5 ore), **Liquid Floor Tiler** (paints 5×5 liquid pool), **Unit Portal**, **Enemy Wave Tester Pad**
+- **10 Custom OP Ships & Units:** **Omega Prime** (Omega Core ship), **Hyperion Sovereign** (Nexus Core dreadnought), **Chrono Sprite** (Micro Core drone), **Void Reaper**, **Aegis Guardian**, **Tempest Angel**, **Glitch Seraph**, **Singularity Titan**, **Nano Fabricator**, **DPS Test Dummy**
+- **8 Custom Cheat Items:** Hackium, Voidite, Chronos Shard, Omega Alloy, Quantum Matrix, Glitch Dust, Aether Crystal, Null Ingot
+- **6 Custom Cheat Liquids:** Hyper Coolant, Chrono Fluid, Molten Hackium, Void Plasma, Omega Serum, Null Sludge
+- **8 Custom Cheat Status Effects:** Omega Overdrive, God Blessing, Chrono Freeze, Null Drain, Hyper Haste, Glass Cannon, Pacified, Glitch Warp
 
-| Block | Size | Category | Ability |
-| --- | --- | --- | --- |
-| **Omega Core** | 4×4 | Core | Placeable anywhere (`requiresCoreZone = false`), 1M item cap, +1000 unit cap, optional auto-refill & 40-tile aura heal |
-| **Quantum Mender** | 2×2 | Support | 100% instant heal pulse across 40 tiles, 4×/sec, zero power |
-| **Hyper Overdrive** | 2×2 | Support | 1000% speed boost across 45 tiles, no phase or power needed |
-| **Aegis Force Dome** | 3×3 | Defense | 1B HP octagonal force shield across 35 tiles, instant recharge, no coolant/power |
-| **Oblivion Turret** | 3×3 | Turret | 1M damage piercing cyan-magenta orbital laser across 80 tiles (air + ground), zero power |
-| **Quantum Drill** | 2×2 | Production | Mines every ore tier (`tier = 99`) instantly, zero power/coolant |
-| **Omni Source** | 1×1 | Logistics | Configurable infinite item source (10,000 items/sec) |
-| **Unit Portal** | 3×3 | Spawner | Tap/click to spawn any unit for any team (ally, Crux, Malis, Green, Blue) in ×1/×3/×5/×10 batches |
-| **Hackusated Conveyor** | 1×1 | Logistics | Ultra-fast invincible conveyor & unit railgun (7×4 animated frames) |
-| **Hackusated Wall** | 1×1 | Defense | Indestructible bullet-absorbing armor wall |
-| **Large Hackusated Wall** | 2×2 | Defense | Indestructible fortress bulkhead wall |
+## Mega Tools, Settings & UI
 
-## Menus, Settings & Tools
-
-- **Central Hub** (`F8` on desktop, **Pause Menu → Hackustry**, **Settings → Hackustry Reborn**, or optional floating **HUD button**)
-- **Cheat Blocks Explorer** — search & filter all 11 blocks, toggle individual visibility, inspect native Mindustry stats, edit live stats with reflection, or **Place** directly near your player (SP/Host)
-- **Settings → Hackustry Reborn** — quick buttons to open Hub / Cheat Blocks Explorer plus toggles for HUD button, master Cheat Blocks visibility, **Omega Core Auto-Refill**, and **Omega Core Aura Heal**
-- **Reversible Toggles** — Instant Free Reconstructors, Infinite Power Source (NaN-safe 60B/sec), Cursed Mode, OP Turrets, Launch Anywhere, Fast Build & Mine, God Mode, Informative Title Bar (desktop)
-- **World Options** — quick actions (spawn wave, fill/heal cores, kill enemies, toggle fog/sandbox), team cheats, searchable boolean rules, numeric multipliers
-- **Transform Menu** — searchable unit picker with Core Unit reset (SP)
-- **Content Inspector** — paginated main-thread browser, category chips, unlock/temp-unlock/lock, block visibility picker, bulk actions, reflection stat editor with reset
-- **Config Import / Export** — JSON file chooser or clipboard (also imports classic Hackustry v4 unlock arrays)
+- **Cheat Blocks Explorer (60)** — filter across 8 categories, toggle individual visibility, inspect stats, live reflection edit, or **Place** near player
+- **Toolbox & Cheat Studio** —
+  - **Time Control** (0× Pause to 16× Turbo slider & presets)
+  - **Team Switcher** & **Player Actions** (Clone, Heal & Shield, Self-Destruct, Kill/Freeze/Pacify Enemies, Thanos Snap 50%, Bless Allies, Clear Units)
+  - **Cheat Codes Console** (`godmode`, `fillcore`, `unlockall`, `nuke`, `thanossnap`, `rumbling`, `corvusarmy`, `omegaprime`, `hyperion`, `omega`, `maxspeed`, `healall`, `freezethem`, `pacify`, `resettime`, `clearstatuses`)
+  - **Status Effects Studio** (apply any vanilla or custom effect to You, Allies, or Enemies)
+  - **Terrain Painter** (brush radius 1×1 to 17×17 for ores & floors)
+  - **Environment & Weather** (trigger/clear weather, toggle lighting & fog)
+  - **Sound Room** (preview Mindustry effects)
+- **Alt + Click Teleport** (desktop SP/host) & **Extended Camera Zoom** (`0.25×`–`32×`)
+- **World Options**, **Content Inspector** (reflection stat editor), **Transform Unit**, **Import/Export JSON**, **Settings → Hackustry Reborn**, **`F8` hotkey**, **Pause Menu button**, and optional **floating HUD button**.
 
 ## Building
-
-Requires JDK 17+ (plus Android SDK `d8` for the universal `deploy` task; `./gradlew jar` builds Desktop-only).
 
 ```bash
 ./gradlew deploy
 ```
 
-Outputs:
-- `build/libs/hackustry-reborn.jar` (universal Desktop + Android)
-- `build/libs/hackustry-rebornDesktop.jar` (Desktop only)
-
-## Installation
-
-Copy `hackustry-reborn.jar` into your Mindustry `mods/` folder and restart Mindustry, or import `https://github.com/GWPx7Pavitra/hackustry-reborn` inside **Mods → Import from GitHub**.
+Outputs `build/libs/hackustry-reborn.jar` (universal Desktop + Android) and `build/libs/hackustry-rebornDesktop.jar`.

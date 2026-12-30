@@ -47,6 +47,11 @@ public class HackustryMod extends Mod {
 
     @Override
     public void loadContent() {
+        // Strict dependency order: items/liquids/statuses -> custom OP ships -> 60 blocks!
+        HackusatedItems.load();
+        HackusatedLiquids.load();
+        HackusatedStatuses.load();
+        HackusatedUnits.load();
         HackusatedBlocks.load();
     }
 
@@ -62,6 +67,14 @@ public class HackustryMod extends Mod {
         FeatureRegistry.applyAllPersisted();
         mainDialog = new HackustryDialog();
 
+        // Time Control hook (respects 0x pause and up to 16x turbo when playing)
+        float defaultTargetDelta = 1f;
+        Time.setDeltaProvider(() -> {
+            float base = Math.min(Core.graphics.getDeltaTime() * 60f, 3f);
+            if (!Vars.state.isGame() || Vars.net.active()) return base * defaultTargetDelta;
+            return base * Math.max(0f, HackustryFeatures.timeSpeed);
+        });
+
         // Native Mindustry Settings category using SettingsTable.Setting so rebuild() preserves every item
         Vars.ui.settings.addCategory("Hackustry Reborn", Icon.wrench, table -> {
             table.pref(new SettingsTable.Setting("hackustry-reborn.open") {
@@ -72,9 +85,14 @@ public class HackustryMod extends Mod {
                         mainDialog.show();
                     }).size(300f, 52f).pad(5f).row();
 
-                    t.button("Explore Cheat Blocks (11)", Icon.defense, () -> {
+                    t.button("Explore Cheat Blocks (" + HackusatedBlocks.allEntries().size + ")", Icon.defense, () -> {
                         Vars.ui.settings.hide();
                         mainDialog.showBlocksExplorer();
+                    }).size(300f, 50f).pad(5f).row();
+
+                    t.button("Open Toolbox & Cheat Codes", Icon.terminal, () -> {
+                        Vars.ui.settings.hide();
+                        mainDialog.showToolbox();
                     }).size(300f, 50f).pad(5f).row();
                 }
             });
@@ -83,12 +101,14 @@ public class HackustryMod extends Mod {
             table.checkPref("hackustry-reborn.feature.cheat-blocks", true, HackusatedBlocks::setMasterVisible);
             table.checkPref("hackustry-reborn.feature.omega-core-refill", true, on -> HackusatedBlocks.omegaCoreAutoRefill = on);
             table.checkPref("hackustry-reborn.feature.omega-core-aura-heal", true, on -> HackusatedBlocks.omegaCoreAuraHeal = on);
+            table.checkPref("hackustry-reborn.feature.alt-teleport", true, on -> HackustryFeatures.altTeleportActive = on);
+            table.checkPref("hackustry-reborn.feature.extended-zoom", true, on -> FeatureRegistry.setEnabled("extended-zoom", on));
 
             table.pref(new SettingsTable.Setting("hackustry-reborn.hint") {
                 @Override
                 public void add(SettingsTable t) {
-                    t.add("[gray]Shortcut: press F8 anywhere (desktop), Pause Menu, or open Blocks Explorer above to toggle/place individual blocks.[]")
-                        .padTop(8f).wrap().width(380f).row();
+                    t.add("[gray]60 blocks, 10 custom OP ships, 8 items, 6 liquids, 8 statuses. F8 opens hub (desktop); Alt+Click teleports your ship.[]")
+                        .padTop(8f).wrap().width(390f).row();
                 }
             });
         });
@@ -147,6 +167,19 @@ public class HackustryMod extends Mod {
             } else {
                 mainDialog.show();
             }
+        }
+        // Alt + Click teleport to cursor (singleplayer/host)
+        if (HackustryFeatures.altTeleportActive
+            && Vars.state.isGame()
+            && !Vars.net.client()
+            && !Core.scene.hasDialog()
+            && Vars.player != null
+            && Vars.player.unit() != null
+            && (Core.input.keyDown(KeyCode.altLeft) || Core.input.keyDown(KeyCode.altRight))
+            && Core.input.keyTap(KeyCode.mouseLeft)) {
+            var pos = Core.input.mouseWorld();
+            Vars.player.unit().set(pos.x, pos.y);
+            Vars.player.set(pos.x, pos.y);
         }
     }
 }
