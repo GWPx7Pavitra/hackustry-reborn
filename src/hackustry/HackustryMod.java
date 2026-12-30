@@ -512,11 +512,12 @@ public class HackustryMod extends Mod {
         pill.margin(3f);
         for (float sp : TimeControlEngine.ALL_PRESETS) {
             String lbl = sp == 0f ? "||" : (sp < 1f ? sp + "x" : ((int) sp) + "x");
-            float btnW = lbl.length() >= 5 ? 52f : (lbl.length() >= 4 ? 44f : 38f);
+            float btnW = lbl.length() >= 5 ? 64f : (lbl.length() >= 4 ? 52f : (lbl.length() >= 3 ? 44f : 38f));
             TextButton btn = pill.button(lbl, Styles.togglet, () -> {
                 if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TIME_CONTROL)) return;
                 TimeControlEngine.setSpeed(sp);
             }).size(btnW, 28f).pad(1f).get();
+            btn.getLabel().setWrap(false);
             btn.update(() -> btn.setChecked(Math.abs(TimeControlEngine.speed() - sp) < 0.05f));
         }
         TextButton stepBtn = pill.button(">|", Styles.cleart, () -> {

@@ -208,9 +208,17 @@ public final class PolishAndAssetsTestTool {
         assertTrue(conveyor.environmentBuildable(), "environmentBuildable() must be true on Serpulo in Unrestricted mode");
         assertTrue(conveyor.supportsEnv(mindustry.world.meta.Env.scorching | mindustry.world.meta.Env.spores), "Unrestricted block must support Erekir env");
         assertTrue(conveyor.isVisible() && conveyor.isPlaceable(), "Unrestricted block must be visible and placeable on Serpulo");
-        // Verify leaving Unrestricted restores baseline planet scope cleanly
+        Block conduit = Vars.content.block("hackustry-reborn-hackium-conduit");
+        Block pump = Vars.content.block("hackustry-reborn-hackium-pump");
+        Block blaster = Vars.content.block("hackustry-reborn-hackium-blaster");
+        assertEquals(0, conduit.requirements.length, "Unrestricted hackium-conduit must not require Hackium/survival items");
+        assertEquals(0, pump.requirements.length, "Unrestricted hackium-pump must not require Hackium/survival items");
+        assertEquals(0, blaster.requirements.length, "Unrestricted hackium-blaster must not require Hackium/survival items");
+        assertEquals(0f, conduit.buildCostMultiplier, "Unrestricted hackium-conduit buildCostMultiplier must be 0");
+        // Verify leaving Unrestricted restores baseline planet scope & campaign costs cleanly
         policyCls.getMethod("setWorldMode", modeCls, boolean.class).invoke(null, enumVal(modeCls, "CAMPAIGN"), false);
         assertTrue(!conveyor.isOnPlanet(mindustry.content.Planets.serpulo), "Campaign mode must restore planet restriction on Serpulo");
+        assertTrue(conveyor.requirements.length > 0 || conduit.requirements.length > 0, "Campaign mode must restore survival item costs");
     }
 
     private static void testQualityPresetsHeadlessSafetyAndRateLimits(Class<?> fxCls, Class<?> qCls, Class<?> cueCls) throws Exception {

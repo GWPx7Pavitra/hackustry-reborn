@@ -219,7 +219,11 @@ public final class HackusatedBlocks {
                 base = new BlockBaseline(b);
                 modeBaselines.put(b, base);
             }
-            if (!restricted) {
+            if (mode == PlayModePolicy.Mode.UNRESTRICTED) {
+                b.health = base.health;
+                b.requirements = ItemStack.empty;
+                b.buildCostMultiplier = 0f;
+            } else if (!restricted) {
                 b.health = base.health;
                 b.requirements = base.requirements;
                 b.buildCostMultiplier = base.buildCostMultiplier;
@@ -746,6 +750,13 @@ public final class HackusatedBlocks {
                         frontColor = Color.white; backColor = Color.valueOf("78cdff");
                     }}
                 );
+                buildType = () -> new ItemTurretBuild() {
+                    @Override public void draw() {
+                        Draw.z(Layer.turret);
+                        Drawf.shadow(block.region, x - (block.size / 2f), y - (block.size / 2f), rotation - 90f);
+                        Draw.rect(block.region, x, y, rotation - 90f);
+                    }
+                };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -1085,8 +1096,22 @@ public final class HackusatedBlocks {
                 itemCapacity = 20;
                 hasPower = false;
                 consumesPower = false;
+                drawSpinSprite = false;
+                drawRim = false;
                 requirements = ItemStack.with(Items.copper, 25, Items.lead, 15);
                 buildCostMultiplier = 1f;
+                buildType = () -> new DrillBuild() {
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        drawDefaultCracks();
+                        if (warmup > 0.05f) {
+                            Draw.color(CYAN, 0.4f * warmup);
+                            Lines.stroke(1.2f);
+                            Lines.poly(x, y, 4, block.size * 2.6f, -Time.time * 4f);
+                            Draw.reset();
+                        }
+                    }
+                };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -1356,7 +1381,7 @@ public final class HackusatedBlocks {
                 );
                 buildType = () -> new UnitFactoryBuild() {
                     @Override public void draw() {
-                        super.draw();
+                        Draw.rect(block.region, x, y);
                         float prog = (currentPlan >= 0 && currentPlan < plans.size && plans.get(currentPlan).time > 0f)
                             ? progress / plans.get(currentPlan).time : 0f;
                         VisualAudioSettings.drawMachineOverlay(x, y, block.size * Vars.tilesize,
@@ -1433,8 +1458,19 @@ public final class HackusatedBlocks {
                 liquidCapacity = 40f;
                 hasPower = false;
                 consumesPower = false;
+                drawer = new DrawDefault();
                 requirements = ItemStack.with(Items.copper, 20, Items.lead, 15, HackusatedItems.hackium, 8);
                 buildCostMultiplier = 1f;
+                buildType = () -> new PumpBuild() {
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        if (liquids != null && liquids.currentAmount() > 0.01f && liquidDrop != null) {
+                            Draw.color(liquidDrop.color, 0.55f * Mathf.clamp(liquids.currentAmount() / liquidCapacity));
+                            Fill.circle(x, y, block.size * 2.2f);
+                            Draw.reset();
+                        }
+                    }
+                };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -1447,6 +1483,20 @@ public final class HackusatedBlocks {
                 liquidCapacity = 20f;
                 requirements = ItemStack.with(Items.copper, 2, HackusatedItems.hackium, 1);
                 buildCostMultiplier = 1f;
+                buildType = () -> new ConduitBuild() {
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y, rotdeg());
+                        if (liquids != null && liquids.currentAmount() > 0.01f) {
+                            float frac = Mathf.clamp(liquids.currentAmount() / liquidCapacity);
+                            Draw.color(liquids.current().color, 0.85f * frac);
+                            Lines.stroke(2.4f);
+                            float dx = Mathf.cosDeg(rotdeg()) * 3.5f;
+                            float dy = Mathf.sinDeg(rotdeg()) * 3.5f;
+                            Lines.line(x - dx, y - dy, x + dx, y + dy);
+                            Draw.reset();
+                        }
+                    }
+                };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -1541,6 +1591,7 @@ public final class HackusatedBlocks {
                 targetGround = true;
                 hasPower = false;
                 consumesPower = false;
+                drawer = new DrawDefault();
                 requirements = ItemStack.with(HackusatedItems.hackium, 35, HackusatedItems.omegaAlloy, 20);
                 buildCostMultiplier = 1f;
                 BasicBulletType plasmaRound = new BasicBulletType(8f, 120f);
@@ -1553,6 +1604,13 @@ public final class HackusatedBlocks {
                 plasmaRound.collidesAir = true;
                 plasmaRound.collidesGround = true;
                 ammo(HackusatedLiquids.voidPlasma, plasmaRound);
+                buildType = () -> new LiquidTurretBuild() {
+                    @Override public void draw() {
+                        Draw.z(Layer.turret);
+                        Drawf.shadow(block.region, x - (block.size / 2f), y - (block.size / 2f), rotation - 90f);
+                        Draw.rect(block.region, x, y, rotation - 90f);
+                    }
+                };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
