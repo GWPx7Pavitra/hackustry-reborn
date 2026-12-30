@@ -221,6 +221,8 @@ public final class PolishAndAssetsTestTool {
             "hackium-conduit must override drawPlanRegion");
         assertTrue(factory.getClass().getDeclaredMethod("drawPlanRegion", mindustry.entities.units.BuildPlan.class, arc.util.Eachable.class) != null,
             "omega-factory must override drawPlanRegion");
+        assertTrue(entries.contains("sprites/blocks/hackium-conduit-frame.png"), "Missing hollow-glass hackium-conduit-frame.png in JAR");
+        assertTrue(entries.contains("sprites/blocks/hackium-pump-frame.png"), "Missing hollow-basin hackium-pump-frame.png in JAR");
         // Verify leaving Unrestricted restores baseline planet scope & campaign costs cleanly
         policyCls.getMethod("setWorldMode", modeCls, boolean.class).invoke(null, enumVal(modeCls, "CAMPAIGN"), false);
         assertTrue(!conveyor.isOnPlanet(mindustry.content.Planets.serpulo), "Campaign mode must restore planet restriction on Serpulo");

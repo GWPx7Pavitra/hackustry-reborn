@@ -1102,12 +1102,29 @@ public final class HackusatedBlocks {
                 buildCostMultiplier = 1f;
                 buildType = () -> new DrillBuild() {
                     @Override public void draw() {
+                        boolean full = items != null && items.total() >= block.itemCapacity;
+                        boolean active = warmup > 0.05f;
+                        if (!active && !full) {
+                            Draw.color(0.62f, 0.64f, 0.70f);
+                        } else {
+                            Draw.color();
+                        }
                         Draw.rect(block.region, x, y);
+                        Draw.color();
                         drawDefaultCracks();
-                        if (warmup > 0.05f) {
-                            Draw.color(CYAN, 0.4f * warmup);
-                            Lines.stroke(1.2f);
-                            Lines.poly(x, y, 4, block.size * 2.6f, -Time.time * 4f);
+                        if (full) {
+                            float pulse = 0.55f + 0.45f * Mathf.absin(Time.time, 5f, 1f);
+                            Draw.color(GOLD, pulse);
+                            Lines.stroke(1.5f);
+                            Lines.square(x, y, block.size * Vars.tilesize * 0.44f);
+                            Draw.reset();
+                        } else if (active) {
+                            Color oreCol = dominantItem != null ? dominantItem.color : CYAN;
+                            Draw.color(oreCol, 0.35f + 0.45f * Mathf.clamp(warmup));
+                            Lines.stroke(1.3f);
+                            Lines.poly(x, y, 4, block.size * 2.5f, -Time.time * (3f + 4f * warmup));
+                            Draw.color(oreCol, 0.6f * Mathf.clamp(progress));
+                            Fill.circle(x, y, 1.4f + 1.6f * Mathf.clamp(progress));
                             Draw.reset();
                         }
                     }
@@ -1454,6 +1471,7 @@ public final class HackusatedBlocks {
         reg("survey-beacon", "Survey Beacon", "Support", "2x2 triangulates NE cache & unlocks early choice", surveyBeacon);
 
         hackiumPump = new Pump("hackium-pump") {
+            TextureRegion frameRegion;
             {
                 baseBlock(this, "Hackium Pump", "2x2 accessible pump extracting custom liquids from pools (no power required).", Category.liquid, 2);
                 health = 280;
@@ -1465,21 +1483,63 @@ public final class HackusatedBlocks {
                 requirements = ItemStack.with(Items.copper, 20, Items.lead, 15, HackusatedItems.hackium, 8);
                 buildCostMultiplier = 1f;
                 buildType = () -> new PumpBuild() {
-                    @Override public void draw() {
-                        Draw.rect(block.region, x, y);
-                        if (liquids != null && liquids.currentAmount() > 0.01f && liquidDrop != null) {
-                            Draw.color(liquidDrop.color, 0.55f * Mathf.clamp(liquids.currentAmount() / liquidCapacity));
-                            Fill.circle(x, y, block.size * 2.2f);
-                            Draw.reset();
+                    private float bladeRot = 0f;
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        float frac = (liquids != null && liquidCapacity > 0f)
+                            ? Mathf.clamp(liquids.currentAmount() / liquidCapacity) : 0f;
+                        if (liquidDrop != null && (warmup > 0.05f || frac > 0.02f)) {
+                            bladeRot += Time.delta * (1.5f + 5f * Math.max(warmup, frac));
                         }
                     }
+                    @Override public void draw() {
+                        float amt = liquids != null ? liquids.currentAmount() : 0f;
+                        float frac = liquidCapacity > 0f ? Mathf.clamp(amt / liquidCapacity) : 0f;
+                        Liquid liq = liquidDrop != null ? liquidDrop : (liquids != null ? liquids.current() : null);
+                        boolean hasLiq = liq != null && frac >= 0.02f;
+                        boolean active = liquidDrop != null && (warmup > 0.05f || hasLiq);
+
+                        if (!active) Draw.color(0.70f, 0.72f, 0.78f);
+                        Draw.rect(frameRegion != null ? frameRegion : block.region, x, y);
+                        Draw.color();
+
+                        if (hasLiq) {
+                            // 3 clear fill tiers: low (0.02-0.40), mid (0.40-0.80), full (>=0.80)
+                            float fillR = frac >= 0.80f ? 6.0f : (frac >= 0.40f ? 4.8f : 3.2f);
+                            float fillA = frac >= 0.80f ? 0.92f : (frac >= 0.40f ? 0.72f : 0.48f);
+                            Draw.color(liq.color, fillA);
+                            Fill.circle(x, y, fillR);
+                            if (frac >= 0.80f) {
+                                Draw.color(Color.white, 0.45f + 0.35f * Mathf.absin(Time.time, 6f, 1f));
+                                Lines.stroke(1.0f);
+                                Lines.circle(x, y, fillR + 0.4f);
+                            }
+                        }
+
+                        // Spinning 3-blade impeller (slate when idle, liquid-tinted when active)
+                        Color bladeCol = hasLiq ? liq.color.cpy().lerp(Color.white, 0.45f) : Color.valueOf("5a6778");
+                        Draw.color(bladeCol, active ? 0.95f : 0.65f);
+                        Lines.stroke(1.5f);
+                        for (int i = 0; i < 3; i++) {
+                            float ang = bladeRot + i * 120f;
+                            Lines.lineAngle(x, y, ang, 4.6f);
+                        }
+                        Draw.color(active ? GOLD : Color.valueOf("667080"));
+                        Fill.circle(x, y, 1.3f);
+                        Draw.reset();
+                    }
                 };
+            }
+            @Override public void load() {
+                super.load();
+                frameRegion = Core.atlas.find(name + "-frame", region);
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
         reg("hackium-pump", "Hackium Pump", "Logistics", "2x2 power-free pump for custom pools", hackiumPump);
 
         hackiumConduit = new Conduit("hackium-conduit") {
+            TextureRegion frameRegion;
             {
                 baseBlock(this, "Hackium Conduit", "1x1 leak-free pipe carrying custom liquids to augmenters, cannons, and traps.", Category.liquid, 1);
                 health = 90;
@@ -1488,22 +1548,55 @@ public final class HackusatedBlocks {
                 buildCostMultiplier = 1f;
                 buildType = () -> new ConduitBuild() {
                     @Override public void draw() {
-                        Draw.rect(block.region, x, y, rotdeg());
-                        if (liquids != null && liquids.currentAmount() > 0.01f) {
+                        float rot = rotdeg();
+                        float ca = Mathf.cosDeg(rot);
+                        float sa = Mathf.sinDeg(rot);
+                        Draw.rect(frameRegion != null ? frameRegion : block.region, x, y, rot);
+
+                        if (liquids != null && liquids.currentAmount() >= 0.02f) {
+                            Liquid liq = liquids.current();
                             float frac = Mathf.clamp(liquids.currentAmount() / liquidCapacity);
-                            Draw.color(liquids.current().color, 0.85f * frac);
-                            Lines.stroke(2.4f);
-                            float dx = Mathf.cosDeg(rotdeg()) * 3.5f;
-                            float dy = Mathf.sinDeg(rotdeg()) * 3.5f;
-                            Lines.line(x - dx, y - dy, x + dx, y + dy);
+                            // Distinct multi-state channel width & brightness by fill level:
+                            // empty (<0.02) = dark hollow glass | low (0.02-0.35) | mid (0.35-0.75) | full (>=0.75)
+                            float stroke;
+                            float alpha;
+                            if (frac < 0.35f) {
+                                stroke = 1.1f;
+                                alpha = 0.62f;
+                            } else if (frac < 0.75f) {
+                                stroke = 2.0f;
+                                alpha = 0.84f;
+                            } else {
+                                stroke = 2.9f;
+                                alpha = 0.98f;
+                            }
+                            Draw.color(liq.color, alpha);
+                            Lines.stroke(stroke);
+                            Lines.line(x - ca * 4.0f, y - sa * 4.0f, x + ca * 4.0f, y + sa * 4.0f);
+
+                            // Animated flow pulse racing in conduit direction (faster when fuller)
+                            float speed = 0.04f + 0.08f * frac;
+                            float phase = ((Time.time * speed) % 1f) - 0.5f;
+                            float px = x + ca * (phase * 6.5f);
+                            float py = y + sa * (phase * 6.5f);
+                            Draw.color(liq.color.cpy().lerp(Color.white, frac >= 0.75f ? 0.70f : 0.40f), 0.75f + 0.25f * frac);
+                            Fill.circle(px, py, frac >= 0.75f ? 1.25f : (frac >= 0.35f ? 0.95f : 0.65f));
+                            if (frac >= 0.75f) {
+                                float phase2 = (((Time.time * speed) + 0.5f) % 1f) - 0.5f;
+                                Fill.circle(x + ca * (phase2 * 6.5f), y + sa * (phase2 * 6.5f), 1.1f);
+                            }
                             Draw.reset();
                         }
                     }
                 };
             }
+            @Override public void load() {
+                super.load();
+                frameRegion = Core.atlas.find(name + "-frame", region);
+            }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
             @Override public void drawPlanRegion(mindustry.entities.units.BuildPlan plan, Eachable<mindustry.entities.units.BuildPlan> list) {
-                Draw.rect(region, plan.drawx(), plan.drawy(), plan.rotation * 90f);
+                Draw.rect(frameRegion != null ? frameRegion : region, plan.drawx(), plan.drawy(), plan.rotation * 90f);
             }
         };
         reg("hackium-conduit", "Hackium Conduit", "Logistics", "1x1 conduit for custom liquids", hackiumConduit);
@@ -1573,6 +1666,26 @@ public final class HackusatedBlocks {
                                     Vars.indexer.eachBlock(this, 96f, Building::damaged, b -> b.heal(40f));
                                 }
                             }
+                        }
+                    }
+
+                    @Override public void draw() {
+                        float amt = liquids != null ? liquids.currentAmount() : 0f;
+                        float frac = liquidCapacity > 0f ? Mathf.clamp(amt / liquidCapacity) : 0f;
+                        Liquid cur = liquids != null ? liquids.current() : null;
+                        boolean active = cur != null && frac >= 0.02f;
+                        if (!active) Draw.color(0.62f, 0.64f, 0.72f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (active) {
+                            float barH = 10f * frac;
+                            Draw.color(cur.color, 0.7f + 0.3f * frac);
+                            Fill.rect(x - 5.2f, y - 5f + barH * 0.5f, 1.8f, barH);
+                            Fill.rect(x + 5.2f, y - 5f + barH * 0.5f, 1.8f, barH);
+                            Lines.stroke(1.4f);
+                            Draw.color(cur.color, 0.5f + 0.45f * Mathf.absin(Time.time, frac >= 0.75f ? 5f : 10f, 1f));
+                            Lines.circle(x, y, 3.0f + 1.5f * frac);
+                            Draw.reset();
                         }
                     }
                 };
@@ -1655,6 +1768,28 @@ public final class HackusatedBlocks {
                             });
                         }
                     }
+
+                    @Override public void draw() {
+                        float amt = liquids != null ? liquids.get(HackusatedLiquids.nullSludge) : 0f;
+                        float frac = liquidCapacity > 0f ? Mathf.clamp(amt / liquidCapacity) : 0f;
+                        boolean armed = frac >= 0.02f;
+                        if (!armed) Draw.color(0.60f, 0.62f, 0.70f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (armed) {
+                            Color c = HackusatedLiquids.nullSludge.color;
+                            Draw.color(c, 0.45f + 0.5f * frac);
+                            Lines.stroke(frac >= 0.75f ? 1.8f : 1.2f);
+                            Lines.circle(x, y, 3.5f + 2.5f * frac);
+                            if (frac >= 0.75f) {
+                                float wave = (Time.time * 0.14f) % 1f;
+                                Draw.color(CYAN, (1f - wave) * 0.65f);
+                                Lines.stroke(1.1f);
+                                Lines.circle(x, y, 4f + wave * 8f);
+                            }
+                            Draw.reset();
+                        }
+                    }
                 };
             }
             @Override public void setStats() {
@@ -1703,11 +1838,25 @@ public final class HackusatedBlocks {
                         }
                     }
                     @Override public void draw() {
-                        super.draw();
-                        if (Vars.headless || efficiency <= 0.1f) return;
-                        Draw.color(CYAN, 0.45f);
+                        if (efficiency <= 0.1f) {
+                            Draw.color(0.50f, 0.52f, 0.60f);
+                            Draw.rect(block.region, x, y);
+                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Fill.circle(x, y, 1.8f);
+                            Draw.reset();
+                            return;
+                        }
+                        Draw.rect(block.region, x, y);
+                        if (Vars.headless) return;
+                        boolean fullPow = efficiency >= 0.85f;
+                        Draw.color(fullPow ? CYAN : GOLD, 0.45f + 0.25f * efficiency);
                         Lines.stroke(1.5f);
-                        Lines.circle(x, y, 16f + Mathf.absin(Time.time, 8f, 3f));
+                        Lines.circle(x, y, 14f + Mathf.absin(Time.time, 8f, 3f));
+                        if (fullPow) {
+                            Draw.color(MAGENTA, 0.40f);
+                            Lines.stroke(1.1f);
+                            Lines.circle(x, y, 10f - Mathf.absin(Time.time, 8f, 2f));
+                        }
                         Draw.reset();
                     }
                 };
