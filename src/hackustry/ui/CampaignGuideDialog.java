@@ -3,6 +3,7 @@ package hackustry.ui;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import hackustry.content.*;
+import hackustry.game.*;
 import hackustry.world.*;
 import mindustry.*;
 import mindustry.game.*;
@@ -134,13 +135,14 @@ public class CampaignGuideDialog extends BaseDialog {
             card.add(info).growX().left();
 
             card.button("Spawn", Icon.play, () -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.SPAWN_BOSS)) return;
                 if (!Vars.state.isGame() || Vars.net.client() || Vars.player == null) {
                     UiHelper.toastWarn("Only available in SP/Host game.");
                     return;
                 }
                 boss.spawn(Team.crux, Vars.player.x() + 180f, Vars.player.y() + 180f);
                 UiHelper.toastWarn("WARNING: Spawned " + boss.localizedName + "!");
-            }).size(110f, 44f).disabled(b -> !Vars.state.isGame() || Vars.net.client());
+            }).size(110f, 44f).disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.SPAWN_BOSS) || !Vars.state.isGame() || Vars.net.client());
 
             body.add(card).width(width).padBottom(8f).row();
         }

@@ -11,6 +11,7 @@ import arc.util.*;
 import arc.util.io.*;
 import hackustry.content.HackusatedBuildBase.*;
 import static hackustry.content.HackusatedBuildBase.*;
+import hackustry.game.*;
 import hackustry.io.*;
 import hackustry.ui.*;
 import mindustry.*;
@@ -84,9 +85,11 @@ public final class HackusatedBlocks {
     public static Battery superBattery;
     public static HeatProducer cheatHeatSource;
     public static Block chronoUnloader, chronoPusher, omniVoid, itemConverter;
-    // Production & Spawners (6)
-    public static Drill hackusatedDrill, megaDrill;
+    // Production & Spawners (7 — includes starter Campaign Hackium Drill)
+    public static Drill hackiumDrill, hackusatedDrill, megaDrill;
     public static Block chronoOreTiler, chronoLiquidTiler, hackusatedSpawner, waveSpawnerPad;
+    // Starter Campaign Defense (1)
+    public static ItemTurret hackiumBlaster;
     // Destructible Enemy Sentinel Security Blocks (3) — breachable in fortresses & buildable by players!
     public static Wall sentinelWall;
     public static PowerTurret sentinelTurret;
@@ -96,14 +99,41 @@ public final class HackusatedBlocks {
     public static UnitFactory omegaFactory;
 
     private static final Seq<BlockEntry> entries = new Seq<>();
+    private static final ObjectMap<Block, BlockBaseline> modeBaselines = new ObjectMap<>();
+    private static final ObjectSet<String> CAMPAIGN_ALLOWED_IDS = ObjectSet.with(
+        "mini-core", "hackusated-core", "nexus-core",
+        "chrono-vault", "infinite-vault",
+        "hackusated-wall", "hackusated-wall-large", "hackusated-wall-huge", "hackusated-wall-mega",
+        "hackusated-conveyor", "hackium-blaster", "hackium-drill",
+        "hackusated-drill", "mega-drill",
+        "hackium-crucible", "chronos-synthesizer", "singularity-forge", "omega-factory",
+        "sentinel-wall", "sentinel-turret", "sentinel-dome"
+    );
+
+    private static final class BlockBaseline {
+        final int health;
+        final ItemStack[] requirements;
+        final float buildCostMultiplier;
+
+        BlockBaseline(Block b) {
+            this.health = b.health;
+            this.requirements = b.requirements != null ? b.requirements : ItemStack.empty;
+            this.buildCostMultiplier = b.buildCostMultiplier;
+        }
+    }
 
     public static volatile boolean omegaCoreAutoRefill = true;
     public static volatile boolean omegaCoreAuraHeal = true;
     private static volatile boolean masterVisible = true;
+    private static volatile PlayModePolicy.Mode appliedPlayMode = PlayModePolicy.Mode.LEGACY;
 
     private HackusatedBlocks() {}
 
     public static Seq<BlockEntry> allEntries() { return entries; }
+
+    public static boolean isCampaignAllowedBlock(String id) {
+        return id != null && CAMPAIGN_ALLOWED_IDS.contains(id);
+    }
 
     public static boolean isBlockEnabled(String id) {
         return Core.settings.getBool(VIS_PREFIX + id, true);
@@ -129,11 +159,93 @@ public final class HackusatedBlocks {
     }
 
     public static void applyVisibility() {
+        boolean restricted = (appliedPlayMode == PlayModePolicy.Mode.CAMPAIGN || appliedPlayMode == PlayModePolicy.Mode.ASSISTED);
         for (BlockEntry entry : entries) {
-            boolean show = masterVisible && isBlockEnabled(entry.id);
+            boolean show;
+            if (restricted) {
+                show = CAMPAIGN_ALLOWED_IDS.contains(entry.id) && isBlockEnabled(entry.id);
+            } else {
+                show = masterVisible && isBlockEnabled(entry.id);
+            }
             entry.block.inEditor = show;
             entry.block.buildVisibility = show ? BuildVisibility.shown : BuildVisibility.hidden;
         }
+    }
+
+    public static void applyPlayMode(PlayModePolicy.Mode mode) {
+        if (mode == null) mode = PlayModePolicy.Mode.LEGACY;
+        appliedPlayMode = mode;
+        boolean restricted = (mode == PlayModePolicy.Mode.CAMPAIGN || mode == PlayModePolicy.Mode.ASSISTED);
+        for (BlockEntry entry : entries) {
+            Block b = entry.block;
+            BlockBaseline base = modeBaselines.get(b);
+            if (base == null) {
+                base = new BlockBaseline(b);
+                modeBaselines.put(b, base);
+            }
+            if (!restricted) {
+                b.health = base.health;
+                b.requirements = base.requirements;
+                b.buildCostMultiplier = base.buildCostMultiplier;
+            } else {
+                b.buildCostMultiplier = 1f;
+                b.health = campaignHealth(entry.id, base.health);
+                b.requirements = campaignCost(entry.id);
+            }
+        }
+        applyVisibility();
+    }
+
+    private static int campaignHealth(String id, int orig) {
+        return switch (id) {
+            case "mini-core" -> 1_500;
+            case "hackusated-core" -> 4_500;
+            case "nexus-core" -> 12_000;
+            case "chrono-vault" -> 900;
+            case "infinite-vault" -> 2_000;
+            case "hackusated-wall" -> 600;
+            case "hackusated-wall-large" -> 2_400;
+            case "hackusated-wall-huge" -> 5_400;
+            case "hackusated-wall-mega" -> 9_600;
+            case "hackusated-conveyor" -> 90;
+            case "hackium-blaster" -> 400;
+            case "hackium-drill" -> 320;
+            case "hackusated-drill" -> 600;
+            case "mega-drill" -> 1_400;
+            case "hackium-crucible" -> 600;
+            case "chronos-synthesizer" -> 700;
+            case "singularity-forge" -> 1_200;
+            case "omega-factory" -> 1_100;
+            case "sentinel-wall", "sentinel-turret", "sentinel-dome" -> orig;
+            default -> 450;
+        };
+    }
+
+    private static ItemStack[] campaignCost(String id) {
+        return switch (id) {
+            case "mini-core" -> ItemStack.with(Items.copper, 80, Items.lead, 60);
+            case "hackusated-core" -> ItemStack.with(HackusatedItems.hackium, 120, HackusatedItems.aetherCrystal, 80, HackusatedItems.chronosShard, 40);
+            case "nexus-core" -> ItemStack.with(HackusatedItems.omegaAlloy, 300, HackusatedItems.voidite, 200, HackusatedItems.nullIngot, 120, HackusatedItems.quantumCoreItem, 120);
+            case "chrono-vault" -> ItemStack.with(HackusatedItems.hackium, 40, HackusatedItems.aetherCrystal, 25);
+            case "infinite-vault" -> ItemStack.with(HackusatedItems.quantumCoreItem, 80, HackusatedItems.nullIngot, 40);
+            case "hackusated-wall" -> ItemStack.with(HackusatedItems.hackium, 6);
+            case "hackusated-wall-large" -> ItemStack.with(HackusatedItems.hackium, 24);
+            case "hackusated-wall-huge" -> ItemStack.with(HackusatedItems.aetherCrystal, 54);
+            case "hackusated-wall-mega" -> ItemStack.with(HackusatedItems.omegaAlloy, 96);
+            case "hackusated-conveyor" -> ItemStack.with(Items.copper, 1, HackusatedItems.hackium, 1);
+            case "hackium-blaster" -> ItemStack.with(Items.copper, 30, HackusatedItems.hackium, 10);
+            case "hackium-drill" -> ItemStack.with(Items.copper, 25, Items.lead, 15);
+            case "hackusated-drill" -> ItemStack.with(HackusatedItems.hackium, 30, HackusatedItems.aetherCrystal, 20);
+            case "mega-drill" -> ItemStack.with(HackusatedItems.omegaAlloy, 80, HackusatedItems.voidite, 40);
+            case "hackium-crucible" -> ItemStack.with(HackusatedItems.hackium, 40, HackusatedItems.aetherCrystal, 25);
+            case "chronos-synthesizer" -> ItemStack.with(HackusatedItems.chronosShard, 50, HackusatedItems.glitchDust, 40);
+            case "singularity-forge" -> ItemStack.with(HackusatedItems.voidite, 80, HackusatedItems.omegaAlloy, 60);
+            case "omega-factory" -> ItemStack.with(HackusatedItems.hackium, 80, HackusatedItems.omegaAlloy, 40);
+            case "sentinel-wall" -> ItemStack.with(HackusatedItems.voidite, 30);
+            case "sentinel-turret" -> ItemStack.with(HackusatedItems.voidite, 80);
+            case "sentinel-dome" -> ItemStack.with(HackusatedItems.voidite, 90);
+            default -> ItemStack.with(HackusatedItems.nullIngot, 999);
+        };
     }
 
     private static void reg(String id, String title, String cat, String tagline, Block block) {
@@ -199,7 +311,12 @@ public final class HackusatedBlocks {
                     @Override
                     public void buildConfiguration(Table t) {
                         if (Vars.net.client()) return;
+                        if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.ALL_ITEM_REFILL)) {
+                            t.add("[gold]Disabled in " + PlayModePolicy.currentMode().title + " mode.[]").pad(6f);
+                            return;
+                        }
                         t.button("Fill All Cores", Icon.box, () -> {
+                            if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.ALL_ITEM_REFILL)) return;
                             for (CoreBlock.CoreBuild c : team.cores()) {
                                 for (Item item : Vars.content.items()) c.items.set(item, c.storageCapacity);
                             }
@@ -281,11 +398,11 @@ public final class HackusatedBlocks {
                         Lines.circle(x, y, 7f + Mathf.absin(Time.time, 6f, 1.5f));
                         Draw.reset();
                     }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -358,11 +475,11 @@ public final class HackusatedBlocks {
                         Lines.poly(x, y, 4, 8f + Mathf.absin(Time.time, 5f, 1.5f), Time.time * 2f);
                         Draw.reset();
                     }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -483,7 +600,12 @@ public final class HackusatedBlocks {
                 buildType = () -> new InvincibleBuilding() {
                     @Override public void buildConfiguration(Table t) {
                         if (Vars.net.client()) return;
+                        if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.WORLD_CHEATS)) {
+                            t.add("[gold]Disabled in " + PlayModePolicy.currentMode().title + " mode.[]").pad(6f);
+                            return;
+                        }
                         t.button("Spawn Wave", Icon.play, () -> {
+                            if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.WORLD_CHEATS)) return;
                             int sentWave = Vars.state.wave;
                             Vars.logic.runWave();
                             UiHelper.toastOk("Spawned wave " + sentWave);
@@ -503,7 +625,12 @@ public final class HackusatedBlocks {
                 buildType = () -> new InvincibleBuilding() {
                     @Override public void buildConfiguration(Table t) {
                         if (Vars.net.client()) return;
+                        if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.WORLD_CHEATS)) {
+                            t.add("[gold]Disabled in " + PlayModePolicy.currentMode().title + " mode.[]").pad(6f);
+                            return;
+                        }
                         t.button("Kill All Enemies", Icon.cancel, () -> {
+                            if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.WORLD_CHEATS)) return;
                             Seq<Unit> enemies = new Seq<>();
                             Groups.unit.each(u -> { if (u != null && u.team() != team && !u.dead()) enemies.add(u); });
                             for (Unit u : enemies) u.kill();
@@ -530,7 +657,42 @@ public final class HackusatedBlocks {
         });
         reg("chrono-repulsor", "Shock Repulsor", "Control", "2x2 blasts enemies across the map", chronoRepulsor);
 
-        // ================= 5. OP TURRETS & SUPER-WEAPONS (8) =================
+        // ================= 5. OP TURRETS & SUPER-WEAPONS (9 — incl. Campaign starter blaster) =================
+        hackiumBlaster = new ItemTurret("hackium-blaster") {
+            {
+                baseBlock(this, "Hackium Blaster", "Affordable 1x1 Campaign starter turret firing Copper, Hackium, or Aether Crystal rounds.", Category.turret, 1);
+                health = 400;
+                range = 190f;
+                reload = 14f;
+                rotateSpeed = 8f;
+                inaccuracy = 2f;
+                maxAmmo = 20;
+                targetAir = true;
+                targetGround = true;
+                hasPower = false;
+                consumesPower = false;
+                drawer = new DrawDefault();
+                requirements = ItemStack.with(Items.copper, 30, HackusatedItems.hackium, 10);
+                buildCostMultiplier = 1f;
+                ammo(
+                    Items.copper, new BasicBulletType(6f, 22f) {{
+                        width = 6f; height = 8f; lifetime = 36f;
+                        frontColor = Color.valueOf("ffd65c"); backColor = Color.valueOf("cc8a44");
+                    }},
+                    HackusatedItems.hackium, new BasicBulletType(7f, 45f) {{
+                        width = 7f; height = 10f; lifetime = 32f;
+                        frontColor = Color.white; backColor = CYAN;
+                    }},
+                    HackusatedItems.aetherCrystal, new BasicBulletType(7f, 38f) {{
+                        width = 7f; height = 10f; lifetime = 32f;
+                        frontColor = Color.white; backColor = Color.valueOf("78cdff");
+                    }}
+                );
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("hackium-blaster", "Hackium Blaster", "Turret", "1x1 affordable Campaign starter turret", hackiumBlaster);
+
         hackusatedTurret = makeLaserTurret("hackusated-turret", "Oblivion Turret", "Twin-rail 1M damage piercing cyan-magenta laser across 80 tiles.", 3, 640f, 6f, 1_000_000f, 22f, new Color[]{MAGENTA.cpy().a(0.45f), CYAN, Color.white});
         reg("hackusated-turret", "Oblivion Turret", "Turret", "3x3 1M piercing orbital laser (80 tiles)", hackusatedTurret);
 
@@ -579,11 +741,11 @@ public final class HackusatedBlocks {
                 buildType = () -> new PointDefenseBuild() {
                     @Override public void updateTile() { efficiency = 1f; super.updateTile(); stayAlive(this); }
                     @Override public void draw() { Draw.rect(block.region, x, y, rotation - 90f); }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -677,12 +839,12 @@ public final class HackusatedBlocks {
             solid = false;
             buildType = () -> new ConveyorBuild() {
                 @Override public void updateTile() { super.updateTile(); stayAlive(this); }
-                @Override public void damage(float d) {}
-                @Override public void damage(float d, boolean e) {}
-                @Override public void damage(Team s, float d) {}
-                @Override public void damage(Bullet b, Team s, float d) {}
-                @Override public void kill() { stayAlive(this); }
-                @Override public void killed() { stayAlive(this); }
+                @Override public void damage(float d) { if (!isInvincible()) super.damage(d); }
+                @Override public void damage(float d, boolean e) { if (!isInvincible()) super.damage(d, e); }
+                @Override public void damage(Team s, float d) { if (!isInvincible()) super.damage(s, d); }
+                @Override public void damage(Bullet b, Team s, float d) { if (!isInvincible()) super.damage(b, s, d); }
+                @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
             };
         }};
         reg("hackusated-conveyor", "Hackusated Conveyor", "Logistics", "1x1 ultra-fast conveyor & unit railgun", hackusatedConveyor);
@@ -698,6 +860,7 @@ public final class HackusatedBlocks {
                 baseBlock(this, "Hyper Liquid Source", "1x1 infinite liquid source outputting any vanilla or mod liquid.", Category.liquid, 1);
                 buildType = () -> new LiquidSourceBuild() {
                     @Override public void updateTile() {
+                        if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES)) return;
                         if (source != null) {
                             liquids.add(source, liquidCapacity);
                             dumpLiquid(source);
@@ -712,11 +875,11 @@ public final class HackusatedBlocks {
                             Draw.color();
                         }
                     }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -731,12 +894,16 @@ public final class HackusatedBlocks {
                 maxNodes = 100;
                 laserRange = 40f;
                 buildType = () -> new PowerSourceBuild() {
-                    @Override public void updateTile() { super.updateTile(); stayAlive(this); }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void updateTile() {
+                        if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES)) return;
+                        super.updateTile();
+                        stayAlive(this);
+                    }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -752,11 +919,11 @@ public final class HackusatedBlocks {
                 buildType = () -> new BatteryBuild() {
                     @Override public void updateTile() { super.updateTile(); stayAlive(this); }
                     @Override public void draw() { Draw.rect(block.region, x, y); }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -770,13 +937,16 @@ public final class HackusatedBlocks {
                 heatOutput = 10_000f;
                 drawer = new DrawDefault();
                 buildType = () -> new HeatProducerBuild() {
-                    @Override public void updateTile() { heat = 10_000f; stayAlive(this); }
+                    @Override public void updateTile() {
+                        heat = PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES) ? 10_000f : 0f;
+                        stayAlive(this);
+                    }
                     @Override public void draw() { Draw.rect(block.region, x, y); }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -804,7 +974,7 @@ public final class HackusatedBlocks {
                 hasItems = true;
                 itemCapacity = 100;
                 buildType = () -> new InvincibleBuilding() {
-                    @Override public boolean acceptItem(Building source, Item item) { return team.core() != null; }
+                    @Override public boolean acceptItem(Building source, Item item) { return PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES) && team.core() != null; }
                     @Override public void handleItem(Building source, Item item) {
                         CoreBlock.CoreBuild core = team.core();
                         if (core != null) core.items.add(item, 1);
@@ -846,7 +1016,23 @@ public final class HackusatedBlocks {
         };
         reg("item-converter", "Chrono Item Transmuter", "Logistics", "2x2 freely transmutes any item", itemConverter);
 
-        // ================= 7. PRODUCTION & SPAWNERS (6) =================
+        // ================= 7. PRODUCTION & SPAWNERS (7 — incl. Campaign starter drill) =================
+        hackiumDrill = new Drill("hackium-drill") {
+            {
+                baseBlock(this, "Hackium Drill", "2x2 Campaign starter drill capable of mining Copper, Lead, Hackium, Aether Crystal, and mid-tier ores without power.", Category.production, 2);
+                health = 320;
+                tier = 10;
+                drillTime = 180f;
+                itemCapacity = 20;
+                hasPower = false;
+                consumesPower = false;
+                requirements = ItemStack.with(Items.copper, 25, Items.lead, 15);
+                buildCostMultiplier = 1f;
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("hackium-drill", "Hackium Drill", "Production", "2x2 starter drill (mines up to hardness 10)", hackiumDrill);
+
         hackusatedDrill = makeDrill("hackusated-drill", "Quantum Drill", "Mines every ore tier instantly with zero power or coolant.", 2, 500);
         reg("hackusated-drill", "Quantum Drill", "Production", "2x2 tier-99 instant universal drill", hackusatedDrill);
 
@@ -869,6 +1055,7 @@ public final class HackusatedBlocks {
                     }
                     private void paintOre(Item item) {
                         if (Vars.net.client() || item == null) return;
+                        if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.WORLD_CHEATS)) return;
                         Block oreBlock = Vars.content.blocks().find(b -> b instanceof mindustry.world.blocks.environment.OverlayFloor && b.itemDrop == item);
                         if (oreBlock == null) {
                             UiHelper.toastWarn("No ore overlay exists for " + item.localizedName);
@@ -904,6 +1091,7 @@ public final class HackusatedBlocks {
                     }
                     private void paintLiq(Liquid liq) {
                         if (Vars.net.client() || liq == null) return;
+                        if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.WORLD_CHEATS)) return;
                         Block floor = Vars.content.blocks().find(b -> b instanceof mindustry.world.blocks.environment.Floor f && f.isLiquid && f.liquidDrop == liq);
                         if (floor == null) {
                             UiHelper.toastWarn("No liquid floor exists for " + liq.localizedName);
@@ -1029,11 +1217,11 @@ public final class HackusatedBlocks {
                 drawer = new DrawDefault();
                 buildType = () -> new GenericCrafterBuild() {
                     @Override public void draw() { Draw.rect(block.region, x, y); }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -1050,11 +1238,11 @@ public final class HackusatedBlocks {
                 drawer = new DrawDefault();
                 buildType = () -> new GenericCrafterBuild() {
                     @Override public void draw() { Draw.rect(block.region, x, y); }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -1071,11 +1259,11 @@ public final class HackusatedBlocks {
                 drawer = new DrawDefault();
                 buildType = () -> new GenericCrafterBuild() {
                     @Override public void draw() { Draw.rect(block.region, x, y); }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -1107,7 +1295,11 @@ public final class HackusatedBlocks {
                 entry.block.alwaysUnlocked = true;
             } else {
                 // Starters unlocked on Hackusis Prime landing; rest unlock through real TechTree!
-                entry.block.alwaysUnlocked = (entry.block == miniCore || entry.block == hackusatedWall || entry.block == hackusatedConveyor);
+                entry.block.alwaysUnlocked = (entry.block == miniCore
+                    || entry.block == hackusatedWall
+                    || entry.block == hackusatedConveyor
+                    || entry.block == hackiumBlaster
+                    || entry.block == hackiumDrill);
             }
         }
     }
@@ -1191,11 +1383,11 @@ public final class HackusatedBlocks {
                         Lines.poly(x, y, 6, block.size * 3.5f, Time.time * 0.8f);
                         Draw.reset();
                     }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -1282,11 +1474,11 @@ public final class HackusatedBlocks {
                 Drawf.shadow(block.region, x - (block.size / 2f), y - (block.size / 2f), rotation - 90f);
                 Draw.rect(block.region, x, y, rotation - 90f);
             }
-            @Override public void damage(float d) { stayAlive(this); }
-            @Override public void damage(Team s, float d) { stayAlive(this); }
-            @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-            @Override public void kill() { stayAlive(this); }
-            @Override public void killed() { stayAlive(this); }
+            @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+            @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+            @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+            @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+            @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
             @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
         };
     }
@@ -1297,16 +1489,20 @@ public final class HackusatedBlocks {
                 baseBlock(this, name, desc, Category.distribution, 1);
                 itemsPerSecond = ips;
                 buildType = () -> new ItemSourceBuild() {
-                    @Override public void updateTile() { super.updateTile(); stayAlive(this); }
+                    @Override public void updateTile() {
+                        if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES)) return;
+                        super.updateTile();
+                        stayAlive(this);
+                    }
                     @Override public void draw() {
                         Draw.rect(block.region, x, y);
                         if (outputItem != null) { Draw.color(outputItem.color); Fill.square(x, y, 2.2f, 45f); Draw.color(); }
                     }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -1335,11 +1531,11 @@ public final class HackusatedBlocks {
                         Lines.poly(x, y, 4, block.size * 3f, -Time.time * 6f);
                         Draw.reset();
                     }
-                    @Override public void damage(float d) { stayAlive(this); }
-                    @Override public void damage(Team s, float d) { stayAlive(this); }
-                    @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-                    @Override public void kill() { stayAlive(this); }
-                    @Override public void killed() { stayAlive(this); }
+                    @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+                    @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+                    @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+                    @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+                    @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
                     @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
                 };
             }
@@ -1462,6 +1658,7 @@ public final class HackusatedBlocks {
 
         @Override public void updateTile() {
             super.updateTile();
+            if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES)) return;
             CoreBlock.CoreBuild core = team.core();
             if (selected != null && core != null && core.items.get(selected) > 0) {
                 if (items.get(selected) < block.itemCapacity) {
@@ -1524,6 +1721,7 @@ public final class HackusatedBlocks {
 
         @Override public void updateTile() {
             super.updateTile();
+            if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES)) return;
             if (out != null) {
                 items.set(out, block.itemCapacity);
                 for (int i = 0; i < 8; i++) dump(out);
@@ -1698,6 +1896,10 @@ public final class HackusatedBlocks {
         @Override
         public void buildConfiguration(Table table) {
             if (Vars.net.client()) { table.add("[scarlet]Host/SP only[]").pad(6f); return; }
+            if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.FREE_PORTALS)) {
+                table.add("[gold]Disabled in " + PlayModePolicy.currentMode().title + " mode.[]").pad(6f);
+                return;
+            }
 
             Table card = new Table(Tex.pane);
             card.margin(6f);
@@ -1772,6 +1974,7 @@ public final class HackusatedBlocks {
 
         private void spawnUnits(UnitType type) {
             if (Vars.net.client() || !Vars.state.isGame()) return;
+            if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.FREE_PORTALS)) return;
             Team target = effectiveSpawnTeam();
             for (int i = 0; i < spawnCount; i++) type.spawn(target, x + Mathf.range(8f), y + Mathf.range(8f));
             UiHelper.toastOk("Spawned " + spawnCount + "x " + type.localizedName + " (" + target.name + ")");

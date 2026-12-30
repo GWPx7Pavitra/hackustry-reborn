@@ -10,6 +10,7 @@ import arc.struct.*;
 import arc.util.*;
 import hackustry.content.*;
 import hackustry.features.*;
+import hackustry.game.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.game.*;
@@ -89,7 +90,9 @@ public class ToolboxDialog extends BaseDialog {
 
     private void buildQuickTab(float width) {
         header("Time Control (Global Speed)");
-        Label spdLbl = body.add("Current speed: " + Strings.fixed(HackustryFeatures.timeSpeed, 2) + "x").left().padBottom(4f).get();
+        boolean timeAllowed = PlayModePolicy.isAllowed(PlayModePolicy.Action.TIME_CONTROL);
+        Label spdLbl = body.add("Current speed: " + Strings.fixed(HackustryFeatures.timeSpeed, 2) + "x"
+            + (timeAllowed ? "" : " [gold](Locked to 1x in " + PlayModePolicy.currentMode().title + " mode)[]")).left().padBottom(4f).get();
         body.row();
 
         Table spdRow = new Table();
@@ -97,21 +100,27 @@ public class ToolboxDialog extends BaseDialog {
         for (float p : presets) {
             String txt = p == 0f ? "Pause" : (p < 1f ? p + "x" : (int) p + "x");
             spdRow.button(txt, () -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TIME_CONTROL)) return;
                 HackustryFeatures.timeSpeed = p;
                 spdLbl.setText("Current speed: " + Strings.fixed(p, 2) + "x");
-            }).size(Vars.mobile ? 60f : 72f, 38f).pad(2f);
+            }).size(Vars.mobile ? 60f : 72f, 38f).pad(2f).disabled(!timeAllowed);
         }
         body.add(spdRow).left().padBottom(10f).row();
 
         Slider slider = new Slider(0.1f, 16f, 0.1f, false);
         slider.setValue(Math.max(0.1f, Math.min(16f, HackustryFeatures.timeSpeed)));
+        slider.setDisabled(!timeAllowed);
         slider.moved(v -> {
+            if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.TIME_CONTROL)) {
+                HackustryFeatures.timeSpeed = 1f;
+                return;
+            }
             HackustryFeatures.timeSpeed = v;
             spdLbl.setText("Current speed: " + Strings.fixed(v, 2) + "x");
         });
         body.add(slider).width(Math.min(width, 500f)).left().padBottom(12f).row();
 
-        boolean disabled = !Vars.state.isGame() || Vars.net.client();
+        boolean disabled = !Vars.state.isGame() || Vars.net.client() || !PlayModePolicy.isAllowed(PlayModePolicy.Action.WORLD_CHEATS);
 
         header("Team Switcher");
         Table teams = new Table();
@@ -216,19 +225,22 @@ public class ToolboxDialog extends BaseDialog {
         if (code.isEmpty()) return;
 
         switch (code) {
-            case "godmode", "loremipsumdolorsitamet" -> {
-                FeatureRegistry.toggle("god-mode");
-                UiHelper.toastOk("God Mode: " + (FeatureRegistry.isEnabled("god-mode") ? "ON" : "OFF"));
-            }
-            case "unlockall", "knowledge" -> {
-                Vars.content.each(c -> { if (c instanceof mindustry.ctype.UnlockableContent u) u.quietUnlock(); });
-                UiHelper.toastOk("Unlocked all content!");
-            }
             case "resettime" -> {
                 HackustryFeatures.timeSpeed = 1f;
                 UiHelper.toastOk("Time speed reset to 1.0x");
             }
+            case "godmode", "loremipsumdolorsitamet" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
+                FeatureRegistry.toggle("god-mode");
+                UiHelper.toastOk("God Mode: " + (FeatureRegistry.isEnabled("god-mode") ? "ON" : "OFF"));
+            }
+            case "unlockall", "knowledge" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CONTENT_EDIT)) return;
+                Vars.content.each(c -> { if (c instanceof mindustry.ctype.UnlockableContent u) u.quietUnlock(); });
+                UiHelper.toastOk("Unlocked all content!");
+            }
             case "fillcore" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.ALL_ITEM_REFILL)) return;
                 if (checkGame()) {
                     for (CoreBlock.CoreBuild c : Vars.player.team().cores()) {
                         for (Item item : Vars.content.items()) c.items.set(item, c.storageCapacity);
@@ -237,6 +249,7 @@ public class ToolboxDialog extends BaseDialog {
                 }
             }
             case "nuke" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
                 if (checkGame()) {
                     Seq<Unit> enemies = new Seq<>();
                     Groups.unit.each(u -> { if (u != null && u.team() != Vars.player.team() && !u.dead()) enemies.add(u); });
@@ -245,6 +258,7 @@ public class ToolboxDialog extends BaseDialog {
                 }
             }
             case "thanossnap" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
                 if (checkGame()) {
                     Seq<Unit> all = new Seq<>();
                     Groups.unit.each(u -> { if (u != null && u != Vars.player.unit() && !u.dead()) all.add(u); });
@@ -254,11 +268,24 @@ public class ToolboxDialog extends BaseDialog {
                     UiHelper.toastOk("Snapped " + half + " units into dust.");
                 }
             }
-            case "rumbling", "therumblingishere" -> spawnRing(UnitTypes.toxopid, 8);
-            case "corvusarmy", "thesecondrumbling" -> spawnRing(UnitTypes.corvus, 5);
-            case "omegaprime" -> swapShip(HackusatedUnits.omegaPrime);
-            case "hyperion" -> swapShip(HackusatedUnits.hyperionSovereign);
+            case "rumbling", "therumblingishere" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
+                spawnRing(UnitTypes.toxopid, 8);
+            }
+            case "corvusarmy", "thesecondrumbling" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
+                spawnRing(UnitTypes.corvus, 5);
+            }
+            case "omegaprime" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TRANSFORM_UNIT)) return;
+                swapShip(HackusatedUnits.omegaPrime);
+            }
+            case "hyperion" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TRANSFORM_UNIT)) return;
+                swapShip(HackusatedUnits.hyperionSovereign);
+            }
             case "omega" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.ARBITRARY_PLACEMENT)) return;
                 if (checkGame()) {
                     Tile t = Vars.world.tile(Vars.player.tileX(), Vars.player.tileY() + 4);
                     if (t != null) t.setBlock(HackusatedBlocks.hackusatedCore, Vars.player.team(), 0);
@@ -266,6 +293,7 @@ public class ToolboxDialog extends BaseDialog {
                 }
             }
             case "maxspeed" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
                 if (checkGame() && Vars.player.unit() != null) {
                     Vars.player.unit().apply(HackusatedStatuses.omegaOverdrive, 3600f);
                     Vars.player.unit().apply(HackusatedStatuses.hyperHaste, 3600f);
@@ -273,6 +301,7 @@ public class ToolboxDialog extends BaseDialog {
                 }
             }
             case "healall" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
                 if (checkGame()) {
                     Groups.unit.each(u -> {
                         if (u != null && u.team() == Vars.player.team() && !u.dead()) {
@@ -284,9 +313,16 @@ public class ToolboxDialog extends BaseDialog {
                     UiHelper.toastOk("Blessed all allied units!");
                 }
             }
-            case "freezethem" -> applyEnemies(HackusatedStatuses.chronoFreeze, 1800f, "Chrono Froze");
-            case "pacify" -> applyEnemies(HackusatedStatuses.pacified, 1800f, "Pacified");
+            case "freezethem" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
+                applyEnemies(HackusatedStatuses.chronoFreeze, 1800f, "Chrono Froze");
+            }
+            case "pacify" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
+                applyEnemies(HackusatedStatuses.pacified, 1800f, "Pacified");
+            }
             case "clearstatuses" -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CHEAT_CODES)) return;
                 if (checkGame() && Vars.player.unit() != null) {
                     Vars.player.unit().clearStatuses();
                     UiHelper.toastOk("Cleared player statuses.");
@@ -297,6 +333,9 @@ public class ToolboxDialog extends BaseDialog {
     }
 
     private boolean checkGame() {
+        if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.WORLD_CHEATS)) {
+            return false;
+        }
         if (!Vars.state.isGame() || Vars.net.client() || Vars.player == null) {
             UiHelper.toastWarn("Only available in singleplayer / host.");
             return false;
@@ -443,7 +482,7 @@ public class ToolboxDialog extends BaseDialog {
 
     private void buildWeatherTab(float width) {
         header("Environment & Weather");
-        boolean disabled = !Vars.state.isGame() || Vars.net.client();
+        boolean disabled = !Vars.state.isGame() || Vars.net.client() || !PlayModePolicy.isAllowed(PlayModePolicy.Action.WORLD_CHEATS);
 
         Table toggles = new Table();
         toggles.defaults().size(180f, 42f).pad(3f).disabled(disabled);

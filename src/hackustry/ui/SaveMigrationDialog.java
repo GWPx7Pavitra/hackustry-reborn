@@ -3,10 +3,12 @@ package hackustry.ui;
 import arc.files.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
+import hackustry.game.*;
 import hackustry.io.*;
 import mindustry.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
+import mindustry.io.*;
 import mindustry.ui.dialogs.*;
 
 /**
@@ -62,6 +64,11 @@ public class SaveMigrationDialog extends BaseDialog {
         float width = UiHelper.dialogWidth() - 28f;
         for (Fi file : files) {
             HackustrySaveMigrator.Report report = HackustrySaveMigrator.inspect(file);
+            String modeSummary = "Legacy";
+            try {
+                SaveMeta meta = SaveIO.getMeta(file);
+                modeSummary = PlayModePolicy.describeSaveSummary(meta);
+            } catch (Throwable ignored) {}
             Table card = new Table(Tex.pane);
             card.margin(8f);
             card.left();
@@ -73,7 +80,7 @@ public class SaveMigrationDialog extends BaseDialog {
                 case CURRENT_V1, NO_LEGACY_RECORDS -> "[lime]" + report.status + "[]";
                 default -> "[scarlet]" + report.status + "[]";
             };
-            info.add("[white]" + file.name() + "[]   " + badge).left().row();
+            info.add("[white]" + file.name() + "[]   " + badge + "   [accent]" + modeSummary + "[]").left().row();
             info.add("[gray]records=" + report.targetRecords
                 + " (v4=" + report.v4Matches + ", v5=" + report.v5Matches + ", v1=" + report.v1Matches + ")"
                 + (report.missingHeaderContent.isEmpty() && report.missingPayloadContent.isEmpty()

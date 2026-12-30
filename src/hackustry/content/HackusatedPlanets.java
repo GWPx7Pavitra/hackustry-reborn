@@ -72,7 +72,17 @@ public final class HackusatedPlanets {
         quantumLanding = makePreset("quantum-landing", self, 0, "Quantum Landing",
             "Starter obsidian basin containing Hackium, Aether Crystal, Hyper Coolant, and a hidden derelict cache to the northeast.",
             1, 10, 2.5f, true, true, false, false,
-            r -> { r.spawns = HackusisPlanetGenerator.buildWaves(0); r.winWave = 10; r.fog = true; });
+            r -> {
+                r.spawns = HackusisPlanetGenerator.buildWaves(0);
+                r.winWave = 10;
+                r.fog = true;
+                r.loadout = ItemStack.list(
+                    Items.copper, 160,
+                    Items.lead, 100,
+                    HackusatedItems.hackium, 80,
+                    HackusatedItems.aetherCrystal, 60
+                );
+            });
 
         chronoCanyons = makePreset("chrono-canyons", self, 1, "Chrono Canyons",
             "Golden canyon corridors rich in Chronos Shards and Glitch Dust. Features a guarded Sentinel outpost and Warden Prime boss wave!",

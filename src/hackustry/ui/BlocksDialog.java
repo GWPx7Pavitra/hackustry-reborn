@@ -4,6 +4,7 @@ import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import hackustry.content.*;
 import hackustry.content.HackusatedBlocks.BlockEntry;
+import hackustry.game.*;
 import hackustry.util.*;
 import mindustry.*;
 import mindustry.game.*;
@@ -27,15 +28,17 @@ public class BlocksDialog extends BaseDialog {
         super("Cheat Blocks Explorer");
         addCloseButton();
         buttons.button("Show All", Icon.eye, () -> {
+            if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TOGGLE_CHEATS)) return;
             HackusatedBlocks.setAllBlocksEnabled(true);
             UiHelper.toastOk("All " + HackusatedBlocks.allEntries().size + " cheat blocks enabled in build menu.");
             rebuildList();
-        }).size(150f, 54f);
+        }).size(150f, 54f).disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS));
         buttons.button("Hide All", Icon.lock, () -> {
+            if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TOGGLE_CHEATS)) return;
             HackusatedBlocks.setAllBlocksEnabled(false);
             UiHelper.toastInfo("All cheat blocks hidden from build menu.");
             rebuildList();
-        }).size(150f, 54f);
+        }).size(150f, 54f).disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS));
         shown(this::rebuild);
     }
 
@@ -102,20 +105,27 @@ public class BlocksDialog extends BaseDialog {
             actions.defaults().height(38f).pad(2f);
 
             actions.check("Shown", HackusatedBlocks.isBlockEnabled(entry.id), on -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TOGGLE_CHEATS)) {
+                    rebuildList();
+                    return;
+                }
                 HackusatedBlocks.setBlockEnabled(entry.id, on);
                 UiHelper.toastInfo(entry.title + (on ? " shown in build menu." : " hidden."));
-            }).padRight(6f);
+            }).disabled(!PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS)).padRight(6f);
 
             actions.button(Icon.info, () -> Vars.ui.content.show(entry.block))
                 .size(40f, 38f).tooltip("Block Info & Stats");
 
-            actions.button(Icon.edit, () -> openQuickStatEditor(entry))
-                .size(40f, 38f).tooltip("Edit Live Stats");
+            actions.button(Icon.edit, () -> {
+                if (PlayModePolicy.requireAllowed(PlayModePolicy.Action.CONTENT_EDIT)) openQuickStatEditor(entry);
+            }).size(40f, 38f)
+                .disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.CONTENT_EDIT))
+                .tooltip("Edit Live Stats");
 
             actions.button("Place", Icon.hammer, () -> placeNearPlayer(entry))
                 .size(100f, 38f)
-                .disabled(b -> !Vars.state.isGame() || Vars.net.client())
-                .tooltip("Place near player (SP/Host)");
+                .disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.ARBITRARY_PLACEMENT) || !Vars.state.isGame() || Vars.net.client())
+                .tooltip("Place near player (Unrestricted SP/Host)");
 
             card.add(actions).right();
             listTable.add(card).width(width).padBottom(6f).row();
@@ -128,6 +138,7 @@ public class BlocksDialog extends BaseDialog {
     }
 
     private void placeNearPlayer(BlockEntry entry) {
+        if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.ARBITRARY_PLACEMENT)) return;
         if (!Vars.state.isGame() || Vars.net.client() || Vars.player == null) return;
         Block block = entry.block;
         Team team = Vars.player.team() != null ? Vars.player.team() : Team.sharded;
@@ -144,6 +155,7 @@ public class BlocksDialog extends BaseDialog {
     }
 
     private void openQuickStatEditor(BlockEntry entry) {
+        if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CONTENT_EDIT)) return;
         BaseDialog d = new BaseDialog("Stats: " + entry.title);
         d.addCloseButton();
         float width = UiHelper.dialogWidth();

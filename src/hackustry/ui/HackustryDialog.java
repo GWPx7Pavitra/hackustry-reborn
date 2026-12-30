@@ -5,6 +5,7 @@ import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import hackustry.content.*;
 import hackustry.features.*;
+import hackustry.game.*;
 import mindustry.*;
 import mindustry.gen.*;
 import mindustry.graphics.*;
@@ -18,11 +19,13 @@ public class HackustryDialog extends BaseDialog {
     private final WorldOptionsDialog worldOptions = new WorldOptionsDialog();
     private final ContentDialog contentDialog = new ContentDialog();
     private final TransformDialog transformDialog = new TransformDialog();
+    private final PlayModeDialog playModeDialog;
     private final MoreDialog moreDialog;
     private Label statusLabel;
 
     public HackustryDialog() {
         super("Hackustry Reborn v5");
+        this.playModeDialog = new PlayModeDialog(this::rebuild);
         this.moreDialog = new MoreDialog(this::rebuild);
 
         addCloseButton();
@@ -47,13 +50,16 @@ public class HackustryDialog extends BaseDialog {
         toolboxDialog.show();
     }
 
+    public void showPlayMode() {
+        playModeDialog.show();
+    }
+
     private String statusText() {
         int active = FeatureRegistry.activeCount();
         int totalBlocks = HackusatedBlocks.allEntries().size;
-        boolean prog = FeatureRegistry.isEnabled("progression-mode");
         return Vars.net.client()
-            ? "[gold]Multiplayer Client[] — World & Transform disabled for safety"
-            : "[accent]" + (prog ? "Progression Mode" : "Cheat Bypass") + "[]  |  " + totalBlocks + " blocks  |  13 ships/bosses  |  Hackusis Prime (" + active + " toggles)";
+            ? "[gold]Multiplayer Client[] — Shared actions host-only | Mode: " + PlayModePolicy.badgeText() + " | Local HUD prefs editable"
+            : PlayModePolicy.badgeText() + "  [lightgray]" + PlayModePolicy.summaryString() + "[]  |  " + totalBlocks + " blocks  |  13 ships/bosses  (" + active + " cheat toggles)";
     }
 
     private void rebuild() {
@@ -90,8 +96,12 @@ public class HackustryDialog extends BaseDialog {
         menuRow.button("Content Inspector", Icon.book, contentDialog::show);
         menuRow.row();
 
+        menuRow.button("Play Mode: " + PlayModePolicy.currentMode().title, Icon.admin, playModeDialog::show)
+            .colspan(cols).width(cols == 1 ? btnW : btnW * 2f + 6f);
+        menuRow.row();
+
         menuRow.button("Transform Unit", Icon.units, transformDialog::show)
-            .disabled(b -> !Vars.state.isGame() || Vars.net.active())
+            .disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.TRANSFORM_UNIT) || !Vars.state.isGame() || Vars.net.active())
             .colspan(cols).width(cols == 1 ? btnW : btnW * 2f + 6f);
 
         cont.add(menuRow).width(width).padBottom(10f).row();
@@ -109,10 +119,16 @@ public class HackustryDialog extends BaseDialog {
 
                     Table row = new Table();
                     row.left();
+                    boolean lockedCheat = cat == FeatureRegistry.Category.CHEAT
+                        && !PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS);
                     row.check("[white]" + f.title + "[]", FeatureRegistry.isEnabled(f.id), checked -> {
+                        if (cat == FeatureRegistry.Category.CHEAT && !PlayModePolicy.requireAllowed(PlayModePolicy.Action.TOGGLE_CHEATS)) {
+                            rebuild();
+                            return;
+                        }
                         FeatureRegistry.setEnabled(f.id, checked);
                         if (statusLabel != null) statusLabel.setText(statusText());
-                    }).left().row();
+                    }).disabled(lockedCheat).left().row();
                     row.add("[gray]" + f.description + "[]")
                         .left().wrap().width(width - 68f).padLeft(36f).padTop(-2f);
                     p.add(row).width(width - 24f).row();

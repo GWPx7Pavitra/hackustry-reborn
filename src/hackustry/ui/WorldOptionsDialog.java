@@ -32,6 +32,11 @@ public class WorldOptionsDialog extends BaseDialog {
             cont.add("[scarlet]World Options are only available in singleplayer or as a multiplayer host.[]").pad(20f);
             return;
         }
+        if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.WORLD_CHEATS)) {
+            cont.add("[gold]World rule cheats are disabled in " + PlayModePolicy.currentMode().title + " mode. Switch to Unrestricted in Play Mode to edit world rules.[]")
+                .wrap().width(UiHelper.dialogWidth()).pad(20f);
+            return;
+        }
 
         float width = UiHelper.dialogWidth();
         Rules rules = Vars.state.rules;
@@ -248,6 +253,7 @@ public class WorldOptionsDialog extends BaseDialog {
     }
 
     private void fillCores() {
+        if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.ALL_ITEM_REFILL)) return;
         if (Vars.player == null || Vars.player.team() == null) return;
         for (CoreBlock.CoreBuild core : Vars.player.team().cores()) {
             int cap = core.storageCapacity;
@@ -279,6 +285,7 @@ public class WorldOptionsDialog extends BaseDialog {
     }
 
     private void spawnBoss(UnitType boss) {
+        if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.SPAWN_BOSS)) return;
         if (Vars.player == null || Vars.net.client()) return;
         boss.spawn(Team.crux, Vars.player.x() + 180f, Vars.player.y() + 180f);
         UiHelper.toastWarn("WARNING: Spawned " + boss.localizedName + "!");

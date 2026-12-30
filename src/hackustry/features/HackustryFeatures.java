@@ -375,6 +375,7 @@ public final class HackustryFeatures {
     /** Computes effective game delta. Frozen 0x battles stay strictly frozen even when dialogs open. */
     public static float computeGameDelta(float rawBaseDelta, boolean isPlaying, boolean netActive, boolean hasDialog, float speed) {
         if (!isPlaying || netActive) return rawBaseDelta;
+        if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.TIME_CONTROL)) return rawBaseDelta;
         float clamped = Math.max(0f, speed);
         if (clamped <= 0f) return 0f;
         if (hasDialog) return rawBaseDelta;
@@ -392,7 +393,11 @@ public final class HackustryFeatures {
             return;
         }
 
-        if (godModeActive && Vars.player != null) {
+        if (Vars.state.rules != null && PlayModePolicy.currentMode() == PlayModePolicy.Mode.ASSISTED) {
+            PlayModePolicy.applyAssistTeamRules(Vars.player != null ? Vars.player.team() : Vars.state.rules.defaultTeam, Vars.state.rules);
+        }
+
+        if (godModeActive && PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS) && Vars.player != null) {
             Unit u = Vars.player.unit();
             if (u != null && !u.dead()) {
                 u.dead(false);
@@ -405,7 +410,7 @@ public final class HackustryFeatures {
             }
         }
 
-        if (fastBuildActive && Vars.player != null && Vars.state.rules != null) {
+        if (fastBuildActive && PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS) && Vars.player != null && Vars.state.rules != null) {
             applyFastBuild(Vars.player.team(), Vars.state.rules);
         }
     }

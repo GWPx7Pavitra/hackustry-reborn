@@ -5,6 +5,7 @@ import arc.graphics.g2d.*;
 import arc.math.*;
 import arc.struct.*;
 import arc.util.*;
+import hackustry.game.*;
 import mindustry.*;
 import mindustry.entities.*;
 import mindustry.entities.bullet.*;
@@ -16,7 +17,7 @@ import mindustry.world.*;
 import mindustry.world.blocks.defense.*;
 import mindustry.world.blocks.storage.*;
 
-/** Shared invincible helper methods and reusable cheat block build behaviors. */
+/** Shared invincible helper methods and reusable mode-aware cheat block build behaviors. */
 public final class HackusatedBuildBase {
     public static final Color CYAN = Color.valueOf("3df5e6");
     public static final Color MAGENTA = Color.valueOf("ff4fd8");
@@ -24,56 +25,67 @@ public final class HackusatedBuildBase {
 
     private HackusatedBuildBase() {}
 
+    public static boolean isInvincible() {
+        return PlayModePolicy.isAllowed(PlayModePolicy.Action.INDESTRUCTIBLE_DEFENSES);
+    }
+
     public static void stayAlive(Building b) {
+        if (!isInvincible()) return;
         b.dead = false;
         b.health = b.maxHealth;
     }
 
     public static boolean allowRemove(Building b) {
-        return Groups.isClearing || Vars.state.isMenu() || b.tile == null || b.tile.block() != b.block;
+        return !isInvincible() || Groups.isClearing || Vars.state.isMenu() || b.tile == null || b.tile.block() != b.block;
     }
 
-    /** Base class for invincible standalone custom cheat buildings. */
+    /** Base class for mode-aware standalone custom buildings (vulnerable in Campaign/Assisted, invincible in Unrestricted/Legacy). */
     public static class InvincibleBuilding extends Building {
         @Override public void updateTile() { stayAlive(this); }
         @Override public void draw() { Draw.rect(block.region, x, y); }
-        @Override public boolean collision(Bullet other) { return true; }
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void damagePierce(float a) { stayAlive(this); }
-        @Override public void damagePierce(float a, boolean e) { stayAlive(this); }
-        @Override public void damageContinuous(float a) { stayAlive(this); }
-        @Override public void damageContinuousPierce(float a) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m, boolean e) { stayAlive(this); }
-        @Override public void damageContinuousArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
+        @Override public boolean collision(Bullet other) {
+            if (!isInvincible()) return super.collision(other);
+            return true;
+        }
+        @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+        @Override public void damage(float d, boolean e) { if (isInvincible()) stayAlive(this); else super.damage(d, e); }
+        @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+        @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+        @Override public void damagePierce(float a) { if (isInvincible()) stayAlive(this); else super.damagePierce(a); }
+        @Override public void damagePierce(float a, boolean e) { if (isInvincible()) stayAlive(this); else super.damagePierce(a, e); }
+        @Override public void damageContinuous(float a) { if (isInvincible()) stayAlive(this); else super.damageContinuous(a); }
+        @Override public void damageContinuousPierce(float a) { if (isInvincible()) stayAlive(this); else super.damageContinuousPierce(a); }
+        @Override public void damageArmorMult(float a, float m) { if (isInvincible()) stayAlive(this); else super.damageArmorMult(a, m); }
+        @Override public void damageArmorMult(float a, float m, boolean e) { if (isInvincible()) stayAlive(this); else super.damageArmorMult(a, m, e); }
+        @Override public void damageContinuousArmorMult(float a, float m) { if (isInvincible()) stayAlive(this); else super.damageContinuousArmorMult(a, m); }
+        @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+        @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
         @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
     }
 
-    /** Indestructible WallBuild supporting bullet absorption & clean deconstruction. */
+    /** Mode-aware WallBuild supporting bullet absorption & clean deconstruction. */
     public static class InvincibleWallBuild extends Wall.WallBuild {
         public InvincibleWallBuild(Wall parent) {
             parent.super();
         }
         @Override public void updateTile() { super.updateTile(); stayAlive(this); }
-        @Override public boolean collision(Bullet other) { return true; }
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void damagePierce(float a) { stayAlive(this); }
-        @Override public void damagePierce(float a, boolean e) { stayAlive(this); }
-        @Override public void damageContinuous(float a) { stayAlive(this); }
-        @Override public void damageContinuousPierce(float a) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m, boolean e) { stayAlive(this); }
-        @Override public void damageContinuousArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
+        @Override public boolean collision(Bullet other) {
+            if (!isInvincible()) return super.collision(other);
+            return true;
+        }
+        @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+        @Override public void damage(float d, boolean e) { if (isInvincible()) stayAlive(this); else super.damage(d, e); }
+        @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+        @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+        @Override public void damagePierce(float a) { if (isInvincible()) stayAlive(this); else super.damagePierce(a); }
+        @Override public void damagePierce(float a, boolean e) { if (isInvincible()) stayAlive(this); else super.damagePierce(a, e); }
+        @Override public void damageContinuous(float a) { if (isInvincible()) stayAlive(this); else super.damageContinuous(a); }
+        @Override public void damageContinuousPierce(float a) { if (isInvincible()) stayAlive(this); else super.damageContinuousPierce(a); }
+        @Override public void damageArmorMult(float a, float m) { if (isInvincible()) stayAlive(this); else super.damageArmorMult(a, m); }
+        @Override public void damageArmorMult(float a, float m, boolean e) { if (isInvincible()) stayAlive(this); else super.damageArmorMult(a, m, e); }
+        @Override public void damageContinuousArmorMult(float a, float m) { if (isInvincible()) stayAlive(this); else super.damageContinuousArmorMult(a, m); }
+        @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+        @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
         @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
     }
 
@@ -114,6 +126,7 @@ public final class HackusatedBuildBase {
 
         @Override
         public boolean collision(Bullet other) {
+            if (!isInvincible()) return super.collision(other);
             stayAlive(this);
             hit = 1f;
             if (other == null) return true;
@@ -161,28 +174,28 @@ public final class HackusatedBuildBase {
         }
     }
 
-    /** Indestructible StorageBuild preserving full vanilla core merging, detaching, deconstruction, and reload rules. */
+    /** Mode-aware StorageBuild preserving full vanilla core merging, detaching, deconstruction, and reload rules. */
     public static class InvincibleStorageBuild extends StorageBlock.StorageBuild {
         public InvincibleStorageBuild(StorageBlock parent) {
             parent.super();
         }
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void damagePierce(float a) { stayAlive(this); }
-        @Override public void damagePierce(float a, boolean e) { stayAlive(this); }
-        @Override public void damageContinuous(float a) { stayAlive(this); }
-        @Override public void damageContinuousPierce(float a) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m, boolean e) { stayAlive(this); }
-        @Override public void damageContinuousArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
+        @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+        @Override public void damage(float d, boolean e) { if (isInvincible()) stayAlive(this); else super.damage(d, e); }
+        @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+        @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+        @Override public void damagePierce(float a) { if (isInvincible()) stayAlive(this); else super.damagePierce(a); }
+        @Override public void damagePierce(float a, boolean e) { if (isInvincible()) stayAlive(this); else super.damagePierce(a, e); }
+        @Override public void damageContinuous(float a) { if (isInvincible()) stayAlive(this); else super.damageContinuous(a); }
+        @Override public void damageContinuousPierce(float a) { if (isInvincible()) stayAlive(this); else super.damageContinuousPierce(a); }
+        @Override public void damageArmorMult(float a, float m) { if (isInvincible()) stayAlive(this); else super.damageArmorMult(a, m); }
+        @Override public void damageArmorMult(float a, float m, boolean e) { if (isInvincible()) stayAlive(this); else super.damageArmorMult(a, m, e); }
+        @Override public void damageContinuousArmorMult(float a, float m) { if (isInvincible()) stayAlive(this); else super.damageContinuousArmorMult(a, m); }
+        @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+        @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
         @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
     }
 
-    /** Indestructible DPS meter wall that tracks live damage/sec and displays it floating above the tile. */
+    /** Mode-aware DPS meter wall that tracks live damage/sec and displays it floating above the tile. */
     public static class DpsWallBuild extends Wall.WallBuild {
         private float accumDamage = 0f;
         private float windowTimer = 0f;
@@ -245,25 +258,25 @@ public final class HackusatedBuildBase {
 
         @Override public boolean collision(Bullet other) {
             if (other != null) record(other.damage);
-            return true;
+            return isInvincible() || super.collision(other);
         }
-        @Override public void damage(float d) { record(d); }
-        @Override public void damage(float d, boolean e) { record(d); }
-        @Override public void damage(Team s, float d) { record(d); }
-        @Override public void damage(Bullet b, Team s, float d) { record(d); }
-        @Override public void damagePierce(float a) { record(a); }
-        @Override public void damagePierce(float a, boolean e) { record(a); }
-        @Override public void damageContinuous(float a) { record(a); }
-        @Override public void damageContinuousPierce(float a) { record(a); }
-        @Override public void damageArmorMult(float a, float m) { record(a); }
-        @Override public void damageArmorMult(float a, float m, boolean e) { record(a); }
-        @Override public void damageContinuousArmorMult(float a, float m) { record(a); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
+        @Override public void damage(float d) { record(d); if (!isInvincible()) super.damage(d); }
+        @Override public void damage(float d, boolean e) { record(d); if (!isInvincible()) super.damage(d, e); }
+        @Override public void damage(Team s, float d) { record(d); if (!isInvincible()) super.damage(s, d); }
+        @Override public void damage(Bullet b, Team s, float d) { record(d); if (!isInvincible()) super.damage(b, s, d); }
+        @Override public void damagePierce(float a) { record(a); if (!isInvincible()) super.damagePierce(a); }
+        @Override public void damagePierce(float a, boolean e) { record(a); if (!isInvincible()) super.damagePierce(a, e); }
+        @Override public void damageContinuous(float a) { record(a); if (!isInvincible()) super.damageContinuous(a); }
+        @Override public void damageContinuousPierce(float a) { record(a); if (!isInvincible()) super.damageContinuousPierce(a); }
+        @Override public void damageArmorMult(float a, float m) { record(a); if (!isInvincible()) super.damageArmorMult(a, m); }
+        @Override public void damageArmorMult(float a, float m, boolean e) { record(a); if (!isInvincible()) super.damageArmorMult(a, m, e); }
+        @Override public void damageContinuousArmorMult(float a, float m) { record(a); if (!isInvincible()) super.damageContinuousArmorMult(a, m); }
+        @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+        @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
         @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
     }
 
-    /** Shared CoreBuild for Omega Core, Hyperion Nexus Core, and Chrono Micro Core. */
+    /** Shared CoreBuild for Omega Core, Hyperion Nexus Core, and Chrono Micro Core (mode-aware vulnerability & refills). */
     public static class CheatCoreBuild extends CoreBlock.CoreBuild {
         private final float auraRange;
         private final Color ringColor;
@@ -284,14 +297,31 @@ public final class HackusatedBuildBase {
             passiveTimer += Time.delta;
             if (passiveTimer >= 30f) {
                 passiveTimer = 0f;
-                if (HackusatedBlocks.omegaCoreAutoRefill && items != null) {
-                    for (Item item : Vars.content.items()) {
-                        if (items.get(item) < storageCapacity) {
-                            items.set(item, storageCapacity);
+                if (items != null) {
+                    if (PlayModePolicy.isAllowed(PlayModePolicy.Action.ALL_ITEM_REFILL)) {
+                        if (HackusatedBlocks.omegaCoreAutoRefill) {
+                            for (Item item : Vars.content.items()) {
+                                if (items.get(item) < storageCapacity) {
+                                    items.set(item, storageCapacity);
+                                }
+                            }
+                        }
+                    } else if (PlayModePolicy.currentMode() == PlayModePolicy.Mode.ASSISTED
+                        && PlayModePolicy.isAllowed(PlayModePolicy.Action.DISCOVERED_ITEM_REFILL)) {
+                        // Assisted mode: replenish ONLY legitimately unlocked/discovered items (never alwaysUnlocked bypasses).
+                        for (Item item : Vars.content.items()) {
+                            if (!PlayModePolicy.isLegitimatelyDiscovered(item)) continue;
+                            int cur = items.get(item);
+                            if (cur < storageCapacity) {
+                                items.set(item, Math.min(storageCapacity, cur + 10));
+                            }
                         }
                     }
                 }
-                if (HackusatedBlocks.omegaCoreAuraHeal && Vars.indexer != null) {
+                boolean doHeal = PlayModePolicy.isAllowed(PlayModePolicy.Action.INDESTRUCTIBLE_DEFENSES)
+                    ? HackusatedBlocks.omegaCoreAuraHeal
+                    : PlayModePolicy.isAllowed(PlayModePolicy.Action.PASSIVE_CORE_HEAL);
+                if (doHeal && Vars.indexer != null) {
                     Vars.indexer.eachBlock(this, auraRange, Building::damaged, b -> b.heal(b.maxHealth()));
                 }
             }
@@ -307,19 +337,19 @@ public final class HackusatedBuildBase {
             Draw.reset();
         }
 
-        @Override public void damage(float d) { stayAlive(this); }
-        @Override public void damage(float d, boolean e) { stayAlive(this); }
-        @Override public void damage(Team s, float d) { stayAlive(this); }
-        @Override public void damage(Bullet b, Team s, float d) { stayAlive(this); }
-        @Override public void damagePierce(float a) { stayAlive(this); }
-        @Override public void damagePierce(float a, boolean e) { stayAlive(this); }
-        @Override public void damageContinuous(float a) { stayAlive(this); }
-        @Override public void damageContinuousPierce(float a) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void damageArmorMult(float a, float m, boolean e) { stayAlive(this); }
-        @Override public void damageContinuousArmorMult(float a, float m) { stayAlive(this); }
-        @Override public void kill() { stayAlive(this); }
-        @Override public void killed() { stayAlive(this); }
+        @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
+        @Override public void damage(float d, boolean e) { if (isInvincible()) stayAlive(this); else super.damage(d, e); }
+        @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
+        @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
+        @Override public void damagePierce(float a) { if (isInvincible()) stayAlive(this); else super.damagePierce(a); }
+        @Override public void damagePierce(float a, boolean e) { if (isInvincible()) stayAlive(this); else super.damagePierce(a, e); }
+        @Override public void damageContinuous(float a) { if (isInvincible()) stayAlive(this); else super.damageContinuous(a); }
+        @Override public void damageContinuousPierce(float a) { if (isInvincible()) stayAlive(this); else super.damageContinuousPierce(a); }
+        @Override public void damageArmorMult(float a, float m) { if (isInvincible()) stayAlive(this); else super.damageArmorMult(a, m); }
+        @Override public void damageArmorMult(float a, float m, boolean e) { if (isInvincible()) stayAlive(this); else super.damageArmorMult(a, m, e); }
+        @Override public void damageContinuousArmorMult(float a, float m) { if (isInvincible()) stayAlive(this); else super.damageContinuousArmorMult(a, m); }
+        @Override public void kill() { if (isInvincible()) stayAlive(this); else super.kill(); }
+        @Override public void killed() { if (isInvincible()) stayAlive(this); else super.killed(); }
         @Override public void remove() { if (allowRemove(this)) super.remove(); else stayAlive(this); }
     }
 }

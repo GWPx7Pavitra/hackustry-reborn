@@ -4,6 +4,7 @@ import arc.*;
 import arc.scene.style.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
+import hackustry.game.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.game.*;
@@ -29,6 +30,10 @@ public class TransformDialog extends BaseDialog {
         cont.clear();
         if (!Vars.state.isGame() || Vars.net.active()) {
             cont.add("[scarlet]Transform is only available in singleplayer games.[]").pad(20f);
+            return;
+        }
+        if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.TRANSFORM_UNIT)) {
+            cont.add("[gold]Unit Transform is disabled in " + PlayModePolicy.currentMode().title + " mode.[]").pad(20f);
             return;
         }
 
@@ -84,6 +89,7 @@ public class TransformDialog extends BaseDialog {
     }
 
     private void transformInto(UnitType type) {
+        if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TRANSFORM_UNIT)) return;
         if (Vars.player == null || !Vars.state.isGame() || Vars.net.active()) return;
         try {
             Unit prev = Vars.player.unit();
@@ -116,6 +122,7 @@ public class TransformDialog extends BaseDialog {
     }
 
     private void resetToCoreUnit() {
+        if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TRANSFORM_UNIT)) return;
         if (Vars.player == null || !Vars.state.isGame() || Vars.net.active()) return;
         CoreBlock.CoreBuild core = Vars.player.team() != null ? Vars.player.team().core() : null;
         if (core != null && core.block instanceof CoreBlock cb && cb.unitType != null) {

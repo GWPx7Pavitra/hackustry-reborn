@@ -3,6 +3,7 @@ package hackustry.features;
 import arc.*;
 import arc.func.*;
 import arc.struct.*;
+import hackustry.game.*;
 
 /**
  * Authoritative registry and persistence owner for Hackustry Reborn toggles.
@@ -97,6 +98,11 @@ public final class FeatureRegistry {
     public static void setEnabled(String id, boolean enabled) {
         Feature f = byId.get(id);
         if (f == null) return;
+        // Cheat toggles are strictly governed by the shared PlayModePolicy (host + mode).
+        // Interface/accessibility prefs and progression policy remain controlled independently.
+        if (f.category == Category.CHEAT && !PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS)) {
+            return;
+        }
         if (Core.settings != null) {
             Core.settings.put(PREFIX + id, enabled);
         }
@@ -129,6 +135,17 @@ public final class FeatureRegistry {
             }
         }
         return changed;
+    }
+
+    /**
+     * Temporarily deactivates all cheat handlers without overwriting persisted user preferences.
+     * Used when entering Campaign/Assisted so Unrestricted preferences are preserved cleanly.
+     */
+    public static void deactivateCheatsTransiently() {
+        for (Feature f : ordered) {
+            if (f.category != Category.CHEAT) continue;
+            f.handler.get(false);
+        }
     }
 
     /** Safe alias for {@link #disableAllCheats()} so legacy callers never unlock research or wipe UI prefs. */

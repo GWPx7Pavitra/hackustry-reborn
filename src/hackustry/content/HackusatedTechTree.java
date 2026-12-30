@@ -92,6 +92,7 @@ public final class HackusatedTechTree {
             });
 
             // ===== 4. DEFENSE, WALLS & DPS =====
+            node(hackiumBlaster, with(mindustry.content.Items.copper, 25, hackium, 10), () -> {});
             node(hackusatedWall, with(hackium, 10), () -> {
                 node(hackusatedWallLarge, with(hackium, 40), () -> {
                     node(hackusatedWallHuge, with(aetherCrystal, 80), () -> {
@@ -150,14 +151,16 @@ public final class HackusatedTechTree {
                 });
             });
 
-            node(hackusatedDrill, with(hackium, 50, aetherCrystal, 40), () -> {
-                node(megaDrill, with(omegaAlloy, 160, voidite, 80), () -> {});
-                node(chronoOreTiler, with(chronosShard, 120), () -> {
-                    node(chronoLiquidTiler, with(chronosShard, 120), () -> {});
-                });
-                node(hackiumCrucible, with(hackium, 80, aetherCrystal, 60), () -> {
-                    node(chronosSynthesizer, with(chronosShard, 100, glitchDust, 80), () -> {
-                        node(singularityForge, with(voidite, 160, omegaAlloy, 120), () -> {});
+            node(hackiumDrill, with(mindustry.content.Items.copper, 25, mindustry.content.Items.lead, 15), () -> {
+                node(hackusatedDrill, with(hackium, 50, aetherCrystal, 40), () -> {
+                    node(megaDrill, with(omegaAlloy, 160, voidite, 80), () -> {});
+                    node(chronoOreTiler, with(chronosShard, 120), () -> {
+                        node(chronoLiquidTiler, with(chronosShard, 120), () -> {});
+                    });
+                    node(hackiumCrucible, with(hackium, 80, aetherCrystal, 60), () -> {
+                        node(chronosSynthesizer, with(chronosShard, 100, glitchDust, 80), () -> {
+                            node(singularityForge, with(voidite, 160, omegaAlloy, 120), () -> {});
+                        });
                     });
                 });
             });

@@ -269,3 +269,17 @@ tasks.register<JavaExec>("testItemsWallsStorage") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testPlayModes") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for Campaign, Assisted, Unrestricted, and Legacy play modes, bypass gating, loss/retry, save summary tags, backed-up conversion, unrelated planet isolation, and host authorization."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("PlayModeTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

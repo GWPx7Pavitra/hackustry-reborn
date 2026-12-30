@@ -27,6 +27,7 @@ public class HackustryMod extends Mod {
     private static final String HUD_BUTTON_NAME = "hackustry-reborn-hud-btn";
     private static final String BOSS_HUD_NAME = "hackustry-reborn-boss-hud";
     private static final String TIME_HUD_NAME = "hackustry-reborn-time-hud";
+    private static final String MODE_HUD_NAME = "hackustry-reborn-mode-hud";
 
     private static final int MAX_VISIBLE_BOSS_ROWS = 5;
 
@@ -80,9 +81,15 @@ public class HackustryMod extends Mod {
             }
         });
 
-        Events.on(WorldLoadEvent.class, e -> clearWorldState());
+        Events.on(WorldLoadEvent.class, e -> {
+            clearWorldState();
+            PlayModePolicy.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+        });
         Events.on(ResetEvent.class, e -> clearWorldState());
-        Events.on(SaveLoadEvent.class, e -> clearWorldState());
+        Events.on(SaveLoadEvent.class, e -> {
+            clearWorldState();
+            PlayModePolicy.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+        });
         Events.on(StateChangeEvent.class, e -> {
             if (e.to == GameState.State.menu) {
                 clearWorldState();
@@ -125,6 +132,7 @@ public class HackustryMod extends Mod {
     private void clearWorldState() {
         HackustryFeatures.onWorldReset();
         HackusatedBuildBase.ReflectWallBuild.clearReflectionHistory();
+        PlayModePolicy.onWorldReset();
         bossTracker.clear();
         waveWarnings.reset();
         rebuildBossRows();
@@ -215,7 +223,7 @@ public class HackustryMod extends Mod {
             table.pref(new SettingsTable.Setting("hackustry-reborn.hint") {
                 @Override
                 public void add(SettingsTable t) {
-                    t.add("[gray]v5.0: Hackusis Prime (5 sectors), 360x360 Archipelago, 67 blocks (incl. refineries & ship factory), 13 ships/bosses, Boss HP bar & Time HUD.[]")
+                    t.add("[gray]v5.0: Hackusis Prime (5 sectors), 360x360 Archipelago, " + HackusatedBlocks.allEntries().size + " blocks (incl. starter Campaign blaster/drill, refineries & ship factory), 13 ships/bosses, Play Modes, Boss HP bar & Time HUD.[]")
                         .padTop(8f).wrap().width(390f).row();
                 }
             });
@@ -224,6 +232,7 @@ public class HackustryMod extends Mod {
         Vars.ui.paused.shown(() -> Core.app.post(this::injectPauseButton));
         injectHudButton();
         injectBossHud();
+        injectModeHud();
         injectTimeHud();
 
         Log.info("[Hackustry Reborn v5.0.0] Loaded (" + HackusatedBlocks.allEntries().size + " blocks, " + HackusatedUnits.all.size + " ships/bosses).");
@@ -338,6 +347,24 @@ public class HackustryMod extends Mod {
         Vars.ui.hudGroup.addChild(holder);
     }
 
+    private void injectModeHud() {
+        if (Vars.ui.hudGroup == null || Vars.ui.hudGroup.find(MODE_HUD_NAME) != null) return;
+
+        Table holder = new Table();
+        holder.name = MODE_HUD_NAME;
+        holder.setFillParent(true);
+        holder.touchable = Touchable.childrenOnly;
+        holder.bottom().left().marginBottom(10f).marginLeft(10f);
+        holder.visible(() -> Vars.state.isGame() && Vars.ui.hudfrag != null && Vars.ui.hudfrag.shown);
+
+        TextButton badge = holder.button("", Styles.cleart, () -> {
+            if (mainDialog != null) mainDialog.showPlayMode();
+        }).height(30f).pad(2f).get();
+        badge.getLabelCell().padLeft(8f).padRight(8f);
+        badge.update(() -> badge.setText(PlayModePolicy.badgeText()));
+        Vars.ui.hudGroup.addChild(holder);
+    }
+
     private void injectTimeHud() {
         if (Vars.ui.hudGroup == null || Vars.ui.hudGroup.find(TIME_HUD_NAME) != null) return;
 
@@ -348,6 +375,7 @@ public class HackustryMod extends Mod {
         holder.bottom().marginBottom(10f);
         holder.visible(() -> Vars.state.isGame()
             && !Vars.net.active()
+            && PlayModePolicy.isAllowed(PlayModePolicy.Action.TIME_CONTROL)
             && Vars.ui.hudfrag != null
             && Vars.ui.hudfrag.shown
             && Core.settings.getBool("hackustry-reborn.time-hud", !Vars.mobile));
@@ -357,8 +385,10 @@ public class HackustryMod extends Mod {
         float[] speeds = {0f, 0.5f, 1f, 2f, 4f, 8f};
         for (float sp : speeds) {
             String lbl = sp == 0f ? "||" : (sp < 1f ? sp + "x" : ((int) sp) + "x");
-            TextButton btn = pill.button(lbl, Styles.togglet, () -> HackustryFeatures.timeSpeed = sp)
-                .size(40f, 28f).pad(1f).get();
+            TextButton btn = pill.button(lbl, Styles.togglet, () -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TIME_CONTROL)) return;
+                HackustryFeatures.timeSpeed = sp;
+            }).size(40f, 28f).pad(1f).get();
             btn.update(() -> btn.setChecked(Math.abs(HackustryFeatures.timeSpeed - sp) < 0.05f));
         }
         holder.add(pill);
@@ -411,6 +441,7 @@ public class HackustryMod extends Mod {
             }
         }
         if (HackustryFeatures.altTeleportActive
+            && PlayModePolicy.isAllowed(PlayModePolicy.Action.TELEPORT)
             && Vars.state.isGame()
             && !Vars.net.client()
             && !Core.scene.hasDialog()

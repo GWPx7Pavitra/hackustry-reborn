@@ -4,6 +4,7 @@ import arc.scene.style.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import arc.struct.*;
+import hackustry.game.*;
 import hackustry.util.*;
 import mindustry.*;
 import mindustry.ctype.*;
@@ -187,39 +188,50 @@ public class ContentDialog extends BaseDialog {
         c.add(u.localizedName + " [lightgray](" + typeName + ")[]").row();
         c.add("[gray]ID: " + u.name + "  |  " + (u.unlocked() ? "[lime]Unlocked[]" : u.alwaysUnlocked ? "[accent]Temp Unlocked[]" : "[scarlet]Locked[]") + "[]").padBottom(10f).row();
 
+        boolean canEdit = PlayModePolicy.isAllowed(PlayModePolicy.Action.CONTENT_EDIT);
         c.defaults().size(260f, 48f).pad(3f);
+        if (!canEdit) {
+            c.add("[gold]Content editing & unlock overrides are disabled in " + PlayModePolicy.currentMode().title + " mode.[]")
+                .wrap().width(280f).padBottom(6f).row();
+        }
         c.button("Unlock Permanently", Icon.lockOpen, () -> {
+            if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CONTENT_EDIT)) return;
             u.quietUnlock();
             UiHelper.toastOk("Unlocked " + u.localizedName);
             d.hide();
             refreshList();
-        }).row();
+        }).disabled(!canEdit).row();
 
         c.button("Temporarily Unlock", Icon.lockOpen, () -> {
+            if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CONTENT_EDIT)) return;
             u.alwaysUnlocked = true;
             UiHelper.toastInfo("Temporarily unlocked " + u.localizedName);
             d.hide();
             refreshList();
-        }).row();
+        }).disabled(!canEdit).row();
 
         c.button("Lock Content", Icon.lock, () -> {
+            if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CONTENT_EDIT)) return;
             u.alwaysUnlocked = false;
             u.clearUnlock();
             UiHelper.toastInfo("Locked " + u.localizedName);
             d.hide();
             refreshList();
-        }).row();
+        }).disabled(!canEdit).row();
 
         if (u instanceof Block block) {
-            c.button("Build Visibility (" + visibilityName(block.buildVisibility) + ")", Icon.eye, () ->
+            c.button("Build Visibility (" + visibilityName(block.buildVisibility) + ")", Icon.eye, () -> {
+                if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CONTENT_EDIT)) return;
                 showVisibilityPicker("Build Visibility: " + block.localizedName, bv -> {
                     block.buildVisibility = bv;
                     UiHelper.toastOk(block.localizedName + " visibility set.");
-                })
-            ).row();
+                });
+            }).disabled(!canEdit).row();
         }
 
-        c.button("Edit Stats (Reflection)", Icon.edit, () -> showStatsEditor(u)).row();
+        c.button("Edit Stats (Reflection)", Icon.edit, () -> {
+            if (PlayModePolicy.requireAllowed(PlayModePolicy.Action.CONTENT_EDIT)) showStatsEditor(u);
+        }).disabled(!canEdit).row();
         d.show();
     }
 
@@ -297,6 +309,7 @@ public class ContentDialog extends BaseDialog {
     }
 
     private void showBulkMenu() {
+        if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.CONTENT_EDIT)) return;
         BaseDialog more = new BaseDialog("Bulk Content Actions");
         more.addCloseButton();
 
