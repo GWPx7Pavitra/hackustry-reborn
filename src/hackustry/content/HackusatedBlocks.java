@@ -360,6 +360,22 @@ public final class HackusatedBlocks {
                 update = true;
                 solid = false;
                 buildType = () -> new InvincibleBuilding() {
+                    @Override public void draw() {
+                        boolean allowed = PlayModePolicy.isAllowed(PlayModePolicy.Action.ALL_ITEM_REFILL);
+                        if (!allowed) Draw.color(0.58f, 0.60f, 0.68f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (!allowed) {
+                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Fill.circle(x, y, 1.4f);
+                        } else {
+                            Draw.color(CYAN, 0.45f + 0.35f * Mathf.absin(Time.time, 8f, 1f));
+                            Lines.stroke(1.1f);
+                            Lines.square(x, y, 3.0f);
+                        }
+                        Draw.reset();
+                    }
+
                     @Override
                     public void buildConfiguration(Table t) {
                         if (Vars.net.client()) return;
@@ -468,14 +484,30 @@ public final class HackusatedBlocks {
                 update = true;
                 buildType = () -> new InvincibleBuilding() {
                     float timer = 0f;
+                    float flash = 0f;
                     @Override public void updateTile() {
                         super.updateTile();
+                        flash = Math.max(0f, flash - Time.delta * 0.05f);
                         timer += Time.delta;
                         if (!Vars.net.client() && timer >= 20f) {
                             timer = 0f;
                             for (Building b : team.data().buildings) {
-                                if (b != null && b.damaged()) b.heal(b.maxHealth());
+                                if (b != null && b.damaged()) {
+                                    b.heal(b.maxHealth());
+                                    flash = 1f;
+                                }
                             }
+                        }
+                    }
+                    @Override public void draw() {
+                        if (flash <= 0.05f) Draw.color(0.72f, 0.74f, 0.80f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (flash > 0.05f) {
+                            Draw.color(Color.valueOf("7cff9b"), 0.7f * flash);
+                            Lines.stroke(1.5f);
+                            Lines.circle(x, y, 6f + (1f - flash) * 10f);
+                            Draw.reset();
                         }
                     }
                 };
@@ -490,17 +522,31 @@ public final class HackusatedBlocks {
                 update = true;
                 buildType = () -> new InvincibleBuilding() {
                     float timer = 0f;
+                    float flash = 0f;
                     @Override public void updateTile() {
                         super.updateTile();
+                        flash = Math.max(0f, flash - Time.delta * 0.05f);
                         timer += Time.delta;
                         if (!Vars.net.client() && timer >= 15f) {
                             timer = 0f;
                             Groups.unit.each(u -> {
                                 if (u != null && u.team() == team && !u.dead()) {
+                                    if (u.health() < u.maxHealth() || u.shield() < u.maxHealth()) flash = 1f;
                                     u.health(u.maxHealth());
                                     if (u.shield() < u.maxHealth()) u.shield(u.maxHealth());
                                 }
                             });
+                        }
+                    }
+                    @Override public void draw() {
+                        if (flash <= 0.05f) Draw.color(0.72f, 0.74f, 0.80f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (flash > 0.05f) {
+                            Draw.color(CYAN, 0.7f * flash);
+                            Lines.stroke(1.5f);
+                            Lines.circle(x, y, 6f + (1f - flash) * 10f);
+                            Draw.reset();
                         }
                     }
                 };
@@ -562,16 +608,30 @@ public final class HackusatedBlocks {
                 update = true;
                 buildType = () -> new InvincibleBuilding() {
                     float timer = 0f;
+                    float flash = 0f;
                     @Override public void updateTile() {
                         super.updateTile();
+                        flash = Math.max(0f, flash - Time.delta * 0.06f);
                         timer += Time.delta;
                         if (!Vars.net.client() && timer >= 6f) {
                             timer = 0f;
                             for (Building b : team.data().buildings) {
                                 if (b instanceof mindustry.world.blocks.ConstructBlock.ConstructBuild cb) {
                                     cb.progress = 1f;
+                                    flash = 1f;
                                 }
                             }
+                        }
+                    }
+                    @Override public void draw() {
+                        if (flash <= 0.05f) Draw.color(0.72f, 0.74f, 0.80f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (flash > 0.05f) {
+                            Draw.color(GOLD, 0.7f * flash);
+                            Lines.stroke(1.4f);
+                            Lines.square(x, y, 7f + (1f - flash) * 7f);
+                            Draw.reset();
                         }
                     }
                 };
@@ -585,7 +645,18 @@ public final class HackusatedBlocks {
                 baseBlock(this, "Global Omniscience Radar", "2x2 radar clearing fog of war across a colossal 200-tile radius.", Category.effect, 2);
                 fogRadius = 200;
                 update = true;
-                buildType = () -> new InvincibleBuilding() {};
+                buildType = () -> new InvincibleBuilding() {
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        float ang = Time.time * 2.5f;
+                        Draw.color(CYAN, 0.35f);
+                        Lines.stroke(1.2f);
+                        Lines.circle(x, y, 6.5f);
+                        Draw.color(CYAN, 0.85f);
+                        Lines.lineAngle(x, y, ang, 6.5f);
+                        Draw.reset();
+                    }
+                };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
@@ -607,8 +678,10 @@ public final class HackusatedBlocks {
                 update = true;
                 buildType = () -> new InvincibleBuilding() {
                     float timer = 0f;
+                    float flash = 0f;
                     @Override public void updateTile() {
                         super.updateTile();
+                        flash = Math.max(0f, flash - Time.delta * 0.05f);
                         timer += Time.delta;
                         if (!Vars.net.client() && timer >= 15f) {
                             timer = 0f;
@@ -620,16 +693,19 @@ public final class HackusatedBlocks {
                                 Unit u = tmpNearbyTargets.get(i);
                                 if (!BossEncounterController.interceptInstantCheat(u, "Mind-Control Beacon", team)) {
                                     u.team(team);
+                                    flash = 1f;
                                 }
                             }
                             tmpNearbyTargets.clear();
                         }
                     }
                     @Override public void draw() {
+                        if (flash <= 0.05f) Draw.color(0.75f, 0.72f, 0.82f);
                         Draw.rect(block.region, x, y);
-                        Draw.color(MAGENTA, 0.35f);
+                        Draw.color();
+                        Draw.color(flash > 0.05f ? GOLD : MAGENTA, flash > 0.05f ? 0.75f * flash : 0.30f);
                         Lines.stroke(1.5f);
-                        Lines.circle(x, y, 10f + Mathf.absin(Time.time, 6f, 2f));
+                        Lines.circle(x, y, 10f + (flash > 0.05f ? (1f - flash) * 12f : Mathf.absin(Time.time, 6f, 2f)));
                         Draw.reset();
                     }
                 };
@@ -938,11 +1014,21 @@ public final class HackusatedBlocks {
                         stayAlive(this);
                     }
                     @Override public void draw() {
+                        boolean allowed = PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES);
+                        if (!allowed || source == null) Draw.color(0.65f, 0.67f, 0.74f);
                         Draw.rect(block.region, x, y);
-                        if (source != null) {
-                            Draw.color(source.color);
-                            Fill.circle(x, y, 2.2f);
-                            Draw.color();
+                        Draw.color();
+                        if (!allowed) {
+                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Fill.circle(x, y, 1.5f);
+                            Draw.reset();
+                        } else if (source != null) {
+                            Draw.color(source.color, 0.92f);
+                            Fill.circle(x, y, 2.4f);
+                            Draw.color(source.color, 0.35f + 0.35f * Mathf.absin(Time.time, 6f, 1f));
+                            Lines.stroke(1.0f);
+                            Lines.circle(x, y, 3.2f);
+                            Draw.reset();
                         }
                     }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
@@ -969,6 +1055,21 @@ public final class HackusatedBlocks {
                         super.updateTile();
                         stayAlive(this);
                     }
+                    @Override public void draw() {
+                        boolean allowed = PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES);
+                        if (!allowed) Draw.color(0.55f, 0.57f, 0.64f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (!allowed) {
+                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Fill.circle(x, y, 1.4f);
+                        } else {
+                            Draw.color(GOLD, 0.45f + 0.45f * Mathf.absin(Time.time, 5f, 1f));
+                            Lines.stroke(1.1f);
+                            Lines.circle(x, y, 2.8f + Mathf.absin(Time.time, 5f, 0.6f));
+                        }
+                        Draw.reset();
+                    }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
                     @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
                     @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
@@ -988,7 +1089,24 @@ public final class HackusatedBlocks {
                 drawer = new DrawDefault();
                 buildType = () -> new BatteryBuild() {
                     @Override public void updateTile() { super.updateTile(); stayAlive(this); }
-                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void draw() {
+                        float charge = (power != null) ? Mathf.clamp(power.status) : 0f;
+                        if (charge < 0.02f) Draw.color(0.60f, 0.62f, 0.70f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (charge >= 0.02f) {
+                            Color col = charge >= 0.75f ? CYAN : (charge >= 0.30f ? GOLD : Color.valueOf("ff6b4a"));
+                            float h = 10f * charge;
+                            Draw.color(col, 0.85f);
+                            Fill.rect(x, y - 5f + h * 0.5f, 3.2f, h);
+                            if (charge >= 0.90f) {
+                                Draw.color(Color.white, 0.35f + 0.35f * Mathf.absin(Time.time, 6f, 1f));
+                                Lines.stroke(1.1f);
+                                Lines.square(x, y, 6.5f);
+                            }
+                            Draw.reset();
+                        }
+                    }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
                     @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
                     @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
@@ -1011,7 +1129,19 @@ public final class HackusatedBlocks {
                         heat = PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES) ? 10_000f : 0f;
                         stayAlive(this);
                     }
-                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void draw() {
+                        boolean on = heat > 0.1f;
+                        if (!on) Draw.color(0.55f, 0.58f, 0.66f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (on) {
+                            Draw.color(Color.valueOf("ff8833"), 0.55f + 0.4f * Mathf.absin(Time.time, 5f, 1f));
+                            Fill.circle(x, y, 2.2f);
+                            Lines.stroke(1.0f);
+                            Lines.circle(x, y, 3.2f);
+                            Draw.reset();
+                        }
+                    }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
                     @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
                     @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
@@ -1044,10 +1174,27 @@ public final class HackusatedBlocks {
                 hasItems = true;
                 itemCapacity = 100;
                 buildType = () -> new InvincibleBuilding() {
+                    float warpFlash = 0f;
+                    @Override public void updateTile() { super.updateTile(); warpFlash = Math.max(0f, warpFlash - Time.delta * 0.08f); }
                     @Override public boolean acceptItem(Building source, Item item) { return PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES) && team.core() != null; }
                     @Override public void handleItem(Building source, Item item) {
                         CoreBlock.CoreBuild core = team.core();
-                        if (core != null) core.items.add(item, 1);
+                        if (core != null) { core.items.add(item, 1); warpFlash = 1f; }
+                    }
+                    @Override public void draw() {
+                        boolean allowed = PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES) && team.core() != null;
+                        if (!allowed || warpFlash < 0.05f) Draw.color(0.72f, 0.74f, 0.80f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (!allowed) {
+                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Fill.circle(x, y, 1.4f);
+                        } else if (warpFlash >= 0.05f) {
+                            Draw.color(CYAN, 0.85f * warpFlash);
+                            Lines.stroke(1.2f);
+                            Lines.square(x, y, 3.5f - warpFlash * 1.5f);
+                        }
+                        Draw.reset();
                     }
                 };
             }
@@ -1063,10 +1210,23 @@ public final class HackusatedBlocks {
                 liquidCapacity = 1000f;
                 update = true;
                 buildType = () -> new InvincibleBuilding() {
+                    float eatFlash = 0f;
+                    @Override public void updateTile() { super.updateTile(); eatFlash = Math.max(0f, eatFlash - Time.delta * 0.08f); }
                     @Override public boolean acceptItem(Building source, Item item) { return true; }
-                    @Override public void handleItem(Building source, Item item) {}
+                    @Override public void handleItem(Building source, Item item) { eatFlash = 1f; }
                     @Override public boolean acceptLiquid(Building source, Liquid liquid) { return true; }
-                    @Override public void handleLiquid(Building source, Liquid liquid, float amount) {}
+                    @Override public void handleLiquid(Building source, Liquid liquid, float amount) { if (amount > 0.01f) eatFlash = 1f; }
+                    @Override public void draw() {
+                        if (eatFlash < 0.05f) Draw.color(0.70f, 0.68f, 0.78f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (eatFlash >= 0.05f) {
+                            Draw.color(MAGENTA, 0.85f * eatFlash);
+                            Lines.stroke(1.2f);
+                            Lines.circle(x, y, 1.2f + eatFlash * 2.5f);
+                            Draw.reset();
+                        }
+                    }
                 };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
@@ -1301,7 +1461,24 @@ public final class HackusatedBlocks {
                 consumesPower = false;
                 buildType = () -> new ForceBuild() {
                     @Override public void updateTile() { efficiency = 1f; super.updateTile(); }
-                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void draw() {
+                        if (broken) {
+                            Draw.color(0.55f, 0.50f, 0.55f);
+                            Draw.rect(block.region, x, y);
+                            Draw.color(Color.valueOf("ff3b5c"), 0.5f + 0.45f * Mathf.absin(Time.time, 5f, 1f));
+                            Lines.stroke(1.6f);
+                            Lines.poly(x, y, 8, block.size * 3.2f, Time.time * 1.2f);
+                            Draw.reset();
+                        } else {
+                            float hpFrac = block instanceof ForceProjector fp && fp.shieldHealth > 0f
+                                ? Mathf.clamp(1f - buildup / fp.shieldHealth) : 1f;
+                            Draw.rect(block.region, x, y);
+                            Draw.color(Color.valueOf("ff3858"), 0.25f + 0.45f * hpFrac);
+                            Lines.stroke(1.8f);
+                            Lines.poly(x, y, 8, block.size * 3.4f, Time.time * 0.7f);
+                            Draw.reset();
+                        }
+                    }
                 };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
@@ -1423,6 +1600,45 @@ public final class HackusatedBlocks {
                 requirements = ItemStack.with(HackusatedItems.omegaAlloy, 10, HackusatedItems.hackium, 10);
                 buildCostMultiplier = 1f;
                 buildType = () -> new InvincibleBuilding() {
+                    private float checkTimer = 30f;
+                    private int beaconState = 0; // 0=idle/complete, 1=activate, 2=choice, 3=freeze ready
+
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        checkTimer += Time.delta;
+                        if (checkTimer >= 30f && Vars.state != null && Vars.state.rules != null) {
+                            checkTimer = 0f;
+                            OnboardingGoalTracker.GoalState st = OnboardingGoalTracker.evaluate(Vars.state.rules, team);
+                            if (st.goal == OnboardingGoalTracker.Goal.ACTIVATE_BEACON) beaconState = 1;
+                            else if (st.goal == OnboardingGoalTracker.Goal.CACHE_CHOICE) beaconState = 2;
+                            else if (st.freezeCharges > 0) beaconState = 3;
+                            else beaconState = 0;
+                        }
+                    }
+
+                    @Override public void draw() {
+                        if (beaconState == 0) Draw.color(0.75f, 0.78f, 0.84f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (beaconState == 1) {
+                            Draw.color(GOLD, 0.45f + 0.45f * Mathf.absin(Time.time, 8f, 1f));
+                            Lines.stroke(1.4f);
+                            Lines.circle(x, y, 5.5f + Mathf.absin(Time.time, 8f, 1.5f));
+                        } else if (beaconState == 2) {
+                            Draw.color(CYAN, 0.5f + 0.45f * Mathf.absin(Time.time, 5f, 1f));
+                            Lines.stroke(1.6f);
+                            Lines.circle(x, y, 6.5f + Mathf.absin(Time.time, 5f, 2f));
+                        } else if (beaconState == 3) {
+                            Draw.color(Color.valueOf("78cdff"), 0.75f);
+                            Lines.stroke(1.5f);
+                            Lines.poly(x, y, 6, 6.2f, Time.time * 1.5f);
+                        } else {
+                            Draw.color(Color.valueOf("7cff9b"), 0.8f);
+                            Fill.circle(x, y, 1.6f);
+                        }
+                        Draw.reset();
+                    }
+
                     @Override
                     public void buildConfiguration(Table t) {
                         if (Vars.net.client()) {
@@ -1725,9 +1941,19 @@ public final class HackusatedBlocks {
                 ammo(HackusatedLiquids.voidPlasma, plasmaRound);
                 buildType = () -> new LiquidTurretBuild() {
                     @Override public void draw() {
+                        float amt = liquids != null ? liquids.get(HackusatedLiquids.voidPlasma) : 0f;
+                        float frac = liquidCapacity > 0f ? Mathf.clamp(amt / liquidCapacity) : 0f;
+                        boolean loaded = amt >= ammoPerShot;
                         Draw.z(Layer.turret);
                         Drawf.shadow(block.region, x - (block.size / 2f), y - (block.size / 2f), rotation - 90f);
+                        if (!loaded) Draw.color(0.68f, 0.68f, 0.76f);
                         Draw.rect(block.region, x, y, rotation - 90f);
+                        Draw.color();
+                        if (frac >= 0.02f) {
+                            Draw.color(HackusatedLiquids.voidPlasma.color, loaded ? 0.92f : 0.55f);
+                            Fill.rect(x - 6f + 6f * frac, y - 6.5f, 12f * frac, 1.8f);
+                            Draw.reset();
+                        }
                     }
                 };
             }
@@ -1956,8 +2182,12 @@ public final class HackusatedBlocks {
                 buildType = () -> new ForceBuild() {
                     @Override public void updateTile() { efficiency = 1f; buildup = 0f; broken = false; super.updateTile(); stayAlive(this); }
                     @Override public void draw() {
+                        float hpFrac = block instanceof ForceProjector fp && fp.shieldHealth > 0f
+                            ? Mathf.clamp(1f - buildup / fp.shieldHealth) : 1f;
+                        if (broken) Draw.color(0.58f, 0.56f, 0.64f);
                         Draw.rect(block.region, x, y);
-                        Draw.color(CYAN, 0.25f + 0.2f * Mathf.absin(Time.time, 7f, 1f));
+                        Draw.color();
+                        Draw.color(broken ? Color.valueOf("ff5a64") : CYAN, broken ? 0.55f : (0.25f + 0.35f * hpFrac + 0.15f * Mathf.absin(Time.time, 7f, 1f)));
                         Lines.stroke(1.8f);
                         Lines.poly(x, y, 6, block.size * 3.5f, Time.time * 0.8f);
                         Draw.reset();
@@ -1999,8 +2229,10 @@ public final class HackusatedBlocks {
                 update = true;
                 buildType = () -> new InvincibleBuilding() {
                     float timer = 0f;
+                    float flash = 0f;
                     @Override public void updateTile() {
                         super.updateTile();
+                        flash = Math.max(0f, flash - Time.delta * 0.06f);
                         timer += Time.delta;
                         if (!Vars.net.client() && timer >= 6f) {
                             timer = 0f;
@@ -2010,9 +2242,20 @@ public final class HackusatedBlocks {
                             });
                             for (int i = 0; i < tmpNearbyTargets.size; i++) {
                                 Unit u = tmpNearbyTargets.get(i);
-                                if (u != null && !u.dead()) act.get(u, this);
+                                if (u != null && !u.dead()) { act.get(u, this); flash = 1f; }
                             }
                             tmpNearbyTargets.clear();
+                        }
+                    }
+                    @Override public void draw() {
+                        if (flash <= 0.05f) Draw.color(0.72f, 0.74f, 0.82f);
+                        Draw.rect(block.region, x, y);
+                        Draw.color();
+                        if (flash > 0.05f) {
+                            Draw.color(MAGENTA, 0.75f * flash);
+                            Lines.stroke(1.5f);
+                            Lines.circle(x, y, 6f + (1f - flash) * 10f);
+                            Draw.reset();
                         }
                     }
                 };
@@ -2080,8 +2323,22 @@ public final class HackusatedBlocks {
                         stayAlive(this);
                     }
                     @Override public void draw() {
+                        boolean allowed = PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES);
+                        if (!allowed || outputItem == null) Draw.color(0.65f, 0.67f, 0.74f);
                         Draw.rect(block.region, x, y);
-                        if (outputItem != null) { Draw.color(outputItem.color); Fill.square(x, y, 2.2f, 45f); Draw.color(); }
+                        Draw.color();
+                        if (!allowed) {
+                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Fill.circle(x, y, 1.5f);
+                            Draw.reset();
+                        } else if (outputItem != null) {
+                            Draw.color(outputItem.color, 0.92f);
+                            Fill.square(x, y, 2.3f, 45f);
+                            Draw.color(outputItem.color, 0.35f + 0.3f * Mathf.absin(Time.time, 6f, 1f));
+                            Lines.stroke(0.9f);
+                            Lines.square(x, y, 3.2f, 45f);
+                            Draw.reset();
+                        }
                     }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
                     @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
@@ -2110,11 +2367,23 @@ public final class HackusatedBlocks {
                 buildType = () -> new DrillBuild() {
                     @Override public void updateTile() { efficiency = 1f; super.updateTile(); stayAlive(this); }
                     @Override public void draw() {
+                        boolean full = items != null && items.total() >= block.itemCapacity;
+                        boolean active = warmup > 0.05f;
+                        if (!active && !full) Draw.color(0.65f, 0.67f, 0.74f);
                         Draw.rect(block.region, x, y);
-                        Draw.color(MAGENTA, 0.35f);
-                        Lines.stroke(1.4f);
-                        Lines.poly(x, y, 4, block.size * 3f, -Time.time * 6f);
-                        Draw.reset();
+                        Draw.color();
+                        if (full) {
+                            Draw.color(GOLD, 0.55f + 0.4f * Mathf.absin(Time.time, 5f, 1f));
+                            Lines.stroke(1.6f);
+                            Lines.square(x, y, block.size * Vars.tilesize * 0.44f);
+                            Draw.reset();
+                        } else if (active) {
+                            Color oreCol = dominantItem != null ? dominantItem.color : MAGENTA;
+                            Draw.color(oreCol, 0.45f + 0.35f * Mathf.clamp(warmup));
+                            Lines.stroke(1.4f);
+                            Lines.poly(x, y, 4, block.size * 3f, -Time.time * 6f);
+                            Draw.reset();
+                        }
                     }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
                     @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
@@ -2132,6 +2401,16 @@ public final class HackusatedBlocks {
     public static class AdjOverdriveBuild extends InvincibleBuilding implements SavedStateInfo {
         public float mult = LegacySaveFormat.DEFAULT_OVERDRIVE;
         private float timer = 0f;
+
+        @Override public void draw() {
+            Draw.rect(block.region, x, y);
+            Color col = mult < 0.99f ? CYAN : (mult > 1.01f ? (mult >= 10f ? MAGENTA : GOLD) : Color.valueOf("7c8899"));
+            float speed = Math.max(0.4f, Math.min(8f, mult * 0.5f));
+            Draw.color(col, 0.45f + 0.35f * Mathf.absin(Time.time, 6f, 1f));
+            Lines.stroke(1.5f);
+            Lines.poly(x, y, 4, 6.5f, mult < 0.99f ? -Time.time * speed : Time.time * speed);
+            Draw.reset();
+        }
 
         @Override public void updateTile() {
             super.updateTile();
@@ -2189,9 +2468,20 @@ public final class HackusatedBlocks {
     public static class TeamChangerBuild extends InvincibleBuilding implements SavedStateInfo {
         public Team target = Team.sharded;
         private float timer = 0f;
+        private float flash = 0f;
+
+        @Override public void draw() {
+            Draw.rect(block.region, x, y);
+            Color col = target != null ? target.color : CYAN;
+            Draw.color(col, flash > 0.05f ? 0.95f : 0.65f);
+            Lines.stroke(1.6f);
+            Lines.circle(x, y, 5.5f + flash * 4f);
+            Draw.reset();
+        }
 
         @Override public void updateTile() {
             super.updateTile();
+            flash = Math.max(0f, flash - Time.delta * 0.06f);
             timer += Time.delta;
             if (!Vars.net.client() && timer >= 15f) {
                 timer = 0f;
@@ -2203,6 +2493,7 @@ public final class HackusatedBlocks {
                     Unit u = tmpNearbyTargets.get(i);
                     if (!BossEncounterController.interceptInstantCheat(u, "Team Changer Pad", target)) {
                         u.team(target);
+                        flash = 1f;
                     }
                 }
                 tmpNearbyTargets.clear();
@@ -2271,8 +2562,22 @@ public final class HackusatedBlocks {
         }
 
         @Override public void draw() {
+            boolean allowed = PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES);
+            if (!allowed || selected == null) Draw.color(0.65f, 0.67f, 0.74f);
             Draw.rect(block.region, x, y);
-            if (selected != null) { Draw.color(selected.color); Fill.square(x, y, 2f); Draw.color(); }
+            Draw.color();
+            if (!allowed) {
+                Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                Fill.circle(x, y, 1.4f);
+                Draw.reset();
+            } else if (selected != null) {
+                Draw.color(selected.color, 0.92f);
+                Fill.square(x, y, 2.2f);
+                Draw.color(selected.color, 0.35f + 0.3f * Mathf.absin(Time.time, 6f, 1f));
+                Lines.stroke(0.9f);
+                Lines.square(x, y, 3.2f);
+                Draw.reset();
+            }
         }
 
         @Override public String missingContentId() { return missingItemName; }
@@ -2330,8 +2635,22 @@ public final class HackusatedBlocks {
         }
 
         @Override public void draw() {
+            boolean allowed = PlayModePolicy.isAllowed(PlayModePolicy.Action.BUILD_INFINITE_SOURCES);
+            if (!allowed || out == null) Draw.color(0.65f, 0.67f, 0.74f);
             Draw.rect(block.region, x, y);
-            if (out != null) { Draw.color(out.color); Fill.square(x, y, 3f, 45f); Draw.color(); }
+            Draw.color();
+            if (!allowed) {
+                Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                Fill.circle(x, y, 1.6f);
+                Draw.reset();
+            } else if (out != null) {
+                Draw.color(out.color, 0.92f);
+                Fill.square(x, y, 3.2f, 45f);
+                Draw.color(out.color, 0.35f + 0.3f * Mathf.absin(Time.time, 6f, 1f));
+                Lines.stroke(1.1f);
+                Lines.square(x, y, 4.6f, 45f);
+                Draw.reset();
+            }
         }
 
         @Override public String missingContentId() { return missingOutName; }
@@ -2372,6 +2691,7 @@ public final class HackusatedBlocks {
         public StatusEffect effect;
         public String missingEffectName = null;
         private float timer = 0f;
+        private float flash = 0f;
 
         public StatusTowerBuild(String blockId, boolean allies, StatusEffect defaultEffect) {
             this.blockId = blockId;
@@ -2382,6 +2702,7 @@ public final class HackusatedBlocks {
 
         @Override public void updateTile() {
             super.updateTile();
+            flash = Math.max(0f, flash - Time.delta * 0.05f);
             timer += Time.delta;
             if (!Vars.net.client() && timer >= 20f && effect != null) {
                 timer = 0f;
@@ -2389,8 +2710,22 @@ public final class HackusatedBlocks {
                     if (u == null || u.dead() || !u.within(x, y, 360f)) return;
                     if ((allies && u.team() == team) || (!allies && u.team() != team)) {
                         u.apply(effect, 120f);
+                        flash = 1f;
                     }
                 });
+            }
+        }
+
+        @Override public void draw() {
+            if (effect == null) Draw.color(0.65f, 0.67f, 0.74f);
+            Draw.rect(block.region, x, y);
+            Draw.color();
+            if (effect != null) {
+                Color col = effect.color != null ? effect.color : (allies ? CYAN : MAGENTA);
+                Draw.color(col, flash > 0.05f ? 0.85f * flash : 0.40f);
+                Lines.stroke(1.5f);
+                Lines.circle(x, y, 5.5f + (flash > 0.05f ? (1f - flash) * 8f : Mathf.absin(Time.time, 8f, 1.2f)));
+                Draw.reset();
             }
         }
 

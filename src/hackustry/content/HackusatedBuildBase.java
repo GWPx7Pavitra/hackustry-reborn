@@ -179,6 +179,35 @@ public final class HackusatedBuildBase {
         public InvincibleStorageBuild(StorageBlock parent) {
             parent.super();
         }
+        @Override public void draw() {
+            Building ref = linkedCore != null ? linkedCore : this;
+            float frac = 0f;
+            if (ref.items != null && ref.block != null && ref.block.itemCapacity > 0) {
+                int cap = ref.block.itemCapacity;
+                int max = 0;
+                for (Item it : Vars.content.items()) {
+                    int c = ref.items.get(it);
+                    if (c > max) max = c;
+                }
+                frac = arc.math.Mathf.clamp(max / (float) cap);
+            }
+            if (frac < 0.01f) Draw.color(0.70f, 0.72f, 0.78f);
+            Draw.rect(block.region, x, y);
+            Draw.color();
+            if (frac >= 0.01f) {
+                float half = block.size * Vars.tilesize * 0.42f;
+                float barH = half * 1.6f * frac;
+                Color col = frac >= 0.90f ? GOLD : CYAN;
+                Draw.color(col, 0.75f);
+                Fill.rect(x - half + 1.4f, y - half * 0.8f + barH * 0.5f, 1.8f, barH);
+                if (frac >= 0.90f) {
+                    Draw.color(GOLD, 0.35f + 0.3f * arc.math.Mathf.absin(Time.time, 6f, 1f));
+                    Lines.stroke(1.3f);
+                    Lines.square(x, y, half);
+                }
+                Draw.reset();
+            }
+        }
         @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
         @Override public void damage(float d, boolean e) { if (isInvincible()) stayAlive(this); else super.damage(d, e); }
         @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
