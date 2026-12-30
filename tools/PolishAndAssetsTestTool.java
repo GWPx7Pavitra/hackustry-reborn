@@ -226,6 +226,40 @@ public final class PolishAndAssetsTestTool {
         assertTrue(entries.contains("sprites/blocks/hackium-conduit-cap.png"), "Missing hackium-conduit-cap.png in JAR");
         assertTrue(entries.contains("sprites/blocks/hackium-pump-frame.png"), "Missing hollow-basin hackium-pump-frame.png in JAR");
         assertTrue(!entries.contains("sprites/blocks/hackium-conduit-frame.png"), "Obsolete hackium-conduit-frame.png should be removed");
+        // Pixel-verify Autotiler edge orientations inside the built JAR for both Conveyor and Conduit!
+        try (ZipFile jf = new ZipFile(modJar)) {
+            String[][] families = {
+                {"sprites/blocks/hackusated-conveyor-", "-0.png"},
+                {"sprites/blocks/hackium-conduit-top-", ".png"},
+                {"sprites/blocks/hackium-conduit-bottom-", ".png"}
+            };
+            boolean[][] expected = {
+                {true, true, false, false},  // 0: straight (L,R)
+                {false, true, true, false},  // 1: corner   (R,T)
+                {true, true, false, true},   // 2: T-bot    (L,R,B)
+                {true, true, true, true},    // 3: cross    (L,R,T,B)
+                {false, true, true, true}    // 4: T-front  (R,T,B)
+            };
+            for (String[] fam : families) {
+                for (int idx = 0; idx < 5; idx++) {
+                    String path = fam[0] + idx + fam[1];
+                    java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(jf.getInputStream(jf.getEntry(path)));
+                    assertEquals(32, img.getWidth(), path + " width must be 32");
+                    assertEquals(32, img.getHeight(), path + " height must be 32");
+                    boolean hasL = false, hasR = false, hasT = false, hasB = false;
+                    for (int k = 10; k < 22; k++) {
+                        if ((img.getRGB(0, k) >>> 24) > 0) hasL = true;
+                        if ((img.getRGB(31, k) >>> 24) > 0) hasR = true;
+                        if ((img.getRGB(k, 0) >>> 24) > 0) hasT = true;
+                        if ((img.getRGB(k, 31) >>> 24) > 0) hasB = true;
+                    }
+                    assertEquals(expected[idx][0], hasL, path + " LEFT edge mismatch");
+                    assertEquals(expected[idx][1], hasR, path + " RIGHT edge mismatch");
+                    assertEquals(expected[idx][2], hasT, path + " TOP edge mismatch");
+                    assertEquals(expected[idx][3], hasB, path + " BOTTOM edge mismatch");
+                }
+            }
+        }
         // Verify leaving Unrestricted restores baseline planet scope & campaign costs cleanly
         policyCls.getMethod("setWorldMode", modeCls, boolean.class).invoke(null, enumVal(modeCls, "CAMPAIGN"), false);
         assertTrue(!conveyor.isOnPlanet(mindustry.content.Planets.serpulo), "Campaign mode must restore planet restriction on Serpulo");
