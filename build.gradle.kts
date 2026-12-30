@@ -325,3 +325,17 @@ tasks.register<JavaExec>("testEditorAndCompare") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testArmySpawner") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for mixed-mod squads, seeded deterministic formations, blocked/naval-on-land validation, TOTAL vs PER_MARKER, tick-spread cancelled jobs, missing-unit templates, per-tag cleanup, and host-only enforcement."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("ArmySpawnerTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

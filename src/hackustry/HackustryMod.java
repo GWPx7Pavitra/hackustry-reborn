@@ -126,11 +126,17 @@ public class HackustryMod extends Mod {
             HackustryFeatures.update();
             boolean customPaused = !Vars.net.active() && HackustryFeatures.timeSpeed <= 0f;
             if (!customPaused && Vars.state.isPlaying()) {
-                CheatStudioManager.tick(Core.graphics.getDeltaTime());
+                float dt = Core.graphics.getDeltaTime();
+                CheatStudioManager.tick(dt);
+                ArmySpawnerEngine.tick(dt);
             }
             waveWarnings.update(customPaused);
             updateActiveBosses();
             handleHotkey();
+        });
+        Events.run(Trigger.draw, () -> {
+            if (Vars.headless || !Vars.state.isGame()) return;
+            ArmySpawnerEngine.drawActivePreview();
         });
     }
 
@@ -139,6 +145,7 @@ public class HackustryMod extends Mod {
         HackusatedBuildBase.ReflectWallBuild.clearReflectionHistory();
         PlayModePolicy.onWorldReset();
         ContentInspectorEngine.onWorldReset();
+        ArmySpawnerEngine.onWorldReset();
         CheatStudioManager.clearTimedEffects();
         bossTracker.clear();
         waveWarnings.reset();

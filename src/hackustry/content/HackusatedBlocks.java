@@ -2187,6 +2187,7 @@ public final class HackusatedBlocks {
             }
             card.add(quick).row();
             card.button("Pick Any Unit...", Icon.units, this::openUnitPicker).size(220f, 40f).row();
+            card.button("Army Designer...", Icon.settings, () -> new ArmyDesignerDialog(x, y, effectiveSpawnTeam()).show()).size(220f, 40f).row();
             table.add(card);
         }
 
