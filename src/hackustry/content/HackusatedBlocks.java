@@ -200,6 +200,9 @@ public final class HackusatedBlocks {
                 b.envEnabled = base.envEnabled;
                 b.shownPlanets.clear();
                 b.shownPlanets.addAll(base.shownPlanets);
+                if (restricted && HackusatedPlanets.aetherisShard != null && !b.shownPlanets.isEmpty()) {
+                    b.shownPlanets.add(HackusatedPlanets.aetherisShard);
+                }
             }
         }
         if (!Vars.headless && Vars.ui != null && Vars.ui.hudfrag != null && Vars.ui.hudfrag.blockfrag != null

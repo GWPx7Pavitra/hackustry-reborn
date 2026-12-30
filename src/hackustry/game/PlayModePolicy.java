@@ -251,10 +251,9 @@ public final class PlayModePolicy {
     }
 
     public static boolean isHackusisSector(Rules rules) {
-        return rules != null
-            && rules.sector != null
-            && HackusatedPlanets.hackusisPrime != null
-            && rules.sector.planet == HackusatedPlanets.hackusisPrime;
+        if (rules == null || rules.sector == null) return false;
+        return (HackusatedPlanets.hackusisPrime != null && rules.sector.planet == HackusatedPlanets.hackusisPrime)
+            || (HackusatedPlanets.aetherisShard != null && rules.sector.planet == HackusatedPlanets.aetherisShard);
     }
 
     /** Called after clearWorldState() whenever a world or save finishes loading. */

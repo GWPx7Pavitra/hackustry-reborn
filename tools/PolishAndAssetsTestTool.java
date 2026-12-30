@@ -215,6 +215,16 @@ public final class PolishAndAssetsTestTool {
         assertEquals(0, pump.requirements.length, "Unrestricted hackium-pump must not require Hackium/survival items");
         assertEquals(0, blaster.requirements.length, "Unrestricted hackium-blaster must not require Hackium/survival items");
         assertEquals(0f, conduit.buildCostMultiplier, "Unrestricted hackium-conduit buildCostMultiplier must be 0");
+        // Sweep ALL 76 registered blocks in Unrestricted mode on Serpulo/Erekir!
+        for (Object e : regEntries) {
+            String bid = (String) e.getClass().getField("id").get(e);
+            Block blk = (Block) e.getClass().getField("block").get(e);
+            assertEquals(0, blk.requirements.length, "Unrestricted " + bid + " must have 0 item cost");
+            assertEquals(0f, blk.buildCostMultiplier, "Unrestricted " + bid + " must have buildCostMultiplier=0");
+            assertTrue(blk.isOnPlanet(mindustry.content.Planets.serpulo), "Unrestricted " + bid + " must be on Serpulo");
+            assertTrue(blk.isOnPlanet(mindustry.content.Planets.erekir), "Unrestricted " + bid + " must be on Erekir");
+            assertTrue(blk.supportsEnv(mindustry.world.meta.Env.scorching | mindustry.world.meta.Env.spores), "Unrestricted " + bid + " must support Erekir env");
+        }
         // Verify multi-region blocks: omega-factory overrides drawPlanRegion; hackium-conduit ships all 11 native autotile sprites!
         Block factory = Vars.content.block("hackustry-reborn-omega-factory");
         assertTrue(factory.getClass().getDeclaredMethod("drawPlanRegion", mindustry.entities.units.BuildPlan.class, arc.util.Eachable.class) != null,
@@ -261,8 +271,17 @@ public final class PolishAndAssetsTestTool {
             }
         }
         // Verify leaving Unrestricted restores baseline planet scope & campaign costs cleanly
+        // AND keeps Aetheris Shard endgame sectors playable in Campaign mode!
         policyCls.getMethod("setWorldMode", modeCls, boolean.class).invoke(null, enumVal(modeCls, "CAMPAIGN"), false);
         assertTrue(!conveyor.isOnPlanet(mindustry.content.Planets.serpulo), "Campaign mode must restore planet restriction on Serpulo");
+        assertTrue(!conveyor.isOnPlanet(mindustry.content.Planets.erekir), "Campaign mode must restore planet restriction on Erekir");
+        mindustry.type.Planet aetheris = (mindustry.type.Planet) planetsCls.getField("aetherisShard").get(null);
+        assertTrue(conveyor.isOnPlanet(aetheris), "Campaign mode must allow Hackustry blocks on Aetheris Shard");
+        assertTrue(gravity.isOnPlanet(aetheris), "Campaign mode must allow Gravity Anchor on Aetheris Shard");
+        Rules aetherisRules = new Rules();
+        aetherisRules.sector = aetheris.sectors.first();
+        assertTrue((Boolean) policyCls.getMethod("isHackusisSector", Rules.class).invoke(null, aetherisRules),
+            "PlayModePolicy must manage Aetheris Shard sectors");
         assertTrue(conveyor.requirements.length > 0 || conduit.requirements.length > 0, "Campaign mode must restore survival item costs");
     }
 
