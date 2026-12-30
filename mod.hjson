@@ -11,10 +11,10 @@ author: "Hackustry Reborn"
 main: "hackustry.HackustryMod"
 
 # The mod description as seen in the mod dialog
-description: "Modern Java remake of Hackustry for Mindustry v8 (Build 160.9): toggles, world rules editor, unit transform, content inspector & stat editor, custom OP blocks, launch anywhere, and config import/export."
+description: "Modern Java Hackustry suite for Mindustry v8 (Build 160.9): 11 special cheat blocks (Omega Core, Oblivion Turret, Aegis Dome, Unit Portal, Quantum Drill/Mender, Hyper Overdrive, Omni Source, Walls, Conveyor) with custom Nano Banana textures, explorable Cheat Blocks hub, settings, world rules, transform, content inspector, and config import/export."
 
 # The mod version
-version: "1.0.0"
+version: "2.0.0"
 
 # The minimum game build required to run this mod
 minGameVersion: "160.9"

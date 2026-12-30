@@ -67,20 +67,28 @@ public class HackustryMod extends Mod {
             table.pref(new SettingsTable.Setting("hackustry-reborn.open") {
                 @Override
                 public void add(SettingsTable t) {
-                    t.button("Open Hackustry Reborn", Icon.wrench, () -> {
+                    t.button("Open Hackustry Reborn Hub", Icon.wrench, () -> {
                         Vars.ui.settings.hide();
                         mainDialog.show();
-                    }).size(280f, 54f).pad(6f).row();
+                    }).size(300f, 52f).pad(5f).row();
+
+                    t.button("Explore Cheat Blocks (11)", Icon.defense, () -> {
+                        Vars.ui.settings.hide();
+                        mainDialog.showBlocksExplorer();
+                    }).size(300f, 50f).pad(5f).row();
                 }
             });
 
             table.checkPref("hackustry-reborn.hud-button", Vars.mobile);
+            table.checkPref("hackustry-reborn.feature.cheat-blocks", true, HackusatedBlocks::setMasterVisible);
+            table.checkPref("hackustry-reborn.feature.omega-core-refill", true, on -> HackusatedBlocks.omegaCoreAutoRefill = on);
+            table.checkPref("hackustry-reborn.feature.omega-core-aura-heal", true, on -> HackusatedBlocks.omegaCoreAuraHeal = on);
 
             table.pref(new SettingsTable.Setting("hackustry-reborn.hint") {
                 @Override
                 public void add(SettingsTable t) {
-                    t.add("[gray]Shortcut: press F8 anywhere (desktop) or open from the Pause menu.[]")
-                        .padTop(6f).wrap().width(360f).row();
+                    t.add("[gray]Shortcut: press F8 anywhere (desktop), Pause Menu, or open Blocks Explorer above to toggle/place individual blocks.[]")
+                        .padTop(8f).wrap().width(380f).row();
                 }
             });
         });

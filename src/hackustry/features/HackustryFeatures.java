@@ -225,21 +225,51 @@ public final class HackustryFeatures {
         );
 
         FeatureRegistry.register(
+            "cheat-blocks",
+            "Show Cheat Blocks",
+            "Master toggle for all 11 Hackusated blocks (Omega Core, Turret, Dome, Drill, Portal, Walls, etc.).",
+            false,
+            true,
+            HackusatedBlocks::setMasterVisible
+        );
+
+        FeatureRegistry.register(
+            "omega-core-refill",
+            "Omega Core Auto-Refill",
+            "Automatically refills every item in placed Omega Cores up to 1,000,000.",
+            false,
+            true,
+            on -> HackusatedBlocks.omegaCoreAutoRefill = on
+        );
+
+        FeatureRegistry.register(
+            "omega-core-aura-heal",
+            "Omega Core Aura Heal",
+            "Passively repairs friendly damaged blocks within 40 tiles of any Omega Core.",
+            false,
+            true,
+            on -> HackusatedBlocks.omegaCoreAuraHeal = on
+        );
+
+        FeatureRegistry.register(
             "hackusated-conveyor",
             "Hackusated Conveyor",
-            "Adds the ultra-fast invincible Hackusated Conveyor to the build menu.",
+            "Individual toggle for the ultra-fast invincible Hackusated Conveyor.",
             false,
-            false,
-            HackusatedBlocks::setConveyorVisible
+            true,
+            on -> HackusatedBlocks.setBlockEnabled("hackusated-conveyor", on)
         );
 
         FeatureRegistry.register(
             "hackusated-walls",
-            "Hackusated Walls",
-            "Adds invincible 1x1 and 2x2 Hackusated Walls to the defense menu.",
+            "Hackusated Walls (1x1 & 2x2)",
+            "Individual toggle for invincible 1x1 and 2x2 Hackusated Walls.",
             false,
-            false,
-            HackusatedBlocks::setWallsVisible
+            true,
+            on -> {
+                HackusatedBlocks.setBlockEnabled("hackusated-wall", on);
+                HackusatedBlocks.setBlockEnabled("hackusated-wall-large", on);
+            }
         );
 
         FeatureRegistry.register(

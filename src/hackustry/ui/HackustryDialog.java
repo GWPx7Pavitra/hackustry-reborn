@@ -11,6 +11,7 @@ import mindustry.ui.dialogs.*;
 
 /** Central Hackustry Reborn control hub dialog. */
 public class HackustryDialog extends BaseDialog {
+    private final BlocksDialog blocksDialog = new BlocksDialog();
     private final WorldOptionsDialog worldOptions = new WorldOptionsDialog();
     private final ContentDialog contentDialog = new ContentDialog();
     private final TransformDialog transformDialog = new TransformDialog();
@@ -18,7 +19,7 @@ public class HackustryDialog extends BaseDialog {
     private Label statusLabel;
 
     public HackustryDialog() {
-        super("Hackustry Reborn");
+        super("Hackustry Reborn v2");
         this.moreDialog = new MoreDialog(this::rebuild);
 
         addCloseButton();
@@ -31,11 +32,15 @@ public class HackustryDialog extends BaseDialog {
         shown(this::rebuild);
     }
 
+    public void showBlocksExplorer() {
+        blocksDialog.show();
+    }
+
     private String statusText() {
         int active = FeatureRegistry.activeCount();
         return Vars.net.client()
             ? "[gold]Multiplayer Client[] — World & Transform disabled for safety"
-            : "[accent]" + active + " active[]  |  All toggles reversible without restarting";
+            : "[accent]" + active + " active[]  |  11 special blocks  |  All toggles reversible";
     }
 
     private void rebuild() {
@@ -46,20 +51,23 @@ public class HackustryDialog extends BaseDialog {
         statusLabel = cont.add(statusText()).padBottom(8f).wrap().width(width).get();
         cont.row();
 
-        // Primary menu buttons
+        // Primary menu buttons (2x2 on desktop, stacked cleanly on mobile)
         Table menuRow = new Table();
-        int cols = Vars.mobile ? 1 : 3;
-        float btnW = Math.max(150f, (width - 28f) / cols);
+        int cols = Vars.mobile ? 1 : 2;
+        float btnW = Math.max(180f, (width - 28f) / cols);
         menuRow.defaults().size(btnW, 50f).pad(3f);
+
+        menuRow.button("Cheat Blocks (11)", Icon.defense, blocksDialog::show);
+        if (cols == 1) menuRow.row();
 
         menuRow.button("World Options", Icon.settings, worldOptions::show)
             .disabled(b -> !Vars.state.isGame() || Vars.net.client());
+        menuRow.row();
+
+        menuRow.button("Content Inspector", Icon.book, contentDialog::show);
         if (cols == 1) menuRow.row();
 
-        menuRow.button("Content", Icon.book, contentDialog::show);
-        if (cols == 1) menuRow.row();
-
-        menuRow.button("Transform", Icon.units, transformDialog::show)
+        menuRow.button("Transform Unit", Icon.units, transformDialog::show)
             .disabled(b -> !Vars.state.isGame() || Vars.net.active());
 
         cont.add(menuRow).width(width).padBottom(10f).row();
