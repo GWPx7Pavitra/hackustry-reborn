@@ -41,6 +41,16 @@ import mindustry.world.meta.*;
 /** 60 special Hackusated cheat blocks (v3.0 Mega Suite) across 7 categories. */
 public final class HackusatedBlocks {
     public static final String VIS_PREFIX = "hackustry-reborn.block.";
+    private static final Color COL_OK_LIME = Color.valueOf("7cff9b");
+    private static final Color COL_ERR_RED = Color.valueOf("ff3b5c");
+    private static final Color COL_WARN_RED = Color.valueOf("ff5a64");
+    private static final Color COL_SENTINEL = Color.valueOf("ff3858");
+    private static final Color COL_HEAT = Color.valueOf("ff8833");
+    private static final Color COL_LOW_POW = Color.valueOf("ff6b4a");
+    private static final Color COL_ICE = Color.valueOf("78cdff");
+    private static final Color COL_SLATE_IDLE = Color.valueOf("5a6778");
+    private static final Color COL_HUB_IDLE = Color.valueOf("667080");
+    private static final Color COL_NEUTRAL = Color.valueOf("7c8899");
 
     /** Public inspection hook for tests & migration diagnostics across custom-serialized Hackustry buildings. */
     public interface SavedStateInfo {
@@ -369,12 +379,12 @@ public final class HackusatedBlocks {
                         Draw.rect(block.region, x, y);
                         Draw.color();
                         if (!allowed) {
-                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Draw.color(COL_ERR_RED, 0.85f);
                             Fill.circle(x, y, 1.4f);
                         } else {
                             Draw.color(CYAN, 0.45f + 0.35f * Mathf.absin(Time.time, 8f, 1f));
                             Lines.stroke(1.1f);
-                            Lines.square(x, y, 3.0f);
+                            Lines.square(x, y, 2.8f);
                         }
                         Draw.reset();
                     }
@@ -465,8 +475,8 @@ public final class HackusatedBlocks {
                     @Override public void draw() {
                         Draw.rect(block.region, x, y);
                         Draw.color(CYAN, 0.25f + 0.2f * Mathf.absin(Time.time, 6f, 1f));
-                        Lines.stroke(1.5f);
-                        Lines.circle(x, y, 7f + Mathf.absin(Time.time, 6f, 1.5f));
+                        Lines.stroke(1.4f);
+                        Lines.circle(x, y, 6.0f + Mathf.absin(Time.time, 6f, 1.0f));
                         Draw.reset();
                     }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
@@ -507,9 +517,9 @@ public final class HackusatedBlocks {
                         Draw.rect(block.region, x, y);
                         Draw.color();
                         if (flash > 0.05f) {
-                            Draw.color(Color.valueOf("7cff9b"), 0.7f * flash);
-                            Lines.stroke(1.5f);
-                            Lines.circle(x, y, 6f + (1f - flash) * 10f);
+                            Draw.color(COL_OK_LIME, 0.7f * flash);
+                            Lines.stroke(1.4f);
+                            Lines.circle(x, y, 5.2f + (1f - flash) * 4.5f);
                             Draw.reset();
                         }
                     }
@@ -547,8 +557,8 @@ public final class HackusatedBlocks {
                         Draw.color();
                         if (flash > 0.05f) {
                             Draw.color(CYAN, 0.7f * flash);
-                            Lines.stroke(1.5f);
-                            Lines.circle(x, y, 6f + (1f - flash) * 10f);
+                            Lines.stroke(1.4f);
+                            Lines.circle(x, y, 5.2f + (1f - flash) * 4.5f);
                             Draw.reset();
                         }
                     }
@@ -572,8 +582,8 @@ public final class HackusatedBlocks {
                     @Override public void draw() {
                         Draw.rect(block.region, x, y);
                         Draw.color(GOLD, 0.25f + 0.25f * Mathf.absin(Time.time, 5f, 1f));
-                        Lines.stroke(1.6f);
-                        Lines.poly(x, y, 4, 8f + Mathf.absin(Time.time, 5f, 1.5f), Time.time * 2f);
+                        Lines.stroke(1.5f);
+                        Lines.poly(x, y, 4, 6.2f + Mathf.absin(Time.time, 5f, 0.8f), Time.time * 2f);
                         Draw.reset();
                     }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
@@ -632,8 +642,8 @@ public final class HackusatedBlocks {
                         Draw.color();
                         if (flash > 0.05f) {
                             Draw.color(GOLD, 0.7f * flash);
-                            Lines.stroke(1.4f);
-                            Lines.square(x, y, 7f + (1f - flash) * 7f);
+                            Lines.stroke(1.3f);
+                            Lines.square(x, y, 5.4f + (1f - flash) * 3.0f);
                             Draw.reset();
                         }
                     }
@@ -707,8 +717,8 @@ public final class HackusatedBlocks {
                         Draw.rect(block.region, x, y);
                         Draw.color();
                         Draw.color(flash > 0.05f ? GOLD : MAGENTA, flash > 0.05f ? 0.75f * flash : 0.30f);
-                        Lines.stroke(1.5f);
-                        Lines.circle(x, y, 10f + (flash > 0.05f ? (1f - flash) * 12f : Mathf.absin(Time.time, 6f, 2f)));
+                        Lines.stroke(1.4f);
+                        Lines.circle(x, y, 8.2f + (flash > 0.05f ? (1f - flash) * 4.0f : Mathf.absin(Time.time, 6f, 1.2f)));
                         Draw.reset();
                     }
                 };
@@ -1022,7 +1032,7 @@ public final class HackusatedBlocks {
                         Draw.rect(block.region, x, y);
                         Draw.color();
                         if (!allowed) {
-                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Draw.color(COL_ERR_RED, 0.85f);
                             Fill.circle(x, y, 1.5f);
                             Draw.reset();
                         } else if (source != null) {
@@ -1064,7 +1074,7 @@ public final class HackusatedBlocks {
                         Draw.rect(block.region, x, y);
                         Draw.color();
                         if (!allowed) {
-                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Draw.color(COL_ERR_RED, 0.85f);
                             Fill.circle(x, y, 1.4f);
                         } else {
                             Draw.color(GOLD, 0.45f + 0.45f * Mathf.absin(Time.time, 5f, 1f));
@@ -1098,7 +1108,7 @@ public final class HackusatedBlocks {
                         Draw.rect(block.region, x, y);
                         Draw.color();
                         if (charge >= 0.02f) {
-                            Color col = charge >= 0.75f ? CYAN : (charge >= 0.30f ? GOLD : Color.valueOf("ff6b4a"));
+                            Color col = charge >= 0.75f ? CYAN : (charge >= 0.30f ? GOLD : COL_LOW_POW);
                             float h = 10f * charge;
                             Draw.color(col, 0.85f);
                             Fill.rect(x, y - 5f + h * 0.5f, 3.2f, h);
@@ -1138,7 +1148,7 @@ public final class HackusatedBlocks {
                         Draw.rect(block.region, x, y);
                         Draw.color();
                         if (on) {
-                            Draw.color(Color.valueOf("ff8833"), 0.55f + 0.4f * Mathf.absin(Time.time, 5f, 1f));
+                            Draw.color(COL_HEAT, 0.55f + 0.4f * Mathf.absin(Time.time, 5f, 1f));
                             Fill.circle(x, y, 2.2f);
                             Lines.stroke(1.0f);
                             Lines.circle(x, y, 3.2f);
@@ -1190,7 +1200,7 @@ public final class HackusatedBlocks {
                         Draw.rect(block.region, x, y);
                         Draw.color();
                         if (!allowed) {
-                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Draw.color(COL_ERR_RED, 0.85f);
                             Fill.circle(x, y, 1.4f);
                         } else if (warpFlash >= 0.05f) {
                             Draw.color(CYAN, 0.85f * warpFlash);
@@ -1468,7 +1478,7 @@ public final class HackusatedBlocks {
                         if (broken) {
                             Draw.color(0.55f, 0.50f, 0.55f);
                             Draw.rect(block.region, x, y);
-                            Draw.color(Color.valueOf("ff3b5c"), 0.5f + 0.45f * Mathf.absin(Time.time, 5f, 1f));
+                            Draw.color(COL_ERR_RED, 0.5f + 0.45f * Mathf.absin(Time.time, 5f, 1f));
                             Lines.stroke(1.6f);
                             Lines.poly(x, y, 8, block.size * 3.2f, Time.time * 1.2f);
                             Draw.reset();
@@ -1476,7 +1486,7 @@ public final class HackusatedBlocks {
                             float hpFrac = block instanceof ForceProjector fp && fp.shieldHealth > 0f
                                 ? Mathf.clamp(1f - buildup / fp.shieldHealth) : 1f;
                             Draw.rect(block.region, x, y);
-                            Draw.color(Color.valueOf("ff3858"), 0.25f + 0.45f * hpFrac);
+                            Draw.color(COL_SENTINEL, 0.25f + 0.45f * hpFrac);
                             Lines.stroke(1.8f);
                             Lines.poly(x, y, 8, block.size * 3.4f, Time.time * 0.7f);
                             Draw.reset();
@@ -1632,11 +1642,11 @@ public final class HackusatedBlocks {
                             Lines.stroke(1.6f);
                             Lines.circle(x, y, 6.5f + Mathf.absin(Time.time, 5f, 2f));
                         } else if (beaconState == 3) {
-                            Draw.color(Color.valueOf("78cdff"), 0.75f);
+                            Draw.color(COL_ICE, 0.75f);
                             Lines.stroke(1.5f);
-                            Lines.poly(x, y, 6, 6.2f, Time.time * 1.5f);
+                            Lines.poly(x, y, 6, 5.8f, Time.time * 1.5f);
                         } else {
-                            Draw.color(Color.valueOf("7cff9b"), 0.8f);
+                            Draw.color(COL_OK_LIME, 0.8f);
                             Fill.circle(x, y, 1.6f);
                         }
                         Draw.reset();
@@ -1723,28 +1733,28 @@ public final class HackusatedBlocks {
                         Draw.color();
 
                         if (hasLiq) {
-                            // 3 clear fill tiers: low (0.02-0.40), mid (0.40-0.80), full (>=0.80)
-                            float fillR = frac >= 0.80f ? 6.0f : (frac >= 0.40f ? 4.8f : 3.2f);
-                            float fillA = frac >= 0.80f ? 0.92f : (frac >= 0.40f ? 0.72f : 0.48f);
+                            // 3 fill tiers sized strictly inside hackium-pump-frame.png basin (r=3.625 world px)
+                            float fillR = frac >= 0.80f ? 3.55f : (frac >= 0.40f ? 2.85f : 2.0f);
+                            float fillA = frac >= 0.80f ? 0.94f : (frac >= 0.40f ? 0.74f : 0.50f);
                             Draw.color(liq.color, fillA);
                             Fill.circle(x, y, fillR);
                             if (frac >= 0.80f) {
                                 Draw.color(Color.white, 0.45f + 0.35f * Mathf.absin(Time.time, 6f, 1f));
-                                Lines.stroke(1.0f);
-                                Lines.circle(x, y, fillR + 0.4f);
+                                Lines.stroke(0.9f);
+                                Lines.circle(x, y, fillR + 0.2f);
                             }
                         }
 
-                        // Spinning 3-blade impeller (slate when idle, liquid-tinted when active)
-                        Color bladeCol = hasLiq ? liq.color.cpy().lerp(Color.white, 0.45f) : Color.valueOf("5a6778");
+                        // Spinning 3-blade impeller (zero per-frame allocations via Tmp.c1)
+                        Color bladeCol = hasLiq ? Tmp.c1.set(liq.color).lerp(Color.white, 0.45f) : COL_SLATE_IDLE;
                         Draw.color(bladeCol, active ? 0.95f : 0.65f);
-                        Lines.stroke(1.5f);
+                        Lines.stroke(1.2f);
                         for (int i = 0; i < 3; i++) {
                             float ang = bladeRot + i * 120f;
-                            Lines.lineAngle(x, y, ang, 4.6f);
+                            Lines.lineAngle(x, y, ang, 2.9f);
                         }
-                        Draw.color(active ? GOLD : Color.valueOf("667080"));
-                        Fill.circle(x, y, 1.3f);
+                        Draw.color(active ? GOLD : COL_HUB_IDLE);
+                        Fill.circle(x, y, 1.0f);
                         Draw.reset();
                     }
                 };
@@ -1754,6 +1764,9 @@ public final class HackusatedBlocks {
                 frameRegion = Core.atlas.find(name + "-frame", region);
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+            @Override public void drawPlanRegion(mindustry.entities.units.BuildPlan plan, Eachable<mindustry.entities.units.BuildPlan> list) {
+                Draw.rect(frameRegion != null ? frameRegion : region, plan.drawx(), plan.drawy());
+            }
         };
         reg("hackium-pump", "Hackium Pump", "Logistics", "2x2 power-free pump for custom pools", hackiumPump);
 
@@ -1796,9 +1809,10 @@ public final class HackusatedBlocks {
                         super.updateTile();
                         if (Vars.net.client() || liquids == null) return;
                         Liquid cur = liquids.current();
+                        if (cur == null) return;
                         float avail = liquids.get(cur);
                         float cost = DRAIN_PER_TICK * Time.delta;
-                        if (cur == null || avail < cost) return;
+                        if (avail < cost) return;
                         liquids.remove(cur, cost);
                         cycleTimer += Time.delta;
 
@@ -1965,8 +1979,8 @@ public final class HackusatedBlocks {
                             if (frac >= 0.75f) {
                                 float wave = (Time.time * 0.14f) % 1f;
                                 Draw.color(CYAN, (1f - wave) * 0.65f);
-                                Lines.stroke(1.1f);
-                                Lines.circle(x, y, 4f + wave * 8f);
+                                Lines.stroke(1.0f);
+                                Lines.circle(x, y, 3.2f + wave * 4.5f);
                             }
                             Draw.reset();
                         }
@@ -2022,7 +2036,7 @@ public final class HackusatedBlocks {
                         if (efficiency <= 0.1f) {
                             Draw.color(0.50f, 0.52f, 0.60f);
                             Draw.rect(block.region, x, y);
-                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Draw.color(COL_ERR_RED, 0.85f);
                             Fill.circle(x, y, 1.8f);
                             Draw.reset();
                             return;
@@ -2031,12 +2045,12 @@ public final class HackusatedBlocks {
                         if (Vars.headless) return;
                         boolean fullPow = efficiency >= 0.85f;
                         Draw.color(fullPow ? CYAN : GOLD, 0.45f + 0.25f * efficiency);
-                        Lines.stroke(1.5f);
-                        Lines.circle(x, y, 14f + Mathf.absin(Time.time, 8f, 3f));
+                        Lines.stroke(1.4f);
+                        Lines.circle(x, y, 6.4f + Mathf.absin(Time.time, 8f, 1.0f));
                         if (fullPow) {
-                            Draw.color(MAGENTA, 0.40f);
+                            Draw.color(MAGENTA, 0.45f);
                             Lines.stroke(1.1f);
-                            Lines.circle(x, y, 10f - Mathf.absin(Time.time, 8f, 2f));
+                            Lines.circle(x, y, 4.4f - Mathf.absin(Time.time, 8f, 0.6f));
                         }
                         Draw.reset();
                     }
@@ -2142,7 +2156,7 @@ public final class HackusatedBlocks {
                         if (broken) Draw.color(0.58f, 0.56f, 0.64f);
                         Draw.rect(block.region, x, y);
                         Draw.color();
-                        Draw.color(broken ? Color.valueOf("ff5a64") : CYAN, broken ? 0.55f : (0.25f + 0.35f * hpFrac + 0.15f * Mathf.absin(Time.time, 7f, 1f)));
+                        Draw.color(broken ? COL_WARN_RED : CYAN, broken ? 0.55f : (0.25f + 0.35f * hpFrac + 0.15f * Mathf.absin(Time.time, 7f, 1f)));
                         Lines.stroke(1.8f);
                         Lines.poly(x, y, 6, block.size * 3.5f, Time.time * 0.8f);
                         Draw.reset();
@@ -2208,8 +2222,8 @@ public final class HackusatedBlocks {
                         Draw.color();
                         if (flash > 0.05f) {
                             Draw.color(MAGENTA, 0.75f * flash);
-                            Lines.stroke(1.5f);
-                            Lines.circle(x, y, 6f + (1f - flash) * 10f);
+                            Lines.stroke(1.4f);
+                            Lines.circle(x, y, 5.0f + (1f - flash) * 4.5f);
                             Draw.reset();
                         }
                     }
@@ -2283,7 +2297,7 @@ public final class HackusatedBlocks {
                         Draw.rect(block.region, x, y);
                         Draw.color();
                         if (!allowed) {
-                            Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                            Draw.color(COL_ERR_RED, 0.85f);
                             Fill.circle(x, y, 1.5f);
                             Draw.reset();
                         } else if (outputItem != null) {
@@ -2359,7 +2373,7 @@ public final class HackusatedBlocks {
 
         @Override public void draw() {
             Draw.rect(block.region, x, y);
-            Color col = mult < 0.99f ? CYAN : (mult > 1.01f ? (mult >= 10f ? MAGENTA : GOLD) : Color.valueOf("7c8899"));
+            Color col = mult < 0.99f ? CYAN : (mult > 1.01f ? (mult >= 10f ? MAGENTA : GOLD) : COL_NEUTRAL);
             float speed = Math.max(0.4f, Math.min(8f, mult * 0.5f));
             Draw.color(col, 0.45f + 0.35f * Mathf.absin(Time.time, 6f, 1f));
             Lines.stroke(1.5f);
@@ -2522,7 +2536,7 @@ public final class HackusatedBlocks {
             Draw.rect(block.region, x, y);
             Draw.color();
             if (!allowed) {
-                Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                Draw.color(COL_ERR_RED, 0.85f);
                 Fill.circle(x, y, 1.4f);
                 Draw.reset();
             } else if (selected != null) {
@@ -2595,7 +2609,7 @@ public final class HackusatedBlocks {
             Draw.rect(block.region, x, y);
             Draw.color();
             if (!allowed) {
-                Draw.color(Color.valueOf("ff3b5c"), 0.85f);
+                Draw.color(COL_ERR_RED, 0.85f);
                 Fill.circle(x, y, 1.6f);
                 Draw.reset();
             } else if (out != null) {
@@ -2679,7 +2693,7 @@ public final class HackusatedBlocks {
                 Color col = effect.color != null ? effect.color : (allies ? CYAN : MAGENTA);
                 Draw.color(col, flash > 0.05f ? 0.85f * flash : 0.40f);
                 Lines.stroke(1.5f);
-                Lines.circle(x, y, 5.5f + (flash > 0.05f ? (1f - flash) * 8f : Mathf.absin(Time.time, 8f, 1.2f)));
+                Lines.circle(x, y, 5.2f + (flash > 0.05f ? (1f - flash) * 4.0f : Mathf.absin(Time.time, 8f, 0.9f)));
                 Draw.reset();
             }
         }
