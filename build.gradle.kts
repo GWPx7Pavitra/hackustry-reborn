@@ -6,6 +6,10 @@ sourceSets.main {
     java.setSrcDirs(listOf("src"))
 }
 
+val toolsSourceSet = sourceSets.create("tools") {
+    java.setSrcDirs(listOf("tools"))
+}
+
 // Target Mindustry v8 Build 160.9 (latest stable release)
 val mindustryVersion = "v160.9"
 val isWindows = System.getProperty("os.name").lowercase().contains("windows")
@@ -39,8 +43,20 @@ repositories {
             if (mindustryVersion == "be") {
                 includeVersion("Anuken", "MindustryBuilds", "latest")
             } else {
-                includeVersion("Anuken", "Mindustry", mindustryVersion)
+                includeModule("Anuken", "Mindustry")
             }
+        }
+    }
+
+    ivy {
+        url = uri("https://github.com/")
+        patternLayout {
+            artifact("/[organisation]/Mindustry/releases/download/[revision]/server-release.jar")
+        }
+        metadataSources { artifact() }
+
+        content {
+            includeModule("Anuken", "MindustryServer")
         }
     }
 }
@@ -52,6 +68,8 @@ java {
 
 dependencies {
     compileOnly(if (mindustryVersion == "be") "Anuken:MindustryBuilds:latest" else "Anuken:Mindustry:$mindustryVersion")
+    add(toolsSourceSet.compileOnlyConfigurationName, "Anuken:MindustryServer:$mindustryVersion")
+    add(toolsSourceSet.runtimeOnlyConfigurationName, "Anuken:MindustryServer:$mindustryVersion")
 }
 
 tasks.withType<JavaCompile> {
@@ -135,4 +153,63 @@ tasks.register<Jar>("deploy") {
     doLast {
         libs.get().file("${projectName}Android.jar").asFile.delete()
     }
+}
+
+val archipelagoWorkDir = layout.buildDirectory.dir("archipelago-tool")
+
+val bootstrapArchipelagoModJar = tasks.register<Jar>("bootstrapArchipelagoModJar") {
+    dependsOn(tasks.named("classes"))
+    archiveFileName.set("${projectName}-bootstrap.jar")
+    destinationDirectory.set(archipelagoWorkDir)
+    from(sourceSets.main.get().output)
+    from(projectDir) {
+        include("mod.hjson")
+        include("icon.png")
+    }
+}
+
+tasks.register<JavaExec>("exportArchipelagoMap") {
+    group = "archipelago"
+    description = "Regenerates assets/maps/hackusis-archipelago.msav in an isolated Mindustry $mindustryVersion world."
+    dependsOn(bootstrapArchipelagoModJar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("ArchipelagoMapTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        "export",
+        bootstrapArchipelagoModJar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath,
+        layout.projectDirectory.file("assets/maps/hackusis-archipelago.msav").asFile.absolutePath
+    )
+}
+
+tasks.register<JavaExec>("validateArchipelagoMap") {
+    group = "verification"
+    description = "Extracts maps/hackusis-archipelago.msav from the built Desktop JAR and validates counts, footprints, gates, roads, ores, and pools on Mindustry $mindustryVersion."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("ArchipelagoMapTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        "validate",
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}
+
+tasks.register<JavaExec>("testArchipelagoRoundtrip") {
+    group = "verification"
+    description = "Launches the JAR-extracted Archipelago map, builds a test block, saves, resets, and reloads in an isolated disposable directory on Mindustry $mindustryVersion."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("ArchipelagoMapTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        "roundtrip",
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
 }

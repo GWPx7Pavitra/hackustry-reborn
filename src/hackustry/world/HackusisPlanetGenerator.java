@@ -220,6 +220,57 @@ public class HackusisPlanetGenerator extends PlanetGenerator {
         }
     }
 
+    /** Matches Mindustry's Block.sizeOffset calculation: -((size - 1) / 2). */
+    public static int footprintOffset(int size) {
+        return -((size - 1) / 2);
+    }
+
+    public static boolean footprintInBounds(Tiles tiles, int cx, int cy, int size) {
+        int off = footprintOffset(size);
+        int minX = cx + off;
+        int minY = cy + off;
+        int maxX = minX + size - 1;
+        int maxY = minY + size - 1;
+        return minX >= 0 && minY >= 0 && maxX < tiles.width && maxY < tiles.height;
+    }
+
+    public static boolean isInFootprint(int tx, int ty, int cx, int cy, int size) {
+        int off = footprintOffset(size);
+        int minX = cx + off;
+        int minY = cy + off;
+        return tx >= minX && tx < minX + size && ty >= minY && ty < minY + size;
+    }
+
+    private static boolean canPlaceFootprint(Tiles tiles, int cx, int cy, Block block) {
+        int size = block.size;
+        if (!footprintInBounds(tiles, cx, cy, size)) return false;
+        int off = footprintOffset(size);
+        for (int dx = 0; dx < size; dx++) {
+            for (int dy = 0; dy < size; dy++) {
+                Tile t = tiles.getn(cx + off + dx, cy + off + dy);
+                if (t.block() != Blocks.air || t.build != null || t.floor().isLiquid) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static void placeFootprintStrict(Tiles tiles, int cx, int cy, Block block, Team team) {
+        if (!footprintInBounds(tiles, cx, cy, block.size)) {
+            throw new IllegalStateException("Block " + block.name + " (" + block.size + "x" + block.size + ") out of bounds at (" + cx + "," + cy + ") on " + tiles.width + "x" + tiles.height);
+        }
+        if (!canPlaceFootprint(tiles, cx, cy, block)) {
+            throw new IllegalStateException("Block " + block.name + " (" + block.size + "x" + block.size + ") overlaps existing block or liquid at (" + cx + "," + cy + ")");
+        }
+        tiles.getn(cx, cy).setBlock(block, team, 0);
+    }
+
+    private static int clampCenter(int value, int min, int max) {
+        if (min > max) return value;
+        return Mathf.clamp(value, min, max);
+    }
+
     private void placeStarterResources(Tiles tiles, int cx, int cy, int sectorId) {
         stampOrePatch(tiles, cx - 12, cy - 8, 4, Blocks.oreCopper);
         stampOrePatch(tiles, cx + 12, cy - 8, 4, Blocks.oreLead);
@@ -244,16 +295,18 @@ public class HackusisPlanetGenerator extends PlanetGenerator {
     }
 
     public static void buildRuinedCache(Tiles tiles, int cx, int cy, boolean guarded) {
+        cx = clampCenter(cx, 10, tiles.width - 11);
+        cy = clampCenter(cy, 10, tiles.height - 11);
         clearPad(tiles, cx, cy, 10, HackusatedEnvironment.singularityPlating);
         stampOrePatch(tiles, cx, cy, 5, HackusatedEnvironment.oreQuantumMatrix);
         if (guarded) {
-            tiles.getn(cx + 4, cy + 4).setBlock(HackusatedBlocks.sentinelTurret, Team.crux, 0);
+            placeFootprintStrict(tiles, cx + 4, cy + 4, HackusatedBlocks.sentinelTurret, Team.crux);
         }
-        // Broken ruin walls for atmosphere
+        // Broken ruin walls for atmosphere (2x2 footprint [x..x+1, y..y+1])
         for (int a = -6; a <= 6; a += 2) {
             if (Math.abs(a) >= 4) {
-                tiles.getn(cx + a, cy - 6).setBlock(Blocks.scrapWallLarge, Team.derelict, 0);
-                tiles.getn(cx + a, cy + 6).setBlock(Blocks.scrapWallLarge, Team.derelict, 0);
+                placeFootprintStrict(tiles, cx + a, cy - 6, Blocks.scrapWallLarge, Team.derelict);
+                placeFootprintStrict(tiles, cx + a, cy + 6, Blocks.scrapWallLarge, Team.derelict);
             }
         }
     }
@@ -261,51 +314,61 @@ public class HackusisPlanetGenerator extends PlanetGenerator {
     /** Places a real breachable enemy Sentinel Fortress (destructible walls, laser turrets, dome, core + treasure ore!). */
     public static void buildSentinelFortress(Tiles tiles, int cx, int cy, int diff, boolean bossCitadel) {
         int rad = bossCitadel ? 18 : 12;
-        clearPad(tiles, cx, cy, rad + 2, HackusatedEnvironment.singularityPlating);
+        int turRad = bossCitadel ? 10 : 7;
+        int wRad = bossCitadel ? 14 : 10;
+        // Cover full 2x2 outer wall corners: ceil(sqrt(2) * (wRad + 1)) -> 16 (outpost) / 22 (citadel).
+        int padRad = bossCitadel ? 22 : 16;
+
+        // Clamp center so walls ([-wRad .. +wRad+1]) and wave spawn marker (cy + rad + 2) fit strictly inside clearPad margins.
+        int minX = wRad + 1;
+        int maxX = tiles.width - (wRad + 3);
+        int minY = wRad + 1;
+        int maxY = tiles.height - Math.max(wRad + 3, rad + 3);
+        cx = clampCenter(cx, minX, maxX);
+        cy = clampCenter(cy, minY, maxY);
+
+        clearPad(tiles, cx, cy, padRad, HackusatedEnvironment.singularityPlating);
 
         // Reward veins right inside the breached fortress!
         stampOrePatch(tiles, cx - 6, cy - 6, 4, bossCitadel ? HackusatedEnvironment.oreNullIngot : HackusatedEnvironment.oreVoidite);
         stampOrePatch(tiles, cx + 6, cy + 6, 4, HackusatedEnvironment.oreQuantumMatrix);
 
         // Enemy core + spawn marker
-        Tile ct = tiles.getn(cx, cy);
-        ct.setBlock(bossCitadel ? Blocks.coreNucleus : Blocks.coreFoundation, Team.crux, 0);
-        if (tiles.in(cx, cy + rad + 2)) tiles.getn(cx, cy + rad + 2).setOverlay(Blocks.spawn);
+        Block core = bossCitadel ? Blocks.coreNucleus : Blocks.coreFoundation;
+        placeFootprintStrict(tiles, cx, cy, core, Team.crux);
+        int spawnY = cy + rad + 2;
+        if (tiles.in(cx, spawnY)) tiles.getn(cx, spawnY).setOverlay(Blocks.spawn);
 
-        // Security shield dome
-        if (tiles.in(cx, cy - 6)) tiles.getn(cx, cy - 6).setBlock(HackusatedBlocks.sentinelDome, Team.crux, 0);
+        // Security shield dome(s) separated cleanly from the core, turrets, walls, and gates.
+        // Normal outpost: (-4, -4) covers [-5..-3]x[-5..-3], clear of coreFoundation [-1..2], turrets at +-7, and walls at -10/10.
+        // Boss citadel: (0, -6) and (+6, 0) stay clear of coreNucleus [-2..2], cardinal turrets at +-10, and corner turrets at (+-9, +-9).
+        int domeX = bossCitadel ? cx : cx - 4;
+        int domeY = bossCitadel ? cy - 6 : cy - 4;
+        placeFootprintStrict(tiles, domeX, domeY, HackusatedBlocks.sentinelDome, Team.crux);
 
         // Ring of destructible Sentinel laser turrets
-        int turRad = bossCitadel ? 10 : 7;
         for (int[] off : new int[][]{{-turRad, 0}, {turRad, 0}, {0, turRad}, {0, -turRad}}) {
-            if (tiles.in(cx + off[0], cy + off[1])) {
-                tiles.getn(cx + off[0], cy + off[1]).setBlock(HackusatedBlocks.sentinelTurret, Team.crux, 0);
-            }
+            placeFootprintStrict(tiles, cx + off[0], cy + off[1], HackusatedBlocks.sentinelTurret, Team.crux);
         }
 
-        // Perimeter ring of breachable 2x2 Sentinel Bastion Walls with gates
-        int wRad = bossCitadel ? 14 : 10;
+        // Perimeter ring of breachable 2x2 Sentinel Bastion Walls with open cardinal gates ([-2..+3])
         for (int i = -wRad; i <= wRad; i += 2) {
             if (Math.abs(i) <= 2) continue; // gates for thrilling push!
-            setWallIfIn(tiles, cx + i, cy - wRad);
-            setWallIfIn(tiles, cx + i, cy + wRad);
-            setWallIfIn(tiles, cx - wRad, cy + i);
-            setWallIfIn(tiles, cx + wRad, cy + i);
+            placeFootprintStrict(tiles, cx + i, cy - wRad, HackusatedBlocks.sentinelWall, Team.crux);
+            placeFootprintStrict(tiles, cx + i, cy + wRad, HackusatedBlocks.sentinelWall, Team.crux);
+            if (Math.abs(i) < wRad) {
+                placeFootprintStrict(tiles, cx - wRad, cy + i, HackusatedBlocks.sentinelWall, Team.crux);
+                placeFootprintStrict(tiles, cx + wRad, cy + i, HackusatedBlocks.sentinelWall, Team.crux);
+            }
         }
 
-        // Extra boss turrets in Citadel corners
+        // Extra boss turrets and second shield dome in Citadel
         if (bossCitadel) {
             for (int[] off : new int[][]{{-9, -9}, {9, -9}, {-9, 9}, {9, 9}}) {
-                if (tiles.in(cx + off[0], cy + off[1])) {
-                    tiles.getn(cx + off[0], cy + off[1]).setBlock(HackusatedBlocks.sentinelTurret, Team.crux, 0);
-                }
+                placeFootprintStrict(tiles, cx + off[0], cy + off[1], HackusatedBlocks.sentinelTurret, Team.crux);
             }
-            if (tiles.in(cx + 6, cy)) tiles.getn(cx + 6, cy).setBlock(HackusatedBlocks.sentinelDome, Team.crux, 0);
+            placeFootprintStrict(tiles, cx + 6, cy, HackusatedBlocks.sentinelDome, Team.crux);
         }
-    }
-
-    private static void setWallIfIn(Tiles tiles, int x, int y) {
-        if (tiles.in(x, y)) tiles.getn(x, y).setBlock(HackusatedBlocks.sentinelWall, Team.crux, 0);
     }
 
     /** Build escalating custom security & boss waves per sector difficulty! */
