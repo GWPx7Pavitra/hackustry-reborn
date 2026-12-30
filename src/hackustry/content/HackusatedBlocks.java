@@ -178,6 +178,10 @@ public final class HackusatedBlocks {
             entry.block.inEditor = show;
             entry.block.buildVisibility = show ? BuildVisibility.shown : BuildVisibility.hidden;
         }
+        if (!Vars.headless && Vars.ui != null && Vars.ui.hudfrag != null && Vars.ui.hudfrag.blockfrag != null
+                && Vars.state != null && Vars.state.isGame()) {
+            Vars.ui.hudfrag.blockfrag.rebuild();
+        }
     }
 
     public static void applyPlayMode(PlayModePolicy.Mode mode) {

@@ -4,6 +4,7 @@ import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import hackustry.content.*;
 import hackustry.content.HackusatedBlocks.BlockEntry;
+import hackustry.features.*;
 import hackustry.game.*;
 import hackustry.util.*;
 import mindustry.*;
@@ -30,7 +31,11 @@ public class BlocksDialog extends BaseDialog {
         buttons.button("Show All", Icon.eye, () -> {
             if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TOGGLE_CHEATS)) return;
             HackusatedBlocks.setAllBlocksEnabled(true);
-            UiHelper.toastOk("All " + HackusatedBlocks.allEntries().size + " cheat blocks enabled in build menu.");
+            HackusatedBlocks.setMasterVisible(true);
+            if (!FeatureRegistry.isEnabled("cheat-blocks")) {
+                FeatureRegistry.setEnabled("cheat-blocks", true);
+            }
+            UiHelper.toastOk("All " + HackusatedBlocks.allEntries().size + " blocks shown in build menu.");
             rebuildList();
         }).size(150f, 54f).disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS));
         buttons.button("Hide All", Icon.lock, () -> {
@@ -54,6 +59,26 @@ public class BlocksDialog extends BaseDialog {
         }).growX().get();
         tf.setMessageText("Search cheat blocks...");
         cont.add(top).width(width).padBottom(6f).row();
+
+        Table masterBar = new Table(Tex.pane);
+        masterBar.margin(6f);
+        masterBar.left();
+        CheckBox masterCheck = new CheckBox("Build Menu Master Switch (Show Hackustry Blocks)");
+        masterCheck.setChecked(HackusatedBlocks.isMasterVisible());
+        masterCheck.setDisabled(!PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS));
+        masterCheck.changed(() -> {
+            if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TOGGLE_CHEATS)) {
+                rebuild();
+                return;
+            }
+            boolean on = masterCheck.isChecked();
+            FeatureRegistry.setEnabled("cheat-blocks", on);
+            HackusatedBlocks.setMasterVisible(on);
+            UiHelper.toastInfo("Build menu visibility: " + (on ? "ON" : "OFF"));
+            rebuildList();
+        });
+        masterBar.add(masterCheck).left();
+        cont.add(masterBar).width(width).padBottom(6f).row();
 
         Table tabs = new Table();
         tabs.defaults().height(36f).pad(2f);
@@ -104,14 +129,25 @@ public class BlocksDialog extends BaseDialog {
             actions.right();
             actions.defaults().height(38f).pad(2f);
 
-            actions.check("Shown", HackusatedBlocks.isBlockEnabled(entry.id), on -> {
+            CheckBox shownCheck = new CheckBox("Shown");
+            shownCheck.setChecked(HackusatedBlocks.isBlockEnabled(entry.id));
+            shownCheck.setDisabled(!PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS));
+            shownCheck.changed(() -> {
                 if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TOGGLE_CHEATS)) {
                     rebuildList();
                     return;
                 }
+                boolean on = shownCheck.isChecked();
                 HackusatedBlocks.setBlockEnabled(entry.id, on);
-                UiHelper.toastInfo(entry.title + (on ? " shown in build menu." : " hidden."));
-            }).disabled(!PlayModePolicy.isAllowed(PlayModePolicy.Action.TOGGLE_CHEATS)).padRight(6f);
+                if (on && !HackusatedBlocks.isMasterVisible()) {
+                    HackusatedBlocks.setMasterVisible(true);
+                    FeatureRegistry.setEnabled("cheat-blocks", true);
+                    UiHelper.toastOk(entry.title + " shown in build menu (master switch enabled).");
+                } else {
+                    UiHelper.toastInfo(entry.title + (on ? " shown in build menu." : " hidden."));
+                }
+            });
+            actions.add(shownCheck).padRight(6f);
 
             actions.button(Icon.info, () -> Vars.ui.content.show(entry.block))
                 .size(40f, 38f).tooltip("Block Info & Stats");
@@ -122,10 +158,11 @@ public class BlocksDialog extends BaseDialog {
                 .disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.CONTENT_EDIT))
                 .tooltip("Edit Live Stats");
 
-            actions.button("Place", Icon.hammer, () -> placeNearPlayer(entry))
-                .size(100f, 38f)
+            TextButton placeBtn = actions.button("Place", Icon.hammer, () -> placeNearPlayer(entry))
+                .size(118f, 38f)
                 .disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.ARBITRARY_PLACEMENT) || !Vars.state.isGame() || Vars.net.active())
-                .tooltip("Place near player (Unrestricted Offline, undoable)");
+                .tooltip("Place near player (Unrestricted Offline, undoable)").get();
+            placeBtn.getLabel().setWrap(false);
 
             card.add(actions).right();
             listTable.add(card).width(width).padBottom(6f).row();

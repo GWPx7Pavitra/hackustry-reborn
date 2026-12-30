@@ -141,22 +141,57 @@ public final class PolishAndAssetsTestTool {
             assertTrue(v != null && !v.trim().isEmpty(), "Missing bundle key: " + k);
         }
 
-        String[] requiredSprites = {
-            "sprites/blocks/hackium-crucible.png",
-            "sprites/blocks/chronos-synthesizer.png",
-            "sprites/blocks/singularity-forge.png",
-            "sprites/blocks/omega-factory.png",
-            "sprites/units/warden-prime.png",
-            "sprites/units/abyssal-archon.png",
-            "sprites/units/singularity-overlord.png",
-            "sprites/items/hackium.png",
-            "sprites/liquids/chrono-fluid.png",
-            "sprites/status/chrono-freeze.png"
-        };
-        for (String sp : requiredSprites) {
-            assertTrue(entries.contains(sp), "Missing sprite in JAR: " + sp);
+        // Verify EVERY SINGLE registered block, unit, item, liquid, and status sprite exists in the JAR!
+        Class<?> blocksCls = modClass("hackustry.content.HackusatedBlocks");
+        arc.struct.Seq<?> regEntries = (arc.struct.Seq<?>) blocksCls.getMethod("allEntries").invoke(null);
+        int checkedSprites = 0;
+        for (Object e : regEntries) {
+            String id = (String) e.getClass().getField("id").get(e);
+            assertTrue(entries.contains("sprites/blocks/" + id + ".png"), "Missing block sprite in JAR: sprites/blocks/" + id + ".png");
+            checkedSprites++;
         }
-        System.out.println("[OK] Sprites & bundle verified (entries=" + entries.size() + ", keys=" + requiredKeys.length + ").");
+        for (UnitType u : Vars.content.units()) {
+            if (u.minfo != null && u.minfo.mod != null && MOD_ID.equals(u.minfo.mod.name)) {
+                String shortId = u.name.replace(MOD_ID + "-", "");
+                assertTrue(entries.contains("sprites/units/" + shortId + ".png"), "Missing unit sprite in JAR: sprites/units/" + shortId + ".png");
+                checkedSprites++;
+            }
+        }
+        for (Item it : Vars.content.items()) {
+            if (it.minfo != null && it.minfo.mod != null && MOD_ID.equals(it.minfo.mod.name)) {
+                String shortId = it.name.replace(MOD_ID + "-", "");
+                assertTrue(entries.contains("sprites/items/" + shortId + ".png"), "Missing item sprite in JAR: sprites/items/" + shortId + ".png");
+                checkedSprites++;
+            }
+        }
+        for (Liquid liq : Vars.content.liquids()) {
+            if (liq.minfo != null && liq.minfo.mod != null && MOD_ID.equals(liq.minfo.mod.name)) {
+                String shortId = liq.name.replace(MOD_ID + "-", "");
+                assertTrue(entries.contains("sprites/liquids/" + shortId + ".png"), "Missing liquid sprite in JAR: sprites/liquids/" + shortId + ".png");
+                checkedSprites++;
+            }
+        }
+        for (StatusEffect st : Vars.content.statusEffects()) {
+            if (st.minfo != null && st.minfo.mod != null && MOD_ID.equals(st.minfo.mod.name)) {
+                String shortId = st.name.replace(MOD_ID + "-", "");
+                assertTrue(entries.contains("sprites/status/" + shortId + ".png"), "Missing status sprite in JAR: sprites/status/" + shortId + ".png");
+                checkedSprites++;
+            }
+        }
+        System.out.println("[OK] ALL registered sprites & bundle verified (entries=" + entries.size() + ", checkedSprites=" + checkedSprites + ", keys=" + requiredKeys.length + ").");
+
+        // Verify Unrestricted mode makes enabled blocks BuildVisibility.shown even when persistent cheat-blocks starts false!
+        Class<?> regCls = modClass("hackustry.features.FeatureRegistry");
+        Class<?> policyCls = modClass("hackustry.game.PlayModePolicy");
+        Class<?> modeCls = modClass("hackustry.game.PlayModePolicy$Mode");
+        Vars.state.rules = new Rules();
+        Vars.state.set(GameState.State.playing);
+        Core.settings.put("hackustry-reborn.feature.cheat-blocks", false);
+        regCls.getMethod("applyAllPersisted").invoke(null);
+        policyCls.getMethod("setWorldMode", modeCls, boolean.class).invoke(null, enumVal(modeCls, "UNRESTRICTED"), false);
+        assertTrue((Boolean) blocksCls.getMethod("isMasterVisible").invoke(null), "Unrestricted mode enables master build-menu visibility");
+        Block gravity = Vars.content.block("hackustry-reborn-gravity-anchor");
+        assertEquals(mindustry.world.meta.BuildVisibility.shown, gravity.buildVisibility, "Enabled block is shown in build menu in Unrestricted mode");
     }
 
     private static void testQualityPresetsHeadlessSafetyAndRateLimits(Class<?> fxCls, Class<?> qCls, Class<?> cueCls) throws Exception {

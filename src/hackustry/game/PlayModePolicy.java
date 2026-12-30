@@ -343,6 +343,9 @@ public final class PlayModePolicy {
                     f.handler.get(FeatureRegistry.isEnabled(f.id));
                 }
             }
+            // Entering Unrestricted mode MUST surface enabled Hackustry blocks in the build menu
+            // even when the safe-default persistent "cheat-blocks" toggle started false.
+            HackusatedBlocks.setMasterVisible(true);
             HackusatedBlocks.applyVisibility();
         }
     }
