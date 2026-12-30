@@ -102,4 +102,11 @@ public final class HackusatedStatuses {
         all.add(s);
         return s;
     }
+
+    public static void applyProgressionMode(boolean progression) {
+        for (StatusEffect s : all) {
+            if (!progression) s.alwaysUnlocked = true;
+            else s.alwaysUnlocked = (s == omegaOverdrive);
+        }
+    }
 }

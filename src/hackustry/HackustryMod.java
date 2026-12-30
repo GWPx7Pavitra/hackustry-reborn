@@ -47,12 +47,15 @@ public class HackustryMod extends Mod {
 
     @Override
     public void loadContent() {
-        // Strict dependency order: items/liquids/statuses -> custom OP ships -> 60 blocks!
+        // Strict dependency order: items/liquids/statuses -> environment -> custom ships/bosses -> 63 blocks -> planet/sectors -> TechTree!
         HackusatedItems.load();
         HackusatedLiquids.load();
         HackusatedStatuses.load();
+        HackusatedEnvironment.load();
         HackusatedUnits.load();
         HackusatedBlocks.load();
+        HackusatedPlanets.load();
+        HackusatedTechTree.load();
     }
 
     @Override
@@ -65,6 +68,8 @@ public class HackustryMod extends Mod {
 
     private void onClientLoad() {
         FeatureRegistry.applyAllPersisted();
+        // Ensure progression mode applies immediately on boot even if toggled OFF
+        HackustryFeatures.applyProgressionMode(FeatureRegistry.isEnabled("progression-mode"));
         mainDialog = new HackustryDialog();
 
         // Time Control hook (respects 0x pause and up to 16x turbo when playing)
@@ -90,6 +95,11 @@ public class HackustryMod extends Mod {
                         mainDialog.showBlocksExplorer();
                     }).size(300f, 50f).pad(5f).row();
 
+                    t.button("Explore Hackusis Prime Planet", Icon.planet, () -> {
+                        Vars.ui.settings.hide();
+                        if (Vars.ui.planet != null) Vars.ui.planet.show();
+                    }).size(300f, 50f).pad(5f).row();
+
                     t.button("Open Toolbox & Cheat Codes", Icon.terminal, () -> {
                         Vars.ui.settings.hide();
                         mainDialog.showToolbox();
@@ -98,6 +108,7 @@ public class HackustryMod extends Mod {
             });
 
             table.checkPref("hackustry-reborn.hud-button", Vars.mobile);
+            table.checkPref("hackustry-reborn.feature.progression-mode", true, HackustryFeatures::applyProgressionMode);
             table.checkPref("hackustry-reborn.feature.cheat-blocks", true, HackusatedBlocks::setMasterVisible);
             table.checkPref("hackustry-reborn.feature.omega-core-refill", true, on -> HackusatedBlocks.omegaCoreAutoRefill = on);
             table.checkPref("hackustry-reborn.feature.omega-core-aura-heal", true, on -> HackusatedBlocks.omegaCoreAuraHeal = on);
@@ -107,7 +118,7 @@ public class HackustryMod extends Mod {
             table.pref(new SettingsTable.Setting("hackustry-reborn.hint") {
                 @Override
                 public void add(SettingsTable t) {
-                    t.add("[gray]60 blocks, 10 custom OP ships, 8 items, 6 liquids, 8 statuses. F8 opens hub (desktop); Alt+Click teleports your ship.[]")
+                    t.add("[gray]v4.0: Hackusis Prime planet (5 sectors + bosses), Hackusis Archipelago 360x360 map, 63 blocks, 13 ships/bosses, 8 ores, 6 pools, full TechTree.[]")
                         .padTop(8f).wrap().width(390f).row();
                 }
             });

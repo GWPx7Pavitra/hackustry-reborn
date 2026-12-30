@@ -78,6 +78,10 @@ public final class HackusatedBlocks {
     // Production & Spawners (6)
     public static Drill hackusatedDrill, megaDrill;
     public static Block chronoOreTiler, chronoLiquidTiler, hackusatedSpawner, waveSpawnerPad;
+    // Destructible Enemy Sentinel Security Blocks (3) — breachable in fortresses & buildable by players!
+    public static Wall sentinelWall;
+    public static PowerTurret sentinelTurret;
+    public static ForceProjector sentinelDome;
 
     private static final Seq<BlockEntry> entries = new Seq<>();
 
@@ -1026,6 +1030,88 @@ public final class HackusatedBlocks {
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
         reg("wave-spawner-pad", "Enemy Wave Tester Pad", "Spawner", "2x2 instant boss & DPS dummy spawner", waveSpawnerPad);
+
+        // ================= 8. SENTINEL SECURITY BLOCKS (3 — DESTRUCTIBLE!) =================
+        sentinelWall = new Wall("sentinel-wall") {
+            {
+                baseBlock(this, "Sentinel Bastion Wall", "Heavy destructible crimson security armor (500K HP). Guards enemy vaults and boss citadels!", Category.defense, 2);
+                health = 500_000;
+                absorbLasers = true;
+                armor = 40f;
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("sentinel-wall", "Sentinel Bastion Wall", "Defense", "2x2 destructible 500K HP security armor", sentinelWall);
+
+        sentinelTurret = new PowerTurret("sentinel-turret") {
+            {
+                baseBlock(this, "Sentinel Rail Defense", "Heavy destructible security laser cannon firing 500K crimson-magenta beams.", Category.turret, 3);
+                health = 250_000;
+                armor = 30f;
+                range = 520f;
+                reload = 30f;
+                rotateSpeed = 8f;
+                targetAir = true;
+                targetGround = true;
+                hasPower = false;
+                consumesPower = false;
+                drawer = new DrawDefault();
+                shootSound = Sounds.shootBeamPlasma;
+                shootType = new LaserBulletType(500_000f) {{
+                    length = 520f;
+                    width = 18f;
+                    lifetime = 16f;
+                    collidesAir = true;
+                    collidesGround = true;
+                    colors = new Color[]{Color.valueOf("ff2e5566"), Color.valueOf("ff4fd8"), Color.white};
+                }};
+                buildType = () -> new PowerTurretBuild() {
+                    @Override public float getAmmoFraction() { return 1f; }
+                    @Override public void updateTile() { efficiency = 1f; super.updateTile(); }
+                    @Override public void draw() {
+                        Draw.z(Layer.turret);
+                        Drawf.shadow(block.region, x - (block.size / 2f), y - (block.size / 2f), rotation - 90f);
+                        Draw.rect(block.region, x, y, rotation - 90f);
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("sentinel-turret", "Sentinel Rail Defense", "Turret", "3x3 destructible 500K security laser", sentinelTurret);
+
+        sentinelDome = new ForceProjector("sentinel-dome") {
+            {
+                baseBlock(this, "Sentinel Security Dome", "Destructible crimson barrier shield (5M HP) protecting enemy vaults & citadels.", Category.effect, 3);
+                health = 400_000;
+                armor = 35f;
+                radius = 220f;
+                sides = 8;
+                shieldHealth = 5_000_000f;
+                cooldownNormal = 180f;
+                cooldownLiquid = 180f;
+                cooldownBrokenBase = 20f;
+                consumeCoolant = false;
+                hasPower = false;
+                consumesPower = false;
+                buildType = () -> new ForceBuild() {
+                    @Override public void updateTile() { efficiency = 1f; super.updateTile(); }
+                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("sentinel-dome", "Sentinel Security Dome", "Defense", "3x3 destructible 5M HP security shield", sentinelDome);
+    }
+
+    public static void applyProgressionMode(boolean progression) {
+        for (BlockEntry entry : entries) {
+            if (!progression) {
+                entry.block.alwaysUnlocked = true;
+            } else {
+                // Starters unlocked on Hackusis Prime landing; rest unlock through real TechTree!
+                entry.block.alwaysUnlocked = (entry.block == miniCore || entry.block == hackusatedWall || entry.block == hackusatedConveyor);
+            }
+        }
     }
 
     // ================ FACTORY HELPERS ================

@@ -11,7 +11,8 @@ import mindustry.type.*;
 public final class HackusatedUnits {
     public static UnitType omegaPrime, hyperionSovereign, chronoSprite,
         voidReaper, aegisGuardian, tempestAngel, glitchSeraph,
-        singularityTitan, nanoFabricator, dpsDummy;
+        singularityTitan, nanoFabricator, dpsDummy,
+        wardenPrime, abyssalArchon, singularityOverlord;
 
     public static final Seq<UnitType> all = new Seq<>();
 
@@ -327,6 +328,193 @@ public final class HackusatedUnits {
             drawCell = false;
             abilities.add(new RepairFieldAbility(50_000_000f, 600f, 20f));
         }});
+
+        // 11. Boss I: Warden Prime (Sector 2/3 Security Guardian!)
+        wardenPrime = register(new UnitType("warden-prime") {{
+            localizedName = "Warden Prime";
+            description = "Armored Sentinel guardian boss. 25M HP, crimson-gold orbital beams, EMP slow missiles, and regenerating shield.";
+            constructor = UnitEntity::create;
+            flying = true;
+            alwaysUnlocked = true;
+            health = 25_000_000f;
+            armor = 600f;
+            speed = 3.2f;
+            accel = 0.08f;
+            drag = 0.05f;
+            rotateSpeed = 4.5f;
+            hitSize = 36f;
+            outlineColor = Color.valueOf("181018");
+            engineColor = Color.valueOf("ff3a5c");
+            engineOffset = 18f;
+            engineSize = 7f;
+            abilities.add(new ForceFieldAbility(110f, 150_000f, 10_000_000f, 90f));
+            weapons.add(new Weapon("") {{
+                mirror = true;
+                x = 13f;
+                y = 6f;
+                reload = 22f;
+                shootSound = Sounds.shootBeamPlasma;
+                bullet = new LaserBulletType(180_000f) {{
+                    length = 420f;
+                    width = 18f;
+                    lifetime = 16f;
+                    collidesAir = true;
+                    collidesGround = true;
+                    colors = new Color[]{Color.valueOf("ff2e5566"), Color.valueOf("ff783c"), Color.white};
+                }};
+            }});
+            weapons.add(new Weapon("") {{
+                mirror = true;
+                x = 18f;
+                y = -2f;
+                reload = 40f;
+                bullet = new BasicBulletType(6.5f, 45_000f) {{
+                    splashDamage = 25_000f;
+                    splashDamageRadius = 70f;
+                    homingPower = 0.14f;
+                    homingRange = 360f;
+                    status = HackusatedStatuses.chronoFreeze;
+                    statusDuration = 75f;
+                    lifetime = 80f;
+                    width = 12f;
+                    height = 16f;
+                    frontColor = GOLD;
+                    backColor = Color.valueOf("ff3a5c");
+                }};
+            }});
+        }});
+
+        // 12. Boss II: Abyssal Archon (Sector 4 Void Trench Boss!)
+        abyssalArchon = register(new UnitType("abyssal-archon") {{
+            localizedName = "Abyssal Archon";
+            description = "Void dreadnought boss. 150M HP, Null Drain plasma barrages, chain lightning storms, and heavy regenerating barriers.";
+            constructor = UnitEntity::create;
+            flying = true;
+            alwaysUnlocked = true;
+            health = 150_000_000f;
+            armor = 1200f;
+            speed = 2.8f;
+            accel = 0.06f;
+            drag = 0.05f;
+            rotateSpeed = 3.8f;
+            hitSize = 44f;
+            outlineColor = Color.valueOf("120a1e");
+            engineColor = Color.valueOf("d746ff");
+            engineOffset = 22f;
+            engineSize = 8f;
+            abilities.add(new ForceFieldAbility(150f, 600_000f, 60_000_000f, 60f));
+            abilities.add(new RepairFieldAbility(1_500_000f, 45f, 180f));
+            weapons.add(new Weapon("") {{
+                mirror = true;
+                x = 16f;
+                y = 8f;
+                reload = 14f;
+                shootSound = Sounds.shootBeamPlasma;
+                bullet = new LaserBulletType(650_000f) {{
+                    length = 520f;
+                    width = 24f;
+                    lifetime = 18f;
+                    status = HackusatedStatuses.nullDrain;
+                    statusDuration = 90f;
+                    collidesAir = true;
+                    collidesGround = true;
+                    colors = new Color[]{Color.valueOf("761cb288"), MAGENTA, Color.white};
+                }};
+            }});
+            weapons.add(new Weapon("") {{
+                mirror = true;
+                x = 10f;
+                y = 0f;
+                reload = 18f;
+                bullet = new LightningBulletType() {{
+                    damage = 120_000f;
+                    lightningLength = 34;
+                    lightningColor = Color.valueOf("d746ff");
+                }};
+            }});
+        }});
+
+        // 13. Final Boss III: Singularity Overlord (Sector 5 & Archipelago NW Citadel!)
+        singularityOverlord = register(new UnitType("singularity-overlord") {{
+            localizedName = "Singularity Overlord";
+            description = "Supreme citadel boss: 500M HP, 2500 armor, 200M regenerating force shield, twin orbital annihilation rails, homing plasma volleys, and chain lightning!";
+            constructor = UnitEntity::create;
+            flying = true;
+            alwaysUnlocked = true;
+            health = 500_000_000f;
+            armor = 2500f;
+            speed = 2.4f;
+            accel = 0.05f;
+            drag = 0.05f;
+            rotateSpeed = 3.0f;
+            hitSize = 56f;
+            outlineColor = Color.valueOf("120816");
+            engineColor = Color.valueOf("ff2e55");
+            engineOffset = 26f;
+            engineSize = 10f;
+            abilities.add(new ForceFieldAbility(220f, 2_000_000f, 200_000_000f, 45f));
+            abilities.add(new RepairFieldAbility(5_000_000f, 30f, 240f));
+            weapons.add(new Weapon("") {{
+                mirror = true;
+                x = 20f;
+                y = 10f;
+                reload = 12f;
+                shootSound = Sounds.beamMeltdown;
+                bullet = new LaserBulletType(2_500_000f) {{
+                    length = 640f;
+                    width = 32f;
+                    lifetime = 20f;
+                    status = HackusatedStatuses.nullDrain;
+                    statusDuration = 120f;
+                    collidesAir = true;
+                    collidesGround = true;
+                    colors = new Color[]{Color.valueOf("ff2e5588"), GOLD, Color.white};
+                }};
+            }});
+            weapons.add(new Weapon("") {{
+                mirror = true;
+                x = 14f;
+                y = -4f;
+                reload = 14f;
+                bullet = new BasicBulletType(8f, 350_000f) {{
+                    splashDamage = 200_000f;
+                    splashDamageRadius = 110f;
+                    homingPower = 0.25f;
+                    homingRange = 540f;
+                    pierce = true;
+                    pierceCap = 6;
+                    lifetime = 95f;
+                    width = 18f;
+                    height = 22f;
+                    frontColor = GOLD;
+                    backColor = Color.valueOf("ff2e55");
+                    collidesAir = true;
+                    collidesGround = true;
+                }};
+            }});
+            weapons.add(new Weapon("") {{
+                mirror = false;
+                x = 0f;
+                y = 14f;
+                reload = 16f;
+                bullet = new LightningBulletType() {{
+                    damage = 400_000f;
+                    lightningLength = 44;
+                    lightningColor = Color.valueOf("ff3a5c");
+                }};
+            }});
+        }});
+    }
+
+    public static void applyProgressionMode(boolean progression) {
+        for (UnitType u : all) {
+            if (!progression) {
+                u.alwaysUnlocked = true;
+            } else {
+                // Only Chrono Sprite starter drone stays unlocked by default in Progression Mode
+                u.alwaysUnlocked = (u == chronoSprite);
+            }
+        }
     }
 
     private static UnitType register(UnitType u) {

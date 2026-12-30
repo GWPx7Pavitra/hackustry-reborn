@@ -21,7 +21,7 @@ public class HackustryDialog extends BaseDialog {
     private Label statusLabel;
 
     public HackustryDialog() {
-        super("Hackustry Reborn v3");
+        super("Hackustry Reborn v4");
         this.moreDialog = new MoreDialog(this::rebuild);
 
         addCloseButton();
@@ -45,9 +45,10 @@ public class HackustryDialog extends BaseDialog {
     private String statusText() {
         int active = FeatureRegistry.activeCount();
         int totalBlocks = HackusatedBlocks.allEntries().size;
+        boolean prog = FeatureRegistry.isEnabled("progression-mode");
         return Vars.net.client()
             ? "[gold]Multiplayer Client[] — World & Transform disabled for safety"
-            : "[accent]" + active + " toggles[]  |  " + totalBlocks + " blocks  |  10 ships  |  8 items  |  6 liquids  |  8 statuses";
+            : "[accent]" + (prog ? "Progression Mode" : "Cheat Bypass") + "[]  |  " + totalBlocks + " blocks  |  13 ships/bosses  |  Hackusis Prime (" + active + " toggles)";
     }
 
     private void rebuild() {
@@ -64,22 +65,27 @@ public class HackustryDialog extends BaseDialog {
         float btnW = Math.max(180f, (width - 28f) / cols);
         menuRow.defaults().size(btnW, 48f).pad(3f);
 
-        menuRow.button("Cheat Blocks (" + HackusatedBlocks.allEntries().size + ")", Icon.defense, blocksDialog::show);
+        menuRow.button("Hackusis Prime", Icon.planet, () -> {
+            hide();
+            if (Vars.ui.planet != null) Vars.ui.planet.show();
+        });
         if (cols == 1) menuRow.row();
 
-        menuRow.button("Toolbox & Codes", Icon.terminal, toolboxDialog::show);
+        menuRow.button("Cheat Blocks (" + HackusatedBlocks.allEntries().size + ")", Icon.defense, blocksDialog::show);
         menuRow.row();
+
+        menuRow.button("Toolbox & Codes", Icon.terminal, toolboxDialog::show);
+        if (cols == 1) menuRow.row();
 
         menuRow.button("World Options", Icon.settings, worldOptions::show)
             .disabled(b -> !Vars.state.isGame() || Vars.net.client());
-        if (cols == 1) menuRow.row();
-
-        menuRow.button("Content Inspector", Icon.book, contentDialog::show);
         menuRow.row();
 
+        menuRow.button("Content Inspector", Icon.book, contentDialog::show);
+        if (cols == 1) menuRow.row();
+
         menuRow.button("Transform Unit", Icon.units, transformDialog::show)
-            .disabled(b -> !Vars.state.isGame() || Vars.net.active())
-            .colspan(cols).width(cols == 1 ? btnW : btnW * 2f + 6f);
+            .disabled(b -> !Vars.state.isGame() || Vars.net.active());
 
         cont.add(menuRow).width(width).padBottom(10f).row();
         cont.image().color(Pal.accent).height(2f).width(width).padBottom(8f).row();

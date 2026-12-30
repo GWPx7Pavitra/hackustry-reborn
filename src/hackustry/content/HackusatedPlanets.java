@@ -1,0 +1,128 @@
+package hackustry.content;
+
+import arc.graphics.*;
+import hackustry.world.*;
+import mindustry.*;
+import mindustry.content.*;
+import mindustry.game.*;
+import mindustry.graphics.g3d.*;
+import mindustry.maps.generators.*;
+import mindustry.mod.*;
+import mindustry.type.*;
+import mindustry.world.*;
+import mindustry.world.meta.*;
+
+/** New playable planet "Hackusis Prime" with 5 escalating explorable SectorPresets and boss attacks. */
+public final class HackusatedPlanets {
+    public static Planet hackusisPrime;
+    public static SectorPreset quantumLanding, chronoCanyons, aetherBastion, voidTrench, nullSingularity;
+
+    private HackusatedPlanets() {}
+
+    public static void load() {
+        hackusisPrime = new Planet("hackusis-prime", Planets.sun, 1.15f, 2) {{
+            localizedName = "Hackusis Prime";
+            description = "A synthetic obsidian-crystal world rich in Hackium, Chronos Shards, Voidite, and Null Ingot — guarded by Sentinel fortresses and colossal boss dreadnoughts.";
+            generator = new HackusisPlanetGenerator();
+            meshLoader = () -> new HexMesh(this, 5);
+            cloudMeshLoader = () -> new MultiMesh(
+                new HexSkyMesh(this, 3, 0.25f, 0.14f, 5, Color.valueOf("3df5e6").a(0.62f), 2, 0.42f, 1f, 0.43f),
+                new HexSkyMesh(this, 7, 0.65f, 0.16f, 5, Color.valueOf("ff4fd8").a(0.45f), 2, 0.44f, 1.2f, 0.46f)
+            );
+            alwaysUnlocked = true;
+            accessible = true;
+            visible = true;
+            bloom = true;
+            hasAtmosphere = true;
+            atmosphereColor = Color.valueOf("3df5e6");
+            landCloudColor = Color.valueOf("3df5e6");
+            iconColor = Color.valueOf("3df5e6");
+            atmosphereRadIn = 0.02f;
+            atmosphereRadOut = 0.34f;
+            orbitRadius = 56f;
+            orbitSpacing = 2.5f;
+            defaultEnv = Env.terrestrial | Env.oxygen;
+            defaultCore = HackusatedBlocks.miniCore;
+            startSector = 0;
+            allowLaunchLoadout = true;
+            allowLaunchSchematics = true;
+            allowLaunchToNumbered = true;
+            clearSectorOnLose = false;
+            enemyBuildSpeedMultiplier = 0.7f;
+
+            ruleSetter = r -> {
+                r.waveTeam = Team.crux;
+                r.waves = true;
+                r.waveTimer = true;
+                r.fog = true;
+                r.staticFog = true;
+                r.lighting = true;
+                r.ambientLight = Color.valueOf("1b2236b0");
+                r.placeRangeCheck = false;
+                r.hideSpawns = false;
+                r.coreDestroyClear = true;
+                r.spawns = HackusisPlanetGenerator.buildWaves(0);
+            };
+        }};
+
+        Mods.LoadedMod self = Vars.mods != null ? Vars.mods.getMod("hackustry-reborn") : null;
+
+        quantumLanding = makePreset("quantum-landing", self, 0, "Quantum Landing",
+            "Starter obsidian basin containing Hackium, Aether Crystal, Hyper Coolant, and a hidden derelict cache to the northeast.",
+            1, 10, 2.5f, true, true, false, false,
+            r -> { r.spawns = HackusisPlanetGenerator.buildWaves(0); r.winWave = 10; r.fog = true; });
+
+        chronoCanyons = makePreset("chrono-canyons", self, 1, "Chrono Canyons",
+            "Golden canyon corridors rich in Chronos Shards and Glitch Dust. Features a guarded Sentinel outpost and Warden Prime boss wave!",
+            3, 15, 2.0f, false, false, false, false,
+            r -> { r.spawns = HackusisPlanetGenerator.buildWaves(1); r.winWave = 15; r.fog = true; });
+
+        aetherBastion = makePreset("aether-bastion", self, 2, "Aether Bastion",
+            "Crystalline peaks filled with Omega Alloy veins and Omega Serum healing springs. Prepare for heavy air & ground raids!",
+            4, 18, 1.8f, false, false, false, false,
+            r -> { r.spawns = HackusisPlanetGenerator.buildWaves(2); r.winWave = 18; r.fog = true; });
+
+        voidTrench = makePreset("void-trench", self, 3, "Void Trench",
+            "Dark attack sector teeming with Voidite veins, Void Plasma hazards, twin Sentinel fortresses, and the Abyssal Archon boss!",
+            6, 20, 1.5f, false, false, true, false,
+            r -> { r.attackMode = true; r.spawns = HackusisPlanetGenerator.buildWaves(3); r.fog = true; r.staticFog = true; });
+
+        nullSingularity = makePreset("null-singularity", self, 4, "Null Singularity",
+            "The final Sentinel Citadel protecting Null Ingot and Quantum Matrix reserves. Defeat multi-layered shields and the 500M HP Singularity Overlord!",
+            9, 25, 1.4f, false, false, true, true,
+            r -> {
+                r.attackMode = true;
+                r.spawns = HackusisPlanetGenerator.buildWaves(4);
+                r.fog = true;
+                r.staticFog = true;
+                r.lighting = true;
+                r.ambientLight = Color.valueOf("120e1ec8");
+            });
+    }
+
+    private static SectorPreset makePreset(String id, Mods.LoadedMod mod, int sectorId, String title, String desc,
+                                           float diff, int capWave, float waveMult,
+                                           boolean startUnlocked, boolean addItems, boolean attack, boolean last,
+                                           arc.func.Cons<Rules> ruleFn) {
+        SectorPreset sp = new SectorPreset(id, mod);
+        sp.localizedName = title;
+        sp.description = desc;
+        sp.difficulty = diff;
+        sp.captureWave = capWave;
+        sp.startWaveTimeMultiplier = waveMult;
+        sp.alwaysUnlocked = startUnlocked;
+        sp.addStartingItems = addItems;
+        sp.isLastSector = last;
+        sp.rules = ruleFn;
+        sp.generator = new FileMapGenerator(sp) {
+            @Override
+            public void generate(Tiles tiles, WorldParams params) {
+                if (hackusisPrime.generator != null) {
+                    hackusisPrime.generator.generate(tiles, sp.sector, params);
+                }
+            }
+        };
+        sp.initialize(hackusisPrime, sectorId, false);
+        return sp;
+    }
+}

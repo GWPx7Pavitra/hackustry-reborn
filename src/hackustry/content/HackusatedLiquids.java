@@ -39,4 +39,14 @@ public final class HackusatedLiquids {
         all.add(liq);
         return liq;
     }
+
+    public static void applyProgressionMode(boolean progression) {
+        for (Liquid liq : all) {
+            if (!progression) {
+                liq.alwaysUnlocked = true;
+            } else {
+                liq.alwaysUnlocked = (liq == hyperCoolant);
+            }
+        }
+    }
 }

@@ -193,6 +193,15 @@ public final class HackustryFeatures {
         FeatureRegistry.clear();
 
         FeatureRegistry.register(
+            "progression-mode",
+            "Tech Tree Progression Mode",
+            "ON: mine ores, breach Sentinel fortresses & conquer Sectors 1->5 to unlock OP gear. OFF: bypass & unlock everything instantly.",
+            false,
+            true,
+            HackustryFeatures::applyProgressionMode
+        );
+
+        FeatureRegistry.register(
             "reconstructors",
             "Instant Free Reconstructors",
             "Removes item/power/liquid costs and sets construct time near zero.",
@@ -335,6 +344,14 @@ public final class HackustryFeatures {
             true,
             HackustryFeatures::applyExtendedZoom
         );
+    }
+
+    public static void applyProgressionMode(boolean progression) {
+        HackusatedItems.applyProgressionMode(progression);
+        HackusatedLiquids.applyProgressionMode(progression);
+        HackusatedStatuses.applyProgressionMode(progression);
+        HackusatedUnits.applyProgressionMode(progression);
+        HackusatedBlocks.applyProgressionMode(progression);
     }
 
     private static void applyExtendedZoom(boolean on) {

@@ -44,4 +44,14 @@ public final class HackusatedItems {
         all.add(item);
         return item;
     }
+
+    public static void applyProgressionMode(boolean progression) {
+        for (Item item : all) {
+            if (!progression) {
+                item.alwaysUnlocked = true;
+            } else {
+                item.alwaysUnlocked = (item == hackium || item == aetherCrystal);
+            }
+        }
+    }
 }

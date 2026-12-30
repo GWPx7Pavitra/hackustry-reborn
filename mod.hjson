@@ -11,10 +11,10 @@ author: "Hackustry Reborn"
 main: "hackustry.HackustryMod"
 
 # The mod description as seen in the mod dialog
-description: "Mega Hackustry Suite for Mindustry v8 (Build 160.9): 60 special cheat blocks (3 custom cores, DPS walls, teleporters, mind-control, stasis/EMP, OP turrets, fluid/ore tilers, spawners), 10 custom OP ships (Omega Prime, Hyperion Sovereign, Chrono Sprite, etc.), 8 custom items, 6 custom liquids, 8 custom statuses, Time Control, Cheat Codes, Terrain Painter, Weather Studio, Alt+Click teleport, and Content/World Editors."
+description: "Hackustry Reborn v4.0 for Mindustry v8 (Build 160.9): Playable planet Hackusis Prime (5 escalating sectors + Sentinel security fortresses + 3 mega bosses up to 500M HP Singularity Overlord), giant 360x360 Hackusis Archipelago map, 8 mineable custom ores, 6 liquid pools, full branched TechTree with Progression/Cheat toggle, 63 blocks, 13 ships/bosses, 8 items, 6 liquids, 8 statuses, Toolbox, Time Control, Cheat Codes, and Content/World Editors."
 
 # The mod version
-version: "3.0.0"
+version: "4.0.0"
 
 # The minimum game build required to run this mod
 minGameVersion: "160.9"
