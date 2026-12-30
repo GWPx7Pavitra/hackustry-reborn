@@ -451,3 +451,17 @@ tasks.register<JavaExec>("testPolishAndAssets") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testCoopAndCrossMod") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks (clearly labeled simulated clients) for host + 2 clients (Builder/Observer), centralized validation (permissions/mode/bounds/amount/offline/idempotency), private state isolation, late join & reconnect state sync, dedicated server headless ticks without ClientLoadEvent, protocol mismatch detection, missing mod reporting, and duplicate display-name disambiguation."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("CoopAndCrossModTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

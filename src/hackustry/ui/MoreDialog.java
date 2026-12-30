@@ -15,6 +15,7 @@ import mindustry.ui.dialogs.*;
 public class MoreDialog extends BaseDialog {
     private final Runnable onStateChanged;
     private final SaveMigrationDialog saveMigrationDialog = new SaveMigrationDialog();
+    private final CompatibilityDialog compatDialog = new CompatibilityDialog();
 
     public MoreDialog(Runnable onStateChanged) {
         super("More Options");
@@ -35,6 +36,8 @@ public class MoreDialog extends BaseDialog {
             p.button("Profiles & Safe Research", Icon.star, CheatStudioManager.openProfilesAction).row();
 
             p.button("Save Migration & Backups", Icon.book, saveMigrationDialog::show).row();
+
+            p.button("Co-op & Compatibility", Icon.planet, compatDialog::show).row();
 
             p.button("Disable All Cheats", Icon.cancel, () -> {
                 int disabled = FeatureRegistry.disableAllCheats();

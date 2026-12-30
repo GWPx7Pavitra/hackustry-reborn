@@ -134,8 +134,19 @@ public class HackustryMod extends Mod {
             UiHelper.toastOk("SECTOR CONQUERED: " + e.sector.name() + "! " + mr.message);
         });
 
+        Events.on(PlayerJoin.class, e -> {
+            if (Vars.net != null && !Vars.net.client() && e.player != null && e.player.con != null) {
+                NetworkSyncManager.pushSnapshotTo(e.player.con);
+            }
+        });
+
         Events.run(Trigger.update, () -> {
-            if (Vars.headless) return;
+            if (Vars.headless) {
+                if (Vars.state != null && Vars.state.isPlaying()) {
+                    NetworkSyncManager.tickServerHeadless(Time.delta / 60f);
+                }
+                return;
+            }
             HackustryFeatures.update();
             boolean customPaused = !Vars.net.active() && TimeControlEngine.speed() <= 0f;
             if (!customPaused && Vars.state.isPlaying()) {
@@ -240,6 +251,7 @@ public class HackustryMod extends Mod {
         // Safe Time Control hook: preserves any prior Time.deltaimpl provider, keeps menus responsive,
         // keeps frozen 0x battles strictly still even with dialogs open, and supports exact single-step ticks.
         TimeControlEngine.installDeltaProvider();
+        NetworkSyncManager.registerClientHandler();
 
         // Native Mindustry Settings category using SettingsTable.Setting so rebuild() preserves every item
         Vars.ui.settings.addCategory("Hackustry Reborn", Icon.wrench, table -> {
