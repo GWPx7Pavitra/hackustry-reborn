@@ -32,6 +32,9 @@ public class ToolboxDialog extends BaseDialog {
     private Tab tab = Tab.QUICK;
     private Table body;
     private int brushRadius = 2;
+    private float bubbleRadius = 120f;
+    private float bubbleDuration = 10f;
+    private TimeControlEngine.TargetMode freezeMode = TimeControlEngine.TargetMode.LOCAL_BUBBLE;
 
     public ToolboxDialog() {
         super("Toolbox & Cheat Studio");
@@ -89,44 +92,129 @@ public class ToolboxDialog extends BaseDialog {
     }
 
     private void buildQuickTab(float width) {
-        header("Time Control (Global Speed)");
-        boolean timeAllowed = PlayModePolicy.isAllowed(PlayModePolicy.Action.TIME_CONTROL);
-        Label spdLbl = body.add("Current speed: " + Strings.fixed(HackustryFeatures.timeSpeed, 2) + "x"
-            + (timeAllowed ? "" : " [gold](Locked to 1x in " + PlayModePolicy.currentMode().title + " mode)[]")).left().padBottom(4f).get();
+        header("Time Control (Offline Global Speed)");
+        boolean timeAllowed = TimeControlEngine.isOfflineGlobalTimeAllowed();
+        Label spdLbl = body.add("").left().padBottom(4f).get();
+        spdLbl.update(() -> spdLbl.setText("Active speed: [accent]" + Strings.fixed(TimeControlEngine.speed(), 2) + "x[]"
+            + " | sim ticks: " + TimeControlEngine.simulationTicks()
+            + (Vars.net.active() ? " [gold](Global speed offline-only)[]"
+                : (!PlayModePolicy.isAllowed(PlayModePolicy.Action.TIME_CONTROL) ? " [gold](Locked to 1x in " + PlayModePolicy.currentMode().title + " mode)[]" : ""))));
         body.row();
 
         Table spdRow = new Table();
-        float[] presets = {0f, 0.25f, 0.5f, 1f, 2f, 4f, 8f, 16f};
-        float spdBtnW = Vars.mobile ? 68f : 76f;
+        float spdBtnW = Vars.mobile ? 68f : 74f;
         float spdUsed = 0f;
-        for (float p : presets) {
+        for (float p : TimeControlEngine.ALL_PRESETS) {
             if (spdUsed + spdBtnW > width && spdUsed > 0f) {
                 spdRow.row();
                 spdUsed = 0f;
             }
             String txt = p == 0f ? "Pause" : (p < 1f ? p + "x" : (int) p + "x");
-            TextButton b = spdRow.button(txt, () -> {
+            TextButton b = spdRow.button(txt, Styles.togglet, () -> {
                 if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TIME_CONTROL)) return;
-                HackustryFeatures.timeSpeed = p;
-                spdLbl.setText("Current speed: " + Strings.fixed(p, 2) + "x");
+                TimeControlEngine.setSpeed(p);
             }).minWidth(spdBtnW).height(40f).pad(2f).disabled(!timeAllowed).get();
+            b.update(() -> b.setChecked(Math.abs(TimeControlEngine.speed() - p) < 0.05f));
             b.getLabel().setWrap(true);
             spdUsed += spdBtnW + 4f;
         }
-        body.add(spdRow).left().padBottom(10f).row();
+        spdRow.button("Step +1", Icon.play, () -> {
+            if (!TimeControlEngine.requestSingleStep()) {
+                UiHelper.toastInfo("Pause (0x) offline to step exactly 1 tick.");
+            }
+        }).minWidth(100f).height(40f).pad(2f).disabled(!timeAllowed);
+        body.add(spdRow).left().padBottom(8f).row();
 
         Slider slider = new Slider(0.1f, 16f, 0.1f, false);
-        slider.setValue(Math.max(0.1f, Math.min(16f, HackustryFeatures.timeSpeed)));
+        slider.setValue(Math.max(0.1f, Math.min(16f, TimeControlEngine.speed())));
         slider.setDisabled(!timeAllowed);
         slider.moved(v -> {
-            if (!PlayModePolicy.isAllowed(PlayModePolicy.Action.TIME_CONTROL)) {
-                HackustryFeatures.timeSpeed = 1f;
+            if (!TimeControlEngine.isOfflineGlobalTimeAllowed()) {
+                TimeControlEngine.resetSpeed();
                 return;
             }
-            HackustryFeatures.timeSpeed = v;
-            spdLbl.setText("Current speed: " + Strings.fixed(v, 2) + "x");
+            TimeControlEngine.setSpeed(v);
         });
-        body.add(slider).width(Math.min(width, 500f)).left().padBottom(12f).row();
+        body.add(slider).width(Math.min(width, 500f)).left().padBottom(10f).row();
+
+        header("Tactical Freeze & Local Time Bubble (Host-Authorized)");
+        if (TimeControlEngine.hasExternalProviderConflict()) {
+            body.add("[scarlet]Notice: Another mod replaced Time.deltaimpl after Hackustry loaded; global speed controls may be overridden.[]")
+                .wrap().width(width).left().padBottom(4f).row();
+        }
+        Label effectInfo = body.add("").left().padBottom(4f).get();
+        Runnable refreshEffectInfo = () -> effectInfo.setText(
+            "Mode: [accent]" + switch (freezeMode) {
+                case LOCAL_BUBBLE -> "Local Bubble";
+                case SELECTED_HOSTILES -> "Hostiles in Radius";
+                case ALL_HOSTILES -> "All Hostiles";
+            } + "[] | Radius: [accent]" + Math.round(bubbleRadius) + "[] | Duration: [accent]" + Math.round(bubbleDuration) + "s[]"
+        );
+        refreshEffectInfo.run();
+        body.row();
+
+        Table modeRow = new Table();
+        modeRow.defaults().height(34f).pad(2f);
+        ButtonGroup<TextButton> modeGroup = new ButtonGroup<>();
+        for (TimeControlEngine.TargetMode m : new TimeControlEngine.TargetMode[]{
+            TimeControlEngine.TargetMode.LOCAL_BUBBLE,
+            TimeControlEngine.TargetMode.SELECTED_HOSTILES,
+            TimeControlEngine.TargetMode.ALL_HOSTILES
+        }) {
+            String lbl = switch (m) {
+                case LOCAL_BUBBLE -> "Local Bubble";
+                case SELECTED_HOSTILES -> "Selected Hostiles";
+                case ALL_HOSTILES -> "All Hostiles";
+            };
+            TextButton mb = modeRow.button(lbl, Styles.togglet, () -> {
+                freezeMode = m;
+                refreshEffectInfo.run();
+            }).group(modeGroup).minWidth(Vars.mobile ? 110f : 130f).get();
+            if (m == freezeMode) mb.setChecked(true);
+        }
+        body.add(modeRow).left().padBottom(4f).row();
+
+        Table bRow = new Table();
+        bRow.defaults().height(36f).pad(2f);
+        bRow.button("Rad -40", () -> {
+            bubbleRadius = Math.max(40f, bubbleRadius - 40f);
+            refreshEffectInfo.run();
+            if (Vars.player != null) TimeControlEngine.setPreviewBubble(Vars.player.x(), Vars.player.y(), bubbleRadius, bubbleDuration);
+        }).disabled(!Vars.state.isGame());
+        bRow.button("Rad +40", () -> {
+            bubbleRadius = Math.min(400f, bubbleRadius + 40f);
+            refreshEffectInfo.run();
+            if (Vars.player != null) TimeControlEngine.setPreviewBubble(Vars.player.x(), Vars.player.y(), bubbleRadius, bubbleDuration);
+        }).disabled(!Vars.state.isGame());
+        bRow.button("Dur -5s", () -> {
+            bubbleDuration = Math.max(5f, bubbleDuration - 5f);
+            refreshEffectInfo.run();
+        }).disabled(!Vars.state.isGame());
+        bRow.button("Dur +5s", () -> {
+            bubbleDuration = Math.min(60f, bubbleDuration + 5f);
+            refreshEffectInfo.run();
+        }).disabled(!Vars.state.isGame());
+        if (Vars.mobile) bRow.row();
+        bRow.button("Preview", Icon.eye, () -> {
+            if (Vars.player != null) TimeControlEngine.setPreviewBubble(Vars.player.x(), Vars.player.y(), bubbleRadius, bubbleDuration);
+        }).disabled(!Vars.state.isGame());
+        bRow.button("Apply", Icon.pause, () -> {
+            if (Vars.player == null) return;
+            Seq<Unit> selected = new Seq<>();
+            if (freezeMode == TimeControlEngine.TargetMode.SELECTED_HOSTILES) {
+                Groups.unit.each(u -> {
+                    if (u != null && u.team() != Vars.player.team() && !u.dead()
+                        && u.within(Vars.player.x(), Vars.player.y(), bubbleRadius)) {
+                        selected.add(u);
+                    }
+                });
+            }
+            TimeControlEngine.triggerFreeze(freezeMode,
+                Vars.player.x(), Vars.player.y(), bubbleRadius, bubbleDuration, true, Vars.player.team(), selected);
+            TimeControlEngine.clearPreviewBubble();
+            UiHelper.toastOk("Applied " + freezeMode.name() + " (" + Math.round(bubbleDuration) + "s, r=" + Math.round(bubbleRadius) + ").");
+        }).disabled(!Vars.state.isGame() || Vars.net.client() || !PlayModePolicy.isAllowed(PlayModePolicy.Action.CHEAT_CODES));
+        body.add(bRow).left().padBottom(12f).row();
 
         boolean disabled = !Vars.state.isGame() || Vars.net.client() || !PlayModePolicy.isAllowed(PlayModePolicy.Action.WORLD_CHEATS);
 
@@ -242,7 +330,7 @@ public class ToolboxDialog extends BaseDialog {
 
         switch (code) {
             case "resettime" -> {
-                HackustryFeatures.timeSpeed = 1f;
+                TimeControlEngine.resetSpeed();
                 UiHelper.toastOk("Time speed reset to 1.0x");
             }
             case "godmode", "loremipsumdolorsitamet" -> {

@@ -339,3 +339,17 @@ tasks.register<JavaExec>("testArmySpawner") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testTimeControls") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for unified speed presets, offline exact single-step tick counter, multiple render rates, dialog-open freeze, prior Time provider preservation, projectile stasis without mutating BulletType.speed, independent status preservation, and world-exit cleanup."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("TimeControlTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

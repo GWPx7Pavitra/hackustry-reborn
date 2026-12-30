@@ -124,11 +124,17 @@ public class HackustryMod extends Mod {
         Events.run(Trigger.update, () -> {
             if (Vars.headless) return;
             HackustryFeatures.update();
-            boolean customPaused = !Vars.net.active() && HackustryFeatures.timeSpeed <= 0f;
+            boolean customPaused = !Vars.net.active() && TimeControlEngine.speed() <= 0f;
             if (!customPaused && Vars.state.isPlaying()) {
-                float dt = Core.graphics.getDeltaTime();
-                CheatStudioManager.tick(dt);
-                ArmySpawnerEngine.tick(dt);
+                float simDt = Time.delta / 60f;
+                CheatStudioManager.tick(Core.graphics.getDeltaTime());
+                ArmySpawnerEngine.tick(simDt);
+                TimeControlEngine.tickEffects(simDt);
+            } else if (customPaused && Vars.state.isPlaying() && Time.delta > 0f) {
+                // Exactly one simulation step was emitted while paused!
+                float simDt = Time.delta / 60f;
+                ArmySpawnerEngine.tick(simDt);
+                TimeControlEngine.tickEffects(simDt);
             }
             waveWarnings.update(customPaused);
             updateActiveBosses();
@@ -137,6 +143,7 @@ public class HackustryMod extends Mod {
         Events.run(Trigger.draw, () -> {
             if (Vars.headless || !Vars.state.isGame()) return;
             ArmySpawnerEngine.drawActivePreview();
+            TimeControlEngine.drawPreview();
         });
     }
 
@@ -146,6 +153,7 @@ public class HackustryMod extends Mod {
         PlayModePolicy.onWorldReset();
         ContentInspectorEngine.onWorldReset();
         ArmySpawnerEngine.onWorldReset();
+        TimeControlEngine.onWorldReset();
         CheatStudioManager.clearTimedEffects();
         bossTracker.clear();
         waveWarnings.reset();
@@ -186,13 +194,9 @@ public class HackustryMod extends Mod {
         CheatStudioManager.openProfilesAction = mainDialog::showProfiles;
         CheatStudioManager.openWorldOptionsAction = mainDialog::showWorldOptions;
 
-        // Safe Time Control hook: keep menus, dialogs, and toast fades responsive (Scene.act uses graphics delta)
-        // while keeping frozen 0x battles strictly frozen even when a dialog is open.
-        Time.setDeltaProvider(() -> {
-            float base = Math.min(Core.graphics.getDeltaTime() * 60f, 3f);
-            boolean hasDialog = Core.scene != null && Core.scene.hasDialog();
-            return HackustryFeatures.computeGameDelta(base, Vars.state.isPlaying(), Vars.net.active(), hasDialog, HackustryFeatures.timeSpeed);
-        });
+        // Safe Time Control hook: preserves any prior Time.deltaimpl provider, keeps menus responsive,
+        // keeps frozen 0x battles strictly still even with dialogs open, and supports exact single-step ticks.
+        TimeControlEngine.installDeltaProvider();
 
         // Native Mindustry Settings category using SettingsTable.Setting so rebuild() preserves every item
         Vars.ui.settings.addCategory("Hackustry Reborn", Icon.wrench, table -> {
@@ -440,15 +444,20 @@ public class HackustryMod extends Mod {
 
         Table pill = new Table(Tex.pane);
         pill.margin(3f);
-        float[] speeds = {0f, 0.5f, 1f, 2f, 4f, 8f};
-        for (float sp : speeds) {
+        for (float sp : TimeControlEngine.ALL_PRESETS) {
             String lbl = sp == 0f ? "||" : (sp < 1f ? sp + "x" : ((int) sp) + "x");
             TextButton btn = pill.button(lbl, Styles.togglet, () -> {
                 if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.TIME_CONTROL)) return;
-                HackustryFeatures.timeSpeed = sp;
+                TimeControlEngine.setSpeed(sp);
             }).size(40f, 28f).pad(1f).get();
-            btn.update(() -> btn.setChecked(Math.abs(HackustryFeatures.timeSpeed - sp) < 0.05f));
+            btn.update(() -> btn.setChecked(Math.abs(TimeControlEngine.speed() - sp) < 0.05f));
         }
+        TextButton stepBtn = pill.button(">|", Styles.cleart, () -> {
+            if (!TimeControlEngine.requestSingleStep()) {
+                UiHelper.toastInfo("Pause (0x) offline to single-step 1 simulation tick.");
+            }
+        }).size(34f, 28f).pad(1f).tooltip("Step 1 simulation tick (paused offline only)").get();
+        stepBtn.update(() -> stepBtn.setDisabled(!TimeControlEngine.isOfflineGlobalTimeAllowed() || TimeControlEngine.speed() > 0f));
         holder.add(pill);
         Vars.ui.hudGroup.addChild(holder);
     }
