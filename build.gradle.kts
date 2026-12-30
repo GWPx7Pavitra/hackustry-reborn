@@ -283,3 +283,17 @@ tasks.register<JavaExec>("testPlayModes") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testEconomyAndOnboarding") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for Quantum Landing pinned goals, Survey Beacon NE cache choice, starter cache loot, TechTree cycle/reachability verification, Aether Bastion optionality, pumps/conduits, and capped liquid benefits."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("EconomyAndOnboardingTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

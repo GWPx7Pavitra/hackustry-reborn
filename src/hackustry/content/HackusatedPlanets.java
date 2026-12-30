@@ -90,7 +90,7 @@ public final class HackusatedPlanets {
             r -> { r.spawns = HackusisPlanetGenerator.buildWaves(1); r.winWave = 15; r.fog = true; });
 
         aetherBastion = makePreset("aether-bastion", self, 2, "Aether Bastion",
-            "Crystalline peaks filled with Omega Alloy veins and Omega Serum healing springs. Prepare for heavy air & ground raids!",
+            "Optional crystalline side sector filled with Omega Alloy veins and Omega Serum healing springs. Prepare for heavy air & ground raids!",
             4, 18, 1.8f, false, false, false, false,
             r -> { r.spawns = HackusisPlanetGenerator.buildWaves(2); r.winWave = 18; r.fog = true; });
 

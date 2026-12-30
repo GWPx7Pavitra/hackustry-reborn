@@ -17,6 +17,7 @@ import mindustry.core.*;
 import mindustry.game.*;
 import mindustry.game.EventType.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 import mindustry.mod.*;
 import mindustry.ui.*;
 import mindustry.ui.dialogs.SettingsMenuDialog.*;
@@ -28,6 +29,7 @@ public class HackustryMod extends Mod {
     private static final String BOSS_HUD_NAME = "hackustry-reborn-boss-hud";
     private static final String TIME_HUD_NAME = "hackustry-reborn-time-hud";
     private static final String MODE_HUD_NAME = "hackustry-reborn-mode-hud";
+    private static final String GOAL_HUD_NAME = "hackustry-reborn-goal-hud";
 
     private static final int MAX_VISIBLE_BOSS_ROWS = 5;
 
@@ -233,6 +235,7 @@ public class HackustryMod extends Mod {
         injectHudButton();
         injectBossHud();
         injectModeHud();
+        injectGoalHud();
         injectTimeHud();
 
         Log.info("[Hackustry Reborn v5.0.0] Loaded (" + HackusatedBlocks.allEntries().size + " blocks, " + HackusatedUnits.all.size + " ships/bosses).");
@@ -362,6 +365,39 @@ public class HackustryMod extends Mod {
         }).height(30f).pad(2f).get();
         badge.getLabelCell().padLeft(8f).padRight(8f);
         badge.update(() -> badge.setText(PlayModePolicy.badgeText()));
+        Vars.ui.hudGroup.addChild(holder);
+    }
+
+    private void injectGoalHud() {
+        if (Vars.ui.hudGroup == null || Vars.ui.hudGroup.find(GOAL_HUD_NAME) != null) return;
+
+        Table holder = new Table();
+        holder.name = GOAL_HUD_NAME;
+        holder.setFillParent(true);
+        holder.touchable = Touchable.disabled;
+        holder.top().left().marginTop(Vars.mobile ? 64f : 14f).marginLeft(10f);
+        holder.visible(() -> Vars.state.isGame()
+            && OnboardingGoalTracker.isQuantumLanding(Vars.state.rules)
+            && Vars.ui.hudfrag != null
+            && Vars.ui.hudfrag.shown);
+
+        Table card = new Table(Tex.pane);
+        card.margin(6f);
+        card.left();
+        Label title = card.add("").color(Pal.accent).left().get();
+        card.row();
+        Label body = card.add("").wrap().width(Vars.mobile ? 210f : 280f).fontScale(0.8f).left().get();
+        card.update(() -> {
+            if (!OnboardingGoalTracker.isQuantumLanding(Vars.state.rules)) return;
+            Team team = currentPlayerTeam();
+            OnboardingGoalTracker.GoalState st = OnboardingGoalTracker.evaluate(Vars.state.rules, team);
+            title.setText(st.goal.title);
+            StringBuilder sb = new StringBuilder(st.detail);
+            if (st.nextIngredient != null) sb.append("\nNext: [accent]").append(st.nextIngredient).append("[]");
+            if (st.blockedReason != null) sb.append("\n[gold]").append(st.blockedReason).append("[]");
+            body.setText(sb.toString());
+        });
+        holder.add(card);
         Vars.ui.hudGroup.addChild(holder);
     }
 

@@ -34,8 +34,9 @@ public final class HackusatedTechTree {
             // ===== 2. RESOURCES (ALL 8 ITEMS + 6 LIQUIDS + 8 STATUSES) =====
             nodeProduce(hackium, () -> {
                 nodeProduce(aetherCrystal, () -> {
-                    nodeProduce(omegaAlloy, Seq.with(new OnSector(aetherBastion)), () -> {
-                        nodeProduce(quantumCoreItem, Seq.with(new SectorComplete(aetherBastion)), () -> {});
+                    nodeProduce(omegaAlloy, () -> {
+                        // Reachable via Chrono Canyons; Aether Bastion stays cleanly optional!
+                        nodeProduce(quantumCoreItem, Seq.with(new OnSector(chronoCanyons)), () -> {});
                     });
                 });
                 nodeProduce(chronosShard, Seq.with(new OnSector(chronoCanyons)), () -> {
@@ -144,29 +145,65 @@ public final class HackusatedTechTree {
                 });
             });
 
-            // ===== 6. CORES, DRILLS, TURRETS, PORTALS & SHIPS =====
+            // ===== 6. FIRST-10-MIN REFINERY, BEACON, LIQUIDS, FLEET & ENDGAME =====
+            node(hackiumPump, with(mindustry.content.Items.copper, 20, mindustry.content.Items.lead, 15, hackium, 8), () -> {
+                node(hackiumConduit, with(mindustry.content.Items.copper, 2, hackium, 1), () -> {
+                    node(liquidAugmenter, with(hackium, 25, aetherCrystal, 15), () -> {
+                        node(voidPlasmaCannon, with(hackium, 35, omegaAlloy, 20), () -> {});
+                        node(stasisTrap, with(hackium, 25, chronosShard, 20), () -> {});
+                    });
+                });
+            });
+
             node(coreFiller, with(hackium, 80), () -> {
                 node(chronoVault, with(hackium, 120, aetherCrystal, 80), () -> {
                     node(infiniteVault, with(quantumCoreItem, 200, nullIngot, 120), () -> {});
                 });
             });
 
+            // Reachable right on Sector 0: Drill -> Crucible -> Survey Beacon + Omega Ship Fabricator + Fleet!
             node(hackiumDrill, with(mindustry.content.Items.copper, 25, mindustry.content.Items.lead, 15), () -> {
+                node(hackiumCrucible, with(hackium, 40, aetherCrystal, 25), () -> {
+                    node(surveyBeacon, with(omegaAlloy, 10, hackium, 10), () -> {});
+                    node(chronosSynthesizer, with(chronosShard, 100, glitchDust, 80), () -> {
+                        node(singularityForge, with(voidite, 160, omegaAlloy, 120), () -> {});
+                    });
+                    node(omegaFactory, with(hackium, 80, omegaAlloy, 40), () -> {
+                        // Buildable ships live directly under Omega Ship Fabricator (before unlimited spawning!).
+                        node(chronoSprite, () -> {
+                            node(nanoFabricator, () -> {});
+                            node(aegisGuardian, () -> {});
+                            node(voidReaper, () -> {
+                                node(glitchSeraph, () -> {
+                                    node(singularityTitan, Seq.with(new SectorComplete(voidTrench)), () -> {});
+                                });
+                            });
+                            node(tempestAngel, () -> {});
+                            node(omegaPrime, Seq.with(new SectorComplete(quantumLanding)), () -> {
+                                node(hyperionSovereign, Seq.with(new SectorComplete(nullSingularity)), () -> {});
+                            });
+                        });
+                        // Unlimited spawning sits deeper after players earn useful manufactured ships.
+                        node(hackusatedSpawner, with(quantumCoreItem, 120, omegaAlloy, 120), Seq.with(new SectorComplete(voidTrench)), () -> {
+                            node(waveSpawnerPad, with(glitchDust, 100), () -> {});
+                            node(dpsDummy, () -> {});
+                            node(wardenPrime, Seq.with(new SectorComplete(chronoCanyons)), () -> {
+                                node(abyssalArchon, Seq.with(new SectorComplete(voidTrench)), () -> {
+                                    node(singularityOverlord, Seq.with(new SectorComplete(nullSingularity)), () -> {});
+                                });
+                            });
+                        });
+                    });
+                });
                 node(hackusatedDrill, with(hackium, 50, aetherCrystal, 40), () -> {
                     node(megaDrill, with(omegaAlloy, 160, voidite, 80), () -> {});
                     node(chronoOreTiler, with(chronosShard, 120), () -> {
                         node(chronoLiquidTiler, with(chronosShard, 120), () -> {});
                     });
-                    node(hackiumCrucible, with(hackium, 80, aetherCrystal, 60), () -> {
-                        node(chronosSynthesizer, with(chronosShard, 100, glitchDust, 80), () -> {
-                            node(singularityForge, with(voidite, 160, omegaAlloy, 120), () -> {});
-                        });
-                    });
                 });
             });
 
             node(hackusatedCore, with(hackium, 300, aetherCrystal, 200, chronosShard, 120), Seq.with(new SectorComplete(quantumLanding)), () -> {
-                node(omegaFactory, with(hackium, 180, omegaAlloy, 120), () -> {});
                 // Tier 2+ OP Turrets
                 node(hackusatedTurret, with(omegaAlloy, 120, aetherCrystal, 120), () -> {
                     node(freezeTurret, with(chronosShard, 120), () -> {});
@@ -177,30 +214,6 @@ public final class HackusatedTechTree {
                     node(mustDieTurret, with(voidite, 260, glitchDust, 200), () -> {
                         node(oneShotTurret, with(nullIngot, 220, quantumCoreItem, 160), () -> {
                             node(meltdownOmega, with(nullIngot, 400, quantumCoreItem, 250), () -> {});
-                        });
-                    });
-                });
-
-                // Unit Portals & All 13 Custom Units
-                node(hackusatedSpawner, with(quantumCoreItem, 120, omegaAlloy, 120), () -> {
-                    node(waveSpawnerPad, with(glitchDust, 100), () -> {});
-                    node(chronoSprite, () -> {
-                        node(omegaPrime, () -> {
-                            node(nanoFabricator, () -> {});
-                            node(aegisGuardian, () -> {});
-                            node(tempestAngel, () -> {});
-                            node(voidReaper, () -> {
-                                node(glitchSeraph, () -> {
-                                    node(singularityTitan, Seq.with(new SectorComplete(voidTrench)), () -> {});
-                                });
-                            });
-                            node(hyperionSovereign, Seq.with(new SectorComplete(nullSingularity)), () -> {});
-                        });
-                    });
-                    node(dpsDummy, () -> {});
-                    node(wardenPrime, Seq.with(new SectorComplete(chronoCanyons)), () -> {
-                        node(abyssalArchon, Seq.with(new SectorComplete(voidTrench)), () -> {
-                            node(singularityOverlord, Seq.with(new SectorComplete(nullSingularity)), () -> {});
                         });
                     });
                 });

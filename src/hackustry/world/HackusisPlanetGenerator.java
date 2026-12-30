@@ -122,9 +122,9 @@ public class HackusisPlanetGenerator extends PlanetGenerator {
         clearPad(tiles, ex, ey, 16, HackusatedEnvironment.singularityPlating);
 
         if (isPreset && presetTier == 0) {
-            // Sector 1: Easy spawn north + 1 derelict ruin cache NE to encourage scouting!
+            // Sector 1: Easy spawn north + early-tier derelict cache NE (no endgame resources!).
             tiles.getn(ex, ey).setOverlay(Blocks.spawn);
-            buildRuinedCache(tiles, Math.min(width - 20, cx + 48), Math.min(height - 20, cy + 36), false);
+            buildRuinedCache(tiles, Math.min(width - 20, cx + 48), Math.min(height - 20, cy + 36), false, HackusatedEnvironment.oreChronosShard);
         } else if (isPreset && (presetTier == 1 || presetTier == 2)) {
             // Sectors 2 & 3: Enemy spawn + guarded Sentinel Outpost protecting high-tier ore vault!
             tiles.getn(ex, ey).setOverlay(Blocks.spawn);
@@ -291,10 +291,14 @@ public class HackusisPlanetGenerator extends PlanetGenerator {
     }
 
     public static void buildRuinedCache(Tiles tiles, int cx, int cy, boolean guarded) {
+        buildRuinedCache(tiles, cx, cy, guarded, HackusatedEnvironment.oreQuantumMatrix);
+    }
+
+    public static void buildRuinedCache(Tiles tiles, int cx, int cy, boolean guarded, Block rewardOre) {
         cx = clampCenter(cx, 10, tiles.width - 11);
         cy = clampCenter(cy, 10, tiles.height - 11);
         clearPad(tiles, cx, cy, 10, HackusatedEnvironment.singularityPlating);
-        stampOrePatch(tiles, cx, cy, 5, HackusatedEnvironment.oreQuantumMatrix);
+        stampOrePatch(tiles, cx, cy, 5, rewardOre != null ? rewardOre : HackusatedEnvironment.oreAetherCrystal);
         if (guarded) {
             placeFootprintStrict(tiles, cx + 4, cy + 4, HackusatedBlocks.sentinelTurret, Team.crux);
         }

@@ -29,6 +29,7 @@ import mindustry.world.blocks.defense.*;
 import mindustry.world.blocks.defense.turrets.*;
 import mindustry.world.blocks.distribution.*;
 import mindustry.world.blocks.heat.*;
+import mindustry.world.blocks.liquid.*;
 import mindustry.world.blocks.power.*;
 import mindustry.world.blocks.production.*;
 import mindustry.world.blocks.sandbox.*;
@@ -97,6 +98,11 @@ public final class HackusatedBlocks {
     // Progression Refineries & Ship Fabricator (4)
     public static GenericCrafter hackiumCrucible, chronosSynthesizer, singularityForge;
     public static UnitFactory omegaFactory;
+    // Part 07 Economy, Onboarding Beacon & Liquid Benefits (6)
+    public static Block surveyBeacon, liquidAugmenter, stasisTrap;
+    public static Pump hackiumPump;
+    public static Conduit hackiumConduit;
+    public static LiquidTurret voidPlasmaCannon;
 
     private static final Seq<BlockEntry> entries = new Seq<>();
     private static final ObjectMap<Block, BlockBaseline> modeBaselines = new ObjectMap<>();
@@ -107,6 +113,7 @@ public final class HackusatedBlocks {
         "hackusated-conveyor", "hackium-blaster", "hackium-drill",
         "hackusated-drill", "mega-drill",
         "hackium-crucible", "chronos-synthesizer", "singularity-forge", "omega-factory",
+        "survey-beacon", "hackium-pump", "hackium-conduit", "liquid-augmenter", "void-plasma-cannon", "stasis-trap",
         "sentinel-wall", "sentinel-turret", "sentinel-dome"
     );
 
@@ -216,6 +223,12 @@ public final class HackusatedBlocks {
             case "chronos-synthesizer" -> 700;
             case "singularity-forge" -> 1_200;
             case "omega-factory" -> 1_100;
+            case "survey-beacon" -> 450;
+            case "hackium-pump" -> 280;
+            case "hackium-conduit" -> 90;
+            case "liquid-augmenter" -> 400;
+            case "void-plasma-cannon" -> 550;
+            case "stasis-trap" -> 420;
             case "sentinel-wall", "sentinel-turret", "sentinel-dome" -> orig;
             default -> 450;
         };
@@ -241,6 +254,12 @@ public final class HackusatedBlocks {
             case "chronos-synthesizer" -> ItemStack.with(HackusatedItems.chronosShard, 50, HackusatedItems.glitchDust, 40);
             case "singularity-forge" -> ItemStack.with(HackusatedItems.voidite, 80, HackusatedItems.omegaAlloy, 60);
             case "omega-factory" -> ItemStack.with(HackusatedItems.hackium, 80, HackusatedItems.omegaAlloy, 40);
+            case "survey-beacon" -> ItemStack.with(HackusatedItems.omegaAlloy, 10, HackusatedItems.hackium, 10);
+            case "hackium-pump" -> ItemStack.with(Items.copper, 20, Items.lead, 15, HackusatedItems.hackium, 8);
+            case "hackium-conduit" -> ItemStack.with(Items.copper, 2, HackusatedItems.hackium, 1);
+            case "liquid-augmenter" -> ItemStack.with(HackusatedItems.hackium, 25, HackusatedItems.aetherCrystal, 15);
+            case "void-plasma-cannon" -> ItemStack.with(HackusatedItems.hackium, 35, HackusatedItems.omegaAlloy, 20);
+            case "stasis-trap" -> ItemStack.with(HackusatedItems.hackium, 25, HackusatedItems.chronosShard, 20);
             case "sentinel-wall" -> ItemStack.with(HackusatedItems.voidite, 30);
             case "sentinel-turret" -> ItemStack.with(HackusatedItems.voidite, 80);
             case "sentinel-dome" -> ItemStack.with(HackusatedItems.voidite, 90);
@@ -1287,6 +1306,239 @@ public final class HackusatedBlocks {
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
         reg("omega-factory", "Omega Ship Fabricator", "Factory", "3x3 constructs custom OP ships from ores", omegaFactory);
+
+        // ================= 10. ONBOARDING BEACON, PUMPS, PIPES & LIQUID BENEFITS (6) =================
+        surveyBeacon = new Block("survey-beacon") {
+            {
+                baseBlock(this, "Survey Beacon", "2x2 beacon using 10 Omega Alloy to triangulate the northeast derelict cache and unlock the Freeze Charge vs Reinforce Home choice.", Category.effect, 2);
+                health = 450;
+                configurable = true;
+                update = true;
+                requirements = ItemStack.with(HackusatedItems.omegaAlloy, 10, HackusatedItems.hackium, 10);
+                buildCostMultiplier = 1f;
+                buildType = () -> new InvincibleBuilding() {
+                    @Override
+                    public void buildConfiguration(Table t) {
+                        if (Vars.net.client()) {
+                            t.add("[gold]Host-only action[]").pad(6f);
+                            return;
+                        }
+                        OnboardingGoalTracker.GoalState st = OnboardingGoalTracker.evaluate(Vars.state.rules, team);
+                        Table card = new Table(Tex.pane);
+                        card.margin(8f);
+                        card.defaults().pad(3f);
+                        if (st.goal == OnboardingGoalTracker.Goal.ACTIVATE_BEACON) {
+                            card.add("Activate Beacon (10 Omega Alloy)").row();
+                            card.button("Activate & Scan NE Cache", Icon.zoom, () -> {
+                                if (OnboardingGoalTracker.activateBeacon(Vars.state.rules, team)) {
+                                    UiHelper.toastOk("Beacon locked onto NE cache!");
+                                } else {
+                                    UiHelper.toastWarn("Requires 10 Omega Alloy in core.");
+                                }
+                            }).size(220f, 42f);
+                        } else if (st.goal == OnboardingGoalTracker.Goal.CACHE_CHOICE) {
+                            card.add("Cache: " + Math.round(st.distanceTiles) + " tiles " + OnboardingGoalTracker.cardinal(st.bearingDeg) + " (" + Math.round(st.bearingDeg) + " deg)").row();
+                            card.button("Take Freeze Charge (1x)", Icon.pause, () -> {
+                                if (OnboardingGoalTracker.chooseCacheOption(Vars.state.rules, team, OnboardingGoalTracker.CacheChoice.FREEZE_CHARGE)) {
+                                    UiHelper.toastOk("Recovered 1x Chrono Freeze Charge!");
+                                }
+                            }).size(220f, 40f).row();
+                            card.button("Reinforce Home (+Supplies)", Icon.defense, () -> {
+                                if (OnboardingGoalTracker.chooseCacheOption(Vars.state.rules, team, OnboardingGoalTracker.CacheChoice.REINFORCE_HOME)) {
+                                    UiHelper.toastOk("Home reinforced (+120 Cu, +80 Pb, +40 Hk, +30 Ae).");
+                                }
+                            }).size(220f, 40f);
+                        } else if (st.freezeCharges > 0) {
+                            card.button("Use Freeze Charge (" + st.freezeCharges + " left)", Icon.pause, () -> {
+                                int frozen = OnboardingGoalTracker.useFreezeCharge(Vars.state.rules, team);
+                                if (frozen >= 0) UiHelper.toastOk("Chrono Froze " + frozen + " enemies for 10s!");
+                            }).size(230f, 42f);
+                        } else {
+                            card.add("[lime]Survey complete.[]").pad(4f);
+                        }
+                        t.add(card);
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("survey-beacon", "Survey Beacon", "Support", "2x2 triangulates NE cache & unlocks early choice", surveyBeacon);
+
+        hackiumPump = new Pump("hackium-pump") {
+            {
+                baseBlock(this, "Hackium Pump", "2x2 accessible pump extracting custom liquids from pools (no power required).", Category.liquid, 2);
+                health = 280;
+                pumpAmount = 0.2f;
+                liquidCapacity = 40f;
+                hasPower = false;
+                consumesPower = false;
+                requirements = ItemStack.with(Items.copper, 20, Items.lead, 15, HackusatedItems.hackium, 8);
+                buildCostMultiplier = 1f;
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("hackium-pump", "Hackium Pump", "Logistics", "2x2 power-free pump for custom pools", hackiumPump);
+
+        hackiumConduit = new Conduit("hackium-conduit") {
+            {
+                baseBlock(this, "Hackium Conduit", "1x1 leak-free pipe carrying custom liquids to augmenters, cannons, and traps.", Category.liquid, 1);
+                health = 90;
+                liquidCapacity = 20f;
+                requirements = ItemStack.with(Items.copper, 2, HackusatedItems.hackium, 1);
+                buildCostMultiplier = 1f;
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("hackium-conduit", "Hackium Conduit", "Logistics", "1x1 conduit for custom liquids", hackiumConduit);
+
+        liquidAugmenter = new Block("liquid-augmenter") {
+            {
+                baseBlock(this, "Liquid Augmenter", "2x2 optional utility consuming 4.8 liquid/s (non-stacking cap): Hyper Coolant (1.25x throughput), Molten Hackium (+1 Omega Alloy/2s at active Crucible), Chrono Fluid (+0.02 build progress/0.25s), Omega Serum (+40 HP repair/0.5s).", Category.effect, 2);
+                health = 400;
+                update = true;
+                hasLiquids = true;
+                liquidCapacity = 60f;
+                requirements = ItemStack.with(HackusatedItems.hackium, 25, HackusatedItems.aetherCrystal, 15);
+                buildCostMultiplier = 1f;
+                buildType = () -> new InvincibleBuilding() {
+                    private static final float DRAIN_PER_TICK = 0.08f; // 4.8 liquid/sec visible cost
+                    private float cycleTimer = 0f;
+
+                    @Override public boolean acceptLiquid(Building source, Liquid liquid) {
+                        return liquid == HackusatedLiquids.hyperCoolant
+                            || liquid == HackusatedLiquids.liquidHackium
+                            || liquid == HackusatedLiquids.chronoFluid
+                            || liquid == HackusatedLiquids.omegaSerum;
+                    }
+
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        if (Vars.net.client() || liquids == null) return;
+                        Liquid cur = liquids.current();
+                        float avail = liquids.get(cur);
+                        float cost = DRAIN_PER_TICK * Time.delta;
+                        if (cur == null || avail < cost) return;
+                        liquids.remove(cur, cost);
+                        cycleTimer += Time.delta;
+
+                        if (cur == HackusatedLiquids.hyperCoolant) {
+                            if (cycleTimer >= 15f) {
+                                cycleTimer = 0f;
+                                if (Vars.indexer != null) {
+                                    // Mindustry applyBoost uses max(), avoiding multiplicative runaway stacking.
+                                    Vars.indexer.eachBlock(this, 64f, b -> b.block.canOverdrive, b -> b.applyBoost(1.25f, 30f));
+                                }
+                            }
+                        } else if (cur == HackusatedLiquids.liquidHackium) {
+                            if (cycleTimer >= 120f) {
+                                cycleTimer = 0f;
+                                if (Vars.indexer != null) {
+                                    Vars.indexer.eachBlock(this, 64f, b -> b.block == hackiumCrucible && b.efficiency > 0f, b -> {
+                                        if (b.items != null && b.items.get(HackusatedItems.omegaAlloy) < b.block.itemCapacity) {
+                                            b.items.add(HackusatedItems.omegaAlloy, 1);
+                                        }
+                                    });
+                                }
+                            }
+                        } else if (cur == HackusatedLiquids.chronoFluid) {
+                            if (cycleTimer >= 15f) {
+                                cycleTimer = 0f;
+                                for (Building b : team.data().buildings) {
+                                    if (b instanceof mindustry.world.blocks.ConstructBlock.ConstructBuild cb && cb.within(x, y, 120f)) {
+                                        cb.progress = Math.min(1f, cb.progress + 0.02f);
+                                    }
+                                }
+                            }
+                        } else if (cur == HackusatedLiquids.omegaSerum) {
+                            if (cycleTimer >= 30f) {
+                                cycleTimer = 0f;
+                                if (Vars.indexer != null) {
+                                    Vars.indexer.eachBlock(this, 96f, Building::damaged, b -> b.heal(40f));
+                                }
+                            }
+                        }
+                    }
+                };
+            }
+            @Override public void setStats() {
+                super.setStats();
+                stats.add(Stat.input, 4.8f, StatUnit.liquidSecond);
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("liquid-augmenter", "Liquid Augmenter", "Support", "2x2 capped utility (4.8 liquid/s, 4 optional liquids)", liquidAugmenter);
+
+        voidPlasmaCannon = new LiquidTurret("void-plasma-cannon") {
+            {
+                baseBlock(this, "Void Plasma Cannon", "2x2 turret burning 6.0 Void Plasma/s for shield-breaking rounds (4x shield damage).", Category.turret, 2);
+                health = 550;
+                range = 240f;
+                reload = 20f;
+                ammoPerShot = 2; // 2 liquid every 20 ticks = 6.0/s
+                liquidCapacity = 40f;
+                targetAir = true;
+                targetGround = true;
+                hasPower = false;
+                consumesPower = false;
+                requirements = ItemStack.with(HackusatedItems.hackium, 35, HackusatedItems.omegaAlloy, 20);
+                buildCostMultiplier = 1f;
+                BasicBulletType plasmaRound = new BasicBulletType(8f, 120f);
+                plasmaRound.shieldDamageMultiplier = 4.0f;
+                plasmaRound.width = 10f;
+                plasmaRound.height = 14f;
+                plasmaRound.lifetime = 34f;
+                plasmaRound.frontColor = Color.white;
+                plasmaRound.backColor = MAGENTA;
+                plasmaRound.collidesAir = true;
+                plasmaRound.collidesGround = true;
+                ammo(HackusatedLiquids.voidPlasma, plasmaRound);
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("void-plasma-cannon", "Void Plasma Cannon", "Turret", "2x2 shield-breaker (6.0 Void Plasma/s, 4x shield dmg)", voidPlasmaCannon);
+
+        stasisTrap = new Block("stasis-trap") {
+            {
+                baseBlock(this, "Null Stasis Trap", "2x2 area trap consuming 4.8 Null Sludge/s to inflict Chrono Freeze (1.5s) on nearby enemies.", Category.effect, 2);
+                health = 420;
+                update = true;
+                hasLiquids = true;
+                liquidCapacity = 40f;
+                requirements = ItemStack.with(HackusatedItems.hackium, 25, HackusatedItems.chronosShard, 20);
+                buildCostMultiplier = 1f;
+                buildType = () -> new InvincibleBuilding() {
+                    private static final float DRAIN_PER_TICK = 0.08f;
+                    private float timer = 0f;
+
+                    @Override public boolean acceptLiquid(Building source, Liquid liquid) {
+                        return liquid == HackusatedLiquids.nullSludge;
+                    }
+
+                    @Override public void updateTile() {
+                        super.updateTile();
+                        if (Vars.net.client() || liquids == null) return;
+                        float cost = DRAIN_PER_TICK * Time.delta;
+                        if (liquids.get(HackusatedLiquids.nullSludge) < cost) return;
+                        liquids.remove(HackusatedLiquids.nullSludge, cost);
+                        timer += Time.delta;
+                        if (timer >= 20f) {
+                            timer = 0f;
+                            Groups.unit.each(u -> {
+                                if (u != null && u.team() != team && !u.dead() && u.within(x, y, 96f)) {
+                                    u.apply(HackusatedStatuses.chronoFreeze, 90f);
+                                }
+                            });
+                        }
+                    }
+                };
+            }
+            @Override public void setStats() {
+                super.setStats();
+                stats.add(Stat.input, 4.8f, StatUnit.liquidSecond);
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("stasis-trap", "Null Stasis Trap", "Control", "2x2 slow trap (4.8 Null Sludge/s)", stasisTrap);
     }
 
     public static void applyProgressionMode(boolean progression) {
@@ -1299,7 +1551,9 @@ public final class HackusatedBlocks {
                     || entry.block == hackusatedWall
                     || entry.block == hackusatedConveyor
                     || entry.block == hackiumBlaster
-                    || entry.block == hackiumDrill);
+                    || entry.block == hackiumDrill
+                    || entry.block == hackiumPump
+                    || entry.block == hackiumConduit);
             }
         }
     }

@@ -69,9 +69,9 @@ public class CampaignGuideDialog extends BaseDialog {
 
     private void buildSectors(float width) {
         String[][] rows = {
-            {"1. Quantum Landing", "Diff 1 | Win Wave 10", "Hackium, Aether Crystal, Hyper Coolant, Molten Hackium", "Light waves + NE derelict ruin cache"},
+            {"1. Quantum Landing", "Diff 1 | Win Wave 10", "Hackium, Aether Crystal, Hyper Coolant, Molten Hackium", "Light waves + early NE ruin cache (Survey Beacon choice)"},
             {"2. Chrono Canyons", "Diff 3 | Win Wave 15", "Chronos Shard, Glitch Dust, Chrono Fluid", "Guarded Sentinel outpost + boss raids"},
-            {"3. Aether Bastion", "Diff 4 | Win Wave 18", "Omega Alloy, Omega Serum springs", "Heavy air/ground raids + Sentinel outpost"},
+            {"3. Aether Bastion (Optional)", "Diff 4 | Win Wave 18", "Omega Alloy, Omega Serum springs", "Optional side sector — heavy air/ground raids + Sentinel outpost"},
             {"4. Void Trench", "Diff 6 | Attack", "Voidite, Void Plasma, Null Sludge hazards", "Twin Sentinel fortresses + attack-mode boss raids"},
             {"5. Null Singularity", "Diff 9 | Attack (Citadel)", "Null Ingot, Quantum Matrix", "Multi-layered Sentinel Citadel + full boss escalation"}
         };
@@ -180,17 +180,22 @@ public class CampaignGuideDialog extends BaseDialog {
         body.add("[lime]Starter Chrono Sprite mine tier: " + starterMineTier + " (mines all custom ores up to hardness " + HackusatedItems.nullIngot.hardness + ").[]")
             .left().wrap().width(width).padTop(4f).row();
 
-        body.add("[accent]Custom Liquid Pools (6)[]").left().padTop(10f).padBottom(4f).row();
+        body.add("[accent]Custom Liquid Pools & Optional Benefits (4.8-6.0/s, non-stacking caps)[]").left().padTop(10f).padBottom(4f).row();
         String[][] pools = {
-            {"Hyper Coolant", "5.0x heat capacity — Obsidian Flats & Crystal Basin"},
-            {"Molten Hackium", "High-tech alloy coolant — Obsidian Flats"},
-            {"Chrono Fluid", "Applies Hyper Haste — Chrono Canyons"},
-            {"Omega Serum", "Applies God Blessing regen — Aether Bastion sanctuaries"},
-            {"Void Plasma", "HAZARD: Null Drain damage — Void Trench rifts"},
-            {"Null Sludge", "HAZARD: Chrono Freeze slow — Singularity moats"}
+            {"Hyper Coolant", "5.0x heat capacity | Augmenter (4.8/s): sustains 1.25x throughput cap"},
+            {"Molten Hackium", "Alloy coolant | Augmenter (4.8/s): +1 bonus Omega Alloy every 2s at active Crucible"},
+            {"Chrono Fluid", "Applies Hyper Haste | Augmenter (4.8/s): +0.02 build progress/0.25s nearby"},
+            {"Omega Serum", "Regen elixir | Augmenter (4.8/s): +40 HP repair/0.5s on damaged allies"},
+            {"Void Plasma", "HAZARD | Void Plasma Cannon (6.0/s): 4x shield-breaking rounds"},
+            {"Null Sludge", "HAZARD | Null Stasis Trap (4.8/s): applies 1.5s Chrono Freeze nearby"}
         };
         for (String[] p : pools) {
             body.add("[white]\u2022 " + p[0] + "[]  [gray]- " + p[1] + "[]").left().wrap().width(width).padBottom(3f).row();
         }
+        body.add("[accent]Fleet Roles (Omega Ship Fabricator — before unlimited spawning)[]").left().padTop(10f).padBottom(4f).row();
+        body.add("[gray]\u2022 Nano Fabricator: fast builder & universal miner (35 Chronos, 30 Hackium)\n\u2022 Aegis Guardian: shield tank protecting nearby allies (80 Aether, 50 Omega Alloy)\n\u2022 Void Reaper: anti-armor beam interceptor (45 Voidite, 35 Glitch Dust)[]")
+            .left().wrap().width(width).padBottom(4f).row();
+        body.add("[gray]Estimated time to first meaningful Survey Beacon choice on Quantum Landing: ~2-4 minutes (estimate from starter loadout & craft timers).[]")
+            .left().wrap().width(width).padTop(4f).row();
     }
 }
