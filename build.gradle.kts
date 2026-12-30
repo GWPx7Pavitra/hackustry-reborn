@@ -479,3 +479,17 @@ tasks.register<JavaExec>("benchmarkLargeBattles") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testBeyondSingularity") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for Beyond Singularity (Aetheris Shard moon + 3 linked sectors, migrated cleared-campaign unlock, fresh unlock gating, unique terrain & resource reachability, Gravity Anchor reward block, mid-mission reload, defeat & retry, 2 seeded expeditions with modifiers/encounter log/comparison, and clean return to Hackusis Prime)."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("BeyondSingularityTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

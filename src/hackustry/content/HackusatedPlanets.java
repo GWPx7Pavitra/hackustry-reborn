@@ -14,8 +14,9 @@ import mindustry.world.meta.*;
 
 /** New playable planet "Hackusis Prime" with 5 escalating explorable SectorPresets and boss attacks. */
 public final class HackusatedPlanets {
-    public static Planet hackusisPrime;
+    public static Planet hackusisPrime, aetherisShard;
     public static SectorPreset quantumLanding, chronoCanyons, aetherBastion, voidTrench, nullSingularity;
+    public static SectorPreset orbitalWreck, relayCorridor, singularityFracture;
 
     private HackusatedPlanets() {}
 
@@ -110,6 +111,79 @@ public final class HackusatedPlanets {
                 r.lighting = true;
                 r.ambientLight = Color.valueOf("120e1ec8");
             });
+
+        // ===== Post-campaign fractured moon: Aetheris Shard (Part 21 — Beyond Singularity) =====
+        aetherisShard = new Planet("aetheris-shard", hackusisPrime, 0.55f, 1) {{
+            localizedName = "Aetheris Shard";
+            description = "A fractured crystalline moon orbiting Hackusis Prime — destination for Beyond Singularity. Unlocked automatically after capturing Null Singularity.";
+            generator = new AetherisPlanetGenerator();
+            meshLoader = () -> new HexMesh(this, 4);
+            cloudMeshLoader = () -> new MultiMesh(
+                new HexSkyMesh(this, 5, 0.4f, 0.16f, 4, Color.valueOf("ff4fd8").a(0.55f), 2, 0.4f, 1f, 0.4f)
+            );
+            alwaysUnlocked = false;
+            accessible = false;
+            visible = true;
+            bloom = true;
+            hasAtmosphere = true;
+            atmosphereColor = Color.valueOf("ff4fd8");
+            iconColor = Color.valueOf("3df5e6");
+            orbitRadius = 9f;
+            orbitSpacing = 1.5f;
+            defaultEnv = Env.space | Env.terrestrial;
+            defaultCore = HackusatedBlocks.miniCore;
+            startSector = 0;
+            allowLaunchLoadout = true;
+            allowLaunchSchematics = true;
+            clearSectorOnLose = false;
+            ruleSetter = r -> {
+                r.waveTeam = Team.crux;
+                r.waves = true;
+                r.waveTimer = true;
+                r.fog = true;
+                r.lighting = true;
+                r.ambientLight = Color.valueOf("141022c0");
+                if (r.spawns == null || r.spawns.isEmpty()) r.spawns = HackusisPlanetGenerator.buildWaves(4);
+            };
+        }};
+
+        orbitalWreck = makeMoonPreset("orbital-wreck", self, 0, "Orbital Station Wreck",
+            "Salvage a damaged orbital station under incoming debris warnings.",
+            10, 12, 1.5f, false, false, false,
+            r -> { r.spawns = HackusisPlanetGenerator.buildWaves(4); r.winWave = 12; r.fog = true; });
+        relayCorridor = makeMoonPreset("relay-corridor", self, 1, "Relay Corridor",
+            "Route active energy between distant relays while protecting supply convoys.",
+            11, 16, 1.4f, false, false, false,
+            r -> { r.spawns = HackusisPlanetGenerator.buildWaves(4); r.winWave = 16; r.fog = true; });
+        singularityFracture = makeMoonPreset("singularity-fracture", self, 2, "Singularity Fracture",
+            "Redirect a moving gravitational hazard toward the fortified enemy complex.",
+            12, 20, 1.3f, false, true, true,
+            r -> { r.attackMode = true; r.spawns = HackusisPlanetGenerator.buildWaves(4); r.fog = true; });
+    }
+
+    private static SectorPreset makeMoonPreset(String id, Mods.LoadedMod mod, int sectorId, String title, String desc,
+                                               float diff, int capWave, float waveMult,
+                                               boolean startUnlocked, boolean attack, boolean last,
+                                               arc.func.Cons<Rules> ruleFn) {
+        SectorPreset sp = new SectorPreset(id, mod);
+        sp.localizedName = title;
+        sp.description = desc;
+        sp.difficulty = diff;
+        sp.captureWave = capWave;
+        sp.startWaveTimeMultiplier = waveMult;
+        sp.alwaysUnlocked = startUnlocked;
+        sp.isLastSector = last;
+        sp.rules = ruleFn;
+        sp.generator = new FileMapGenerator(sp) {
+            @Override
+            public void generate(Tiles tiles, WorldParams params) {
+                if (aetherisShard.generator != null) {
+                    aetherisShard.generator.generate(tiles, sp.sector, params);
+                }
+            }
+        };
+        sp.initialize(aetherisShard, sectorId, false);
+        return sp;
     }
 
     private static SectorPreset makePreset(String id, Mods.LoadedMod mod, int sectorId, String title, String desc,

@@ -22,6 +22,7 @@ public class HackustryDialog extends BaseDialog {
     private final CommandPaletteDialog paletteDialog = new CommandPaletteDialog();
     private final JournalDialog journalDialog = new JournalDialog();
     private final BattleSimulatorDialog simDialog = new BattleSimulatorDialog();
+    private final BeyondSingularityDialog bsDialog = new BeyondSingularityDialog();
     private final PlayModeDialog playModeDialog;
     private final ProfilesDialog profilesDialog;
     private final MoreDialog moreDialog;
@@ -136,6 +137,10 @@ public class HackustryDialog extends BaseDialog {
 
         menuRow.button("Transform Unit", Icon.move, transformDialog::show)
             .disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.TRANSFORM_UNIT) || !Vars.state.isGame() || Vars.net.active());
+        if (cols == 1) menuRow.row();
+
+        menuRow.button("Beyond Singularity", Icon.star, bsDialog::show)
+            .colspan(cols).width(cols == 1 ? btnW : btnW * 2f + 6f);
 
         cont.add(menuRow).width(width).padBottom(10f).row();
         cont.image().color(Pal.accent).height(2f).width(width).padBottom(8f).row();

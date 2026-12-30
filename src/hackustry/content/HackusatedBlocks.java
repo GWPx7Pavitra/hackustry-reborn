@@ -99,7 +99,7 @@ public final class HackusatedBlocks {
     public static GenericCrafter hackiumCrucible, chronosSynthesizer, singularityForge;
     public static UnitFactory omegaFactory;
     // Part 07 Economy, Onboarding Beacon & Liquid Benefits (6)
-    public static Block surveyBeacon, liquidAugmenter, stasisTrap;
+    public static Block surveyBeacon, liquidAugmenter, stasisTrap, gravityAnchor;
     public static Pump hackiumPump;
     public static Conduit hackiumConduit;
     public static LiquidTurret voidPlasmaCannon;
@@ -113,6 +113,7 @@ public final class HackusatedBlocks {
         "hackusated-conveyor", "hackium-blaster", "hackium-drill",
         "hackusated-drill", "mega-drill",
         "hackium-crucible", "chronos-synthesizer", "singularity-forge", "omega-factory",
+        "gravity-anchor",
         "survey-beacon", "hackium-pump", "hackium-conduit", "liquid-augmenter", "void-plasma-cannon", "stasis-trap",
         "sentinel-wall", "sentinel-turret", "sentinel-dome"
     );
@@ -1571,6 +1572,57 @@ public final class HackusatedBlocks {
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };
         reg("stasis-trap", "Null Stasis Trap", "Control", "2x2 slow trap (4.8 Null Sludge/s)", stasisTrap);
+
+        // Part 21 Mastery Reward Buildable: Gravity Anchor (2x2, 180/s power, redirects gravity hazards!)
+        gravityAnchor = new Block("gravity-anchor") {
+            {
+                baseBlock(this, "Gravity Anchor", "2x2 endgame mastery tool (180/s power). Redirects moving gravitational hazards & gently pushes hostiles away from your core (r=280). Stops when unpowered; cannot move cores or full-HP bosses.", Category.effect, 2);
+                health = 900;
+                update = true;
+                solid = true;
+                hasPower = true;
+                consumesPower = true;
+                consumePower(3f); // 3 * 60 = 180 power/s
+                requirements = ItemStack.with(HackusatedItems.omegaAlloy, 60, HackusatedItems.voidite, 40, HackusatedItems.nullIngot, 25);
+                buildCostMultiplier = 1f;
+                buildType = () -> new Building() {
+                    float timer = 0f;
+                    @Override public void updateTile() {
+                        if (efficiency <= 0.1f) return;
+                        timer += Time.delta;
+                        if (!Vars.net.client() && timer >= 12f) {
+                            timer = 0f;
+                            tmpNearbyTargets.clear();
+                            mindustry.entities.Units.nearbyEnemies(team, x, y, 280f, u -> {
+                                if (u != null && !u.dead() && u.within(x, y, 280f)) tmpNearbyTargets.add(u);
+                            });
+                            for (int i = 0; i < tmpNearbyTargets.size; i++) {
+                                Unit u = tmpNearbyTargets.get(i);
+                                if (u == null || u.dead()) continue;
+                                // Cannot shove full-HP bosses (counterplay limit).
+                                if (hackustry.game.BossTracker.isBossType(u.type()) && u.health() >= u.maxHealth() * 0.99f) continue;
+                                float d = Mathf.dst(x, y, u.x(), u.y());
+                                if (d > 1f) {
+                                    float push = hackustry.game.BossTracker.isBossType(u.type()) ? 1.5f : 5.5f;
+                                    u.impulse((u.x() - x) / d * push, (u.y() - y) / d * push);
+                                }
+                            }
+                            tmpNearbyTargets.clear();
+                        }
+                    }
+                    @Override public void draw() {
+                        super.draw();
+                        if (Vars.headless || efficiency <= 0.1f) return;
+                        Draw.color(CYAN, 0.45f);
+                        Lines.stroke(1.5f);
+                        Lines.circle(x, y, 16f + Mathf.absin(Time.time, 8f, 3f));
+                        Draw.reset();
+                    }
+                };
+            }
+            @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
+        };
+        reg("gravity-anchor", "Gravity Anchor", "Control", "2x2 redirects gravity hazards (180/s power)", gravityAnchor);
     }
 
     public static void applyProgressionMode(boolean progression) {

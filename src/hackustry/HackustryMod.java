@@ -91,6 +91,9 @@ public class HackustryMod extends Mod {
             DynamicEventEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             SectorMissionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             BossEncounterController.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            BeyondSingularityEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            BeyondSingularityEngine.syncEndgameUnlock(HackusatedPlanets.nullSingularity != null
+                && HackusatedPlanets.nullSingularity.sector != null && HackusatedPlanets.nullSingularity.sector.isCaptured());
         });
         Events.on(ResetEvent.class, e -> clearWorldState());
         Events.on(SaveLoadEvent.class, e -> {
@@ -101,6 +104,7 @@ public class HackustryMod extends Mod {
             DynamicEventEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             SectorMissionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             BossEncounterController.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            BeyondSingularityEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
         });
         Events.on(StateChangeEvent.class, e -> {
             if (e.to == GameState.State.menu) {
