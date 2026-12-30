@@ -145,6 +145,10 @@ public class HackustryMod extends Mod {
                 ExpeditionEngine.tickFinalBattleEffects(simDt);
                 ArtifactEngine.tick(simDt);
                 BossEncounterController.tick(simDt, currentPlayerTeam());
+                if (BattleSimulatorEngine.phase() == BattleSimulatorEngine.SimPhase.COUNTDOWN
+                    || BattleSimulatorEngine.phase() == BattleSimulatorEngine.SimPhase.RUNNING) {
+                    BattleSimulatorEngine.tick(simDt, null);
+                }
                 String evMsg = DynamicEventEngine.tick(simDt, currentPlayerTeam());
                 if (evMsg != null) UiHelper.toastWarn(evMsg);
                 if (Vars.player != null) {
@@ -161,6 +165,10 @@ public class HackustryMod extends Mod {
                 ExpeditionEngine.tickFinalBattleEffects(simDt);
                 ArtifactEngine.tick(simDt);
                 BossEncounterController.tick(simDt, currentPlayerTeam());
+                if (BattleSimulatorEngine.phase() == BattleSimulatorEngine.SimPhase.COUNTDOWN
+                    || BattleSimulatorEngine.phase() == BattleSimulatorEngine.SimPhase.RUNNING) {
+                    BattleSimulatorEngine.tick(simDt, null);
+                }
             }
             waveWarnings.update(customPaused);
             updateActiveBosses();

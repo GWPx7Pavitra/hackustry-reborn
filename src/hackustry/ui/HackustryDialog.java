@@ -21,6 +21,7 @@ public class HackustryDialog extends BaseDialog {
     private final TransformDialog transformDialog = new TransformDialog();
     private final CommandPaletteDialog paletteDialog = new CommandPaletteDialog();
     private final JournalDialog journalDialog = new JournalDialog();
+    private final BattleSimulatorDialog simDialog = new BattleSimulatorDialog();
     private final PlayModeDialog playModeDialog;
     private final ProfilesDialog profilesDialog;
     private final MoreDialog moreDialog;
@@ -129,9 +130,12 @@ public class HackustryDialog extends BaseDialog {
         menuRow.button("Play Mode: " + PlayModePolicy.currentMode().title, Icon.admin, playModeDialog::show);
         menuRow.row();
 
-        menuRow.button("Transform Unit", Icon.units, transformDialog::show)
-            .disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.TRANSFORM_UNIT) || !Vars.state.isGame() || Vars.net.active())
-            .colspan(cols).width(cols == 1 ? btnW : btnW * 2f + 6f);
+        menuRow.button("Battle Simulator", Icon.units, simDialog::show)
+            .disabled(b -> Vars.net.active());
+        if (cols == 1) menuRow.row();
+
+        menuRow.button("Transform Unit", Icon.move, transformDialog::show)
+            .disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.TRANSFORM_UNIT) || !Vars.state.isGame() || Vars.net.active());
 
         cont.add(menuRow).width(width).padBottom(10f).row();
         cont.image().color(Pal.accent).height(2f).width(width).padBottom(8f).row();

@@ -423,3 +423,17 @@ tasks.register<JavaExec>("testBossEncounters") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testBattleSimulator") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for Battle Simulator presets (5 Aegis vs 2 Archons, Overlord vs 100 Eclipse, Installed-Mod Matchup), missing-unit validation, aborted countdown, two retries, modified team comparison, non-double-counted shield absorption vs hull loss, mid-fight exit restoring exact source world inventory/research/rules/progress, and JSON scenario export with mod versions."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("BattleSimulatorTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}
