@@ -437,3 +437,17 @@ tasks.register<JavaExec>("testBattleSimulator") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testPolishAndAssets") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks verifying zero missing sprites across custom items/liquids/statuses/units/blocks, bundle completeness, zero audio/graphics calls in headless startup, all 4 quality presets keeping warning geometry visible, rate-limited non-musical cues, 4-state refinery/shipyard classification, and narrowest 320px display clamping."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("PolishAndAssetsTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

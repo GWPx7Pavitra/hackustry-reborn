@@ -3,6 +3,7 @@ package hackustry.ui;
 import arc.*;
 import arc.scene.ui.layout.*;
 import hackustry.features.*;
+import hackustry.game.*;
 import hackustry.util.*;
 import mindustry.*;
 import mindustry.core.*;
@@ -66,6 +67,50 @@ public class MoreDialog extends BaseDialog {
                 );
                 rebuild();
             }).width(Math.min(width - 40f, 340f)).height(40f).row();
+
+            p.add().height(10f).row();
+            p.add("[accent]" + VisualAudioSettings.tr("hackustry.fx.header", "Visuals, Audio & Accessibility") + "[]").center().row();
+            p.add(VisualAudioSettings.tr("hackustry.fx.quality", "Quality Preset") + ": " + VisualAudioSettings.quality().label).height(26f).row();
+            Table qRow = new Table();
+            qRow.defaults().height(34f).pad(2f);
+            for (VisualAudioSettings.QualityPreset q : VisualAudioSettings.QualityPreset.values()) {
+                qRow.button(q.label, () -> {
+                    VisualAudioSettings.setQuality(q);
+                    rebuild();
+                }).minWidth(68f);
+            }
+            p.add(qRow).height(40f).row();
+            p.check(VisualAudioSettings.tr("hackustry.fx.reducedMotion", "Reduced motion"), VisualAudioSettings.reducedMotion(),
+                VisualAudioSettings::setReducedMotion).width(Math.min(width - 40f, 340f)).height(36f).row();
+            p.check(VisualAudioSettings.tr("hackustry.fx.screenShake", "Screen shake"), VisualAudioSettings.screenShake(),
+                VisualAudioSettings::setScreenShake).width(Math.min(width - 40f, 340f)).height(36f).row();
+            p.check(VisualAudioSettings.tr("hackustry.fx.flashes", "Impact flashes"), VisualAudioSettings.flashes(),
+                VisualAudioSettings::setFlashes).width(Math.min(width - 40f, 340f)).height(36f).row();
+            p.check(VisualAudioSettings.tr("hackustry.ui.compact", "Compact touch layout"), VisualAudioSettings.compactLayout(),
+                VisualAudioSettings::setCompactLayout).width(Math.min(width - 40f, 340f)).height(36f).row();
+            p.add(VisualAudioSettings.tr("hackustry.fx.volume", "Effects Volume") + ": " + Math.round(VisualAudioSettings.effectsVolume() * 100f) + "%").height(24f).row();
+            Table volRow = new Table();
+            volRow.defaults().height(32f).pad(2f);
+            for (float v : new float[]{0f, 0.25f, 0.5f, 0.75f, 1f}) {
+                volRow.button(Math.round(v * 100f) + "%", () -> { VisualAudioSettings.setEffectsVolume(v); rebuild(); }).minWidth(56f);
+            }
+            p.add(volRow).height(36f).row();
+            p.add(VisualAudioSettings.tr("hackustry.ui.hudScale", "HUD Scale") + ": " + Math.round(VisualAudioSettings.hudScale() * 100f) + "%").height(24f).row();
+            Table scRow = new Table();
+            scRow.defaults().height(32f).pad(2f);
+            for (float s : new float[]{0.8f, 1.0f, 1.15f, 1.3f}) {
+                scRow.button(Math.round(s * 100f) + "%", () -> { VisualAudioSettings.setHudScale(s); rebuild(); }).minWidth(64f);
+            }
+            p.add(scRow).height(36f).row();
+            Table cueRow = new Table();
+            cueRow.defaults().height(34f).pad(2f);
+            cueRow.button(VisualAudioSettings.tr("hackustry.cue.discovery", "Discovery"), () ->
+                VisualAudioSettings.emitCue(VisualAudioSettings.CueKind.DISCOVERY, "Preview")).minWidth(96f);
+            cueRow.button(VisualAudioSettings.tr("hackustry.cue.blocked", "Blocked"), () ->
+                VisualAudioSettings.emitCue(VisualAudioSettings.CueKind.BLOCKED_ACTION, "Preview")).minWidth(86f);
+            cueRow.button(VisualAudioSettings.tr("hackustry.cue.shield", "Shield Break"), () ->
+                VisualAudioSettings.emitCue(VisualAudioSettings.CueKind.SHIELD_BREAK, "Preview")).minWidth(104f);
+            p.add(cueRow).height(40f).row();
 
             p.add().height(10f).row();
             Table info = new Table();

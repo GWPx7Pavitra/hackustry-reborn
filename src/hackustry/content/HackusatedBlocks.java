@@ -865,6 +865,7 @@ public final class HackusatedBlocks {
             pushUnits = true;
             solid = false;
             buildType = () -> new ConveyorBuild() {
+                @Override public void draw() { super.draw(); VisualAudioSettings.drawConveyorChevron(x, y, rotation); }
                 @Override public void updateTile() { super.updateTile(); stayAlive(this); }
                 @Override public void damage(float d) { if (!isInvincible()) super.damage(d); }
                 @Override public void damage(float d, boolean e) { if (!isInvincible()) super.damage(d, e); }
@@ -1243,7 +1244,11 @@ public final class HackusatedBlocks {
                 outputItem = new ItemStack(HackusatedItems.omegaAlloy, 2);
                 drawer = new DrawDefault();
                 buildType = () -> new GenericCrafterBuild() {
-                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        VisualAudioSettings.drawMachineOverlay(x, y, block.size * Vars.tilesize,
+                            VisualAudioSettings.classifyCrafter(this), progress);
+                    }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
                     @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
                     @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
@@ -1264,7 +1269,11 @@ public final class HackusatedBlocks {
                 outputItem = new ItemStack(HackusatedItems.quantumCoreItem, 2);
                 drawer = new DrawDefault();
                 buildType = () -> new GenericCrafterBuild() {
-                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        VisualAudioSettings.drawMachineOverlay(x, y, block.size * Vars.tilesize,
+                            VisualAudioSettings.classifyCrafter(this), progress);
+                    }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
                     @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
                     @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
@@ -1285,7 +1294,11 @@ public final class HackusatedBlocks {
                 outputItem = new ItemStack(HackusatedItems.nullIngot, 2);
                 drawer = new DrawDefault();
                 buildType = () -> new GenericCrafterBuild() {
-                    @Override public void draw() { Draw.rect(block.region, x, y); }
+                    @Override public void draw() {
+                        Draw.rect(block.region, x, y);
+                        VisualAudioSettings.drawMachineOverlay(x, y, block.size * Vars.tilesize,
+                            VisualAudioSettings.classifyCrafter(this), progress);
+                    }
                     @Override public void damage(float d) { if (isInvincible()) stayAlive(this); else super.damage(d); }
                     @Override public void damage(Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(s, d); }
                     @Override public void damage(Bullet b, Team s, float d) { if (isInvincible()) stayAlive(this); else super.damage(b, s, d); }
@@ -1310,6 +1323,15 @@ public final class HackusatedBlocks {
                     new UnitPlan(HackusatedUnits.tempestAngel, 60f * 9f, ItemStack.with(HackusatedItems.chronosShard, 60, HackusatedItems.omegaAlloy, 40)),
                     new UnitPlan(HackusatedUnits.glitchSeraph, 60f * 9f, ItemStack.with(HackusatedItems.glitchDust, 80, HackusatedItems.voidite, 40))
                 );
+                buildType = () -> new UnitFactoryBuild() {
+                    @Override public void draw() {
+                        super.draw();
+                        float prog = (currentPlan >= 0 && currentPlan < plans.size && plans.get(currentPlan).time > 0f)
+                            ? progress / plans.get(currentPlan).time : 0f;
+                        VisualAudioSettings.drawMachineOverlay(x, y, block.size * Vars.tilesize,
+                            VisualAudioSettings.classifyFactory(this), prog);
+                    }
+                };
             }
             @Override public TextureRegion[] icons() { return new TextureRegion[]{region}; }
         };

@@ -130,6 +130,7 @@ public class HackustryMod extends Mod {
         Events.on(SectorCaptureEvent.class, e -> {
             if (Vars.headless || e.sector == null) return;
             var mr = SectorMissionEngine.recordSectorCaptured(Vars.state.wave > 15, currentPlayerTeam());
+            VisualAudioSettings.emitCue(VisualAudioSettings.CueKind.SECTOR_COMPLETE, e.sector.name());
             UiHelper.toastOk("SECTOR CONQUERED: " + e.sector.name() + "! " + mr.message);
         });
 
@@ -336,6 +337,9 @@ public class HackustryMod extends Mod {
                 float maxShield = Math.max(shield, bossTracker.maxObservedShield(u));
                 row.shieldLabel.setText("[accent]Shield " + BossTracker.formatHp(shield) + " / " + BossTracker.formatHp(maxShield) + "[]");
             } else {
+                if (bossTracker.maxObservedShield(u) > 0f) {
+                    VisualAudioSettings.emitCue(VisualAudioSettings.CueKind.SHIELD_BREAK, u.type().localizedName);
+                }
                 row.shieldLabel.setText("");
             }
         }

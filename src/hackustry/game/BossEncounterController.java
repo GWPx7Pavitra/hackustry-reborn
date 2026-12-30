@@ -11,6 +11,7 @@ import mindustry.*;
 import mindustry.content.*;
 import mindustry.game.*;
 import mindustry.gen.*;
+import mindustry.graphics.*;
 import mindustry.type.*;
 import mindustry.world.*;
 
@@ -441,14 +442,17 @@ public final class BossEncounterController {
     }
 
     public static void drawWarnings() {
-        if (Vars.headless) return;
-        // Draw critical danger cues over decorative world geometry.
+        if (Vars.headless || !VisualAudioSettings.warningsAlwaysVisible()) return;
+        // Draw critical danger cues strictly OVER decorative world effects at Layer.effect + 5f!
+        float prevZ = Draw.z();
+        Draw.z(Layer.effect + 5f);
+        float tetherPulse = VisualAudioSettings.reducedMotion() ? 1f : (0.65f + 0.35f * Mathf.absin(Time.time, 5f, 1f));
         for (EncounterState st : encounters.values()) {
             if (st.unit == null || st.unit.dead()) continue;
-            // Archon pylon tethers
+            // Archon pulsing magenta tethers
             for (Point2 p : st.activePylons) {
-                Draw.color(Color.valueOf("d746ff"), 0.8f);
-                Lines.stroke(2.4f);
+                Draw.color(Color.valueOf("d746ff"), 0.85f * tetherPulse);
+                Lines.stroke(2.0f + 1.2f * tetherPulse);
                 Lines.line(p.x * Vars.tilesize, p.y * Vars.tilesize, st.unit.x(), st.unit.y());
             }
         }
@@ -456,40 +460,43 @@ public final class BossEncounterController {
             float prog = 1f - Math.max(0f, hz.remainingSec / Math.max(0.01f, hz.totalSec));
             switch (hz.shape) {
                 case BEAM_LINE -> {
-                    Draw.color(Color.valueOf("ff2e55"), 0.85f);
-                    Lines.stroke(Math.max(1.5f, 10f * (1f - prog * 0.75f)));
+                    // Warden narrowing crimson-gold telegraph line
+                    Draw.color(Color.valueOf("ff2e55"), 0.9f);
+                    Lines.stroke(Math.max(1.5f, 10f * (1f - prog * 0.78f)));
+                    Lines.line(hz.x, hz.y, hz.endX, hz.endY);
+                    Draw.color(Color.valueOf("ffd65c"), 0.85f);
+                    Lines.stroke(1.2f);
                     Lines.line(hz.x, hz.y, hz.endX, hz.endY);
                 }
                 case TELEPORT_RING -> {
-                    Draw.color(Color.valueOf("d746ff"), 0.75f);
+                    Draw.color(Color.valueOf("d746ff"), 0.82f);
                     Lines.stroke(2.2f);
                     Lines.dashCircle(hz.x, hz.y, hz.radius);
                 }
                 case PLASMA_POOL -> {
-                    Draw.color(Color.valueOf("ff4fd8"), 0.35f);
+                    Draw.color(Color.valueOf("ff4fd8"), VisualAudioSettings.flashes() ? 0.35f : 0.22f);
                     Fill.circle(hz.x, hz.y, hz.radius);
                 }
                 case ORBITAL_RING -> {
-                    Draw.color(Color.valueOf("ffd65c"), 0.8f);
-                    Lines.stroke(2.5f);
+                    // Overlord expanding gold warning ring
+                    Draw.color(Color.valueOf("ffd65c"), 0.9f);
+                    Lines.stroke(2.6f);
                     Lines.circle(hz.x, hz.y, hz.radius * Math.max(0.2f, prog));
                 }
                 case GRAVITY_WELL -> {
-                    Draw.color(Color.valueOf("3df5e6"), 0.65f);
+                    Draw.color(Color.valueOf("3df5e6"), 0.75f);
                     Lines.stroke(2f);
                     Lines.circle(hz.x, hz.y, hz.radius);
                 }
             }
         }
+        Draw.z(prevZ);
         Draw.reset();
     }
 
     private static void playCue(arc.audio.Sound s) {
         if (Vars.headless || s == null) return;
-        long now = Time.millis();
-        if (now - lastCueMs < 600L) return;
-        lastCueMs = now;
-        s.play(0.75f);
+        VisualAudioSettings.emitCue(VisualAudioSettings.CueKind.BOSS_CHARGE, lastNotice);
     }
 
     private static String nameOf(UnitType t) {
