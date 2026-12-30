@@ -86,11 +86,13 @@ public class HackustryMod extends Mod {
         Events.on(WorldLoadEvent.class, e -> {
             clearWorldState();
             PlayModePolicy.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            ExpeditionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
         });
         Events.on(ResetEvent.class, e -> clearWorldState());
         Events.on(SaveLoadEvent.class, e -> {
             clearWorldState();
             PlayModePolicy.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            ExpeditionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
         });
         Events.on(StateChangeEvent.class, e -> {
             if (e.to == GameState.State.menu) {
@@ -130,11 +132,19 @@ public class HackustryMod extends Mod {
                 CheatStudioManager.tick(Core.graphics.getDeltaTime());
                 ArmySpawnerEngine.tick(simDt);
                 TimeControlEngine.tickEffects(simDt);
+                ExpeditionEngine.tickFinalBattleEffects(simDt);
+                if (Vars.player != null) {
+                    ExpeditionEngine.refreshVisibility(Vars.player.team(), Vars.player.x(), Vars.player.y());
+                }
+                for (String ev : ExpeditionEngine.checkOutpostCaptures()) {
+                    UiHelper.toastOk(ev);
+                }
             } else if (customPaused && Vars.state.isPlaying() && Time.delta > 0f) {
                 // Exactly one simulation step was emitted while paused!
                 float simDt = Time.delta / 60f;
                 ArmySpawnerEngine.tick(simDt);
                 TimeControlEngine.tickEffects(simDt);
+                ExpeditionEngine.tickFinalBattleEffects(simDt);
             }
             waveWarnings.update(customPaused);
             updateActiveBosses();
@@ -156,6 +166,7 @@ public class HackustryMod extends Mod {
         ArmySpawnerEngine.onWorldReset();
         TimeControlEngine.onWorldReset();
         WorldEditEngine.onWorldReset();
+        ExpeditionEngine.onWorldReset();
         CheatStudioManager.clearTimedEffects();
         bossTracker.clear();
         waveWarnings.reset();

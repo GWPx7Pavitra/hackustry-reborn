@@ -20,6 +20,7 @@ public class HackustryDialog extends BaseDialog {
     private final ContentDialog contentDialog = new ContentDialog();
     private final TransformDialog transformDialog = new TransformDialog();
     private final CommandPaletteDialog paletteDialog = new CommandPaletteDialog();
+    private final JournalDialog journalDialog = new JournalDialog();
     private final PlayModeDialog playModeDialog;
     private final ProfilesDialog profilesDialog;
     private final MoreDialog moreDialog;
@@ -103,27 +104,29 @@ public class HackustryDialog extends BaseDialog {
         menuRow.button("Campaign Guide", Icon.warning, campaignGuide::show);
         menuRow.row();
 
-        menuRow.button("Cheat Blocks (" + HackusatedBlocks.allEntries().size + ")", Icon.defense, blocksDialog::show);
+        menuRow.button("Expedition Journal", Icon.map, journalDialog::show);
         if (cols == 1) menuRow.row();
 
-        menuRow.button("Toolbox & Codes", Icon.terminal, toolboxDialog::show);
+        menuRow.button("Cheat Blocks (" + HackusatedBlocks.allEntries().size + ")", Icon.defense, blocksDialog::show);
         menuRow.row();
+
+        menuRow.button("Toolbox & Codes", Icon.terminal, toolboxDialog::show);
+        if (cols == 1) menuRow.row();
 
         menuRow.button("World Options", Icon.settings, worldOptions::show)
             .disabled(b -> !Vars.state.isGame() || Vars.net.client());
-        if (cols == 1) menuRow.row();
+        menuRow.row();
 
         menuRow.button("Content Inspector", Icon.book, contentDialog::show);
-        menuRow.row();
-
-        menuRow.button("Command Palette (F7)", Icon.zoom, paletteDialog::show);
         if (cols == 1) menuRow.row();
 
-        menuRow.button("Profiles & Research", Icon.save, profilesDialog::show);
+        menuRow.button("Command Palette (F7)", Icon.zoom, paletteDialog::show);
         menuRow.row();
 
-        menuRow.button("Play Mode: " + PlayModePolicy.currentMode().title, Icon.admin, playModeDialog::show)
-            .colspan(cols).width(cols == 1 ? btnW : btnW * 2f + 6f);
+        menuRow.button("Profiles & Research", Icon.save, profilesDialog::show);
+        if (cols == 1) menuRow.row();
+
+        menuRow.button("Play Mode: " + PlayModePolicy.currentMode().title, Icon.admin, playModeDialog::show);
         menuRow.row();
 
         menuRow.button("Transform Unit", Icon.units, transformDialog::show)

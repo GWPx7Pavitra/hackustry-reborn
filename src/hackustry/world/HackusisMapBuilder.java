@@ -7,6 +7,7 @@ import arc.struct.*;
 import arc.util.*;
 import arc.util.noise.*;
 import hackustry.content.*;
+import hackustry.game.*;
 import mindustry.*;
 import mindustry.content.*;
 import mindustry.game.*;
@@ -22,6 +23,10 @@ public final class HackusisMapBuilder {
     private HackusisMapBuilder() {}
 
     public static void generateIntoWorld() {
+        generateIntoWorld(ExpeditionEngine.DEFAULT_ARCHIPELAGO_SEED);
+    }
+
+    public static void generateIntoWorld(long expeditionSeed) {
         Vars.world.beginMapLoad();
         Tiles tiles = Vars.world.resize(SIZE, SIZE);
         Rand rand = new Rand(9001);
@@ -129,6 +134,9 @@ public final class HackusisMapBuilder {
         ensureMinimumOre(tiles, HackusatedEnvironment.oreNullIngot, cx - 80, cy + 108, 5, cx, cy);
         ensureMinimumOre(tiles, HackusatedEnvironment.oreQuantumMatrix, cx - 108, cy + 80, 5, cx, cy);
 
+        // 7b. Seeded optional expedition sites (Refinery, Crashed Ship, Sealed Bunker) + side trails!
+        ExpeditionEngine.placeSeededSites(tiles, expeditionSeed);
+
         // 8. Place the central 4x4 Sharded Omega Core LAST on a verified-clear footprint.
         int coreSize = HackusatedBlocks.hackusatedCore.size;
         int coreOff = HackusisPlanetGenerator.footprintOffset(coreSize);
@@ -172,7 +180,8 @@ public final class HackusisMapBuilder {
         Vars.state.rules.winWave = 25;
         Vars.state.rules.tags.put("name", "Hackusis Archipelago");
         Vars.state.rules.tags.put("author", "Hackustry Reborn");
-        Vars.state.rules.tags.put("description", "360x360 5-biome exploration map with ALL 8 custom ores, ALL 6 liquid pools, Sentinel fortresses, and the NW Singularity Overlord Boss Citadel!");
+        Vars.state.rules.tags.put("description", "360x360 5-biome exploration map with ALL 8 custom ores, ALL 6 liquid pools, Sentinel fortresses, seeded expedition sites, and the NW Singularity Overlord Boss Citadel!");
+        ExpeditionEngine.persistToRules(Vars.state.rules);
         Vars.state.map = new Map(StringMap.of(
             "name", "Hackusis Archipelago",
             "author", "Hackustry Reborn",

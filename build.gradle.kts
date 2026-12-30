@@ -367,3 +367,17 @@ tasks.register<JavaExec>("testTerrainAndCheckpoints") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testExpedition") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for seeded Archipelago expedition sites, side trails, BFS reachability across a batch of 10 seeds, all 8 outpost capture combinations + direct NW route, live Citadel/Overlord mechanics, survey pulse fog-of-war gating, Refinery/Ship/Bunker interactions, and save/reload repeat-claim prevention."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("ExpeditionTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}
