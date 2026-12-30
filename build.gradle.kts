@@ -213,3 +213,17 @@ tasks.register<JavaExec>("testArchipelagoRoundtrip") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testWavesAndBosses") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for wave schedules, boss warnings, Archipelago single Overlord, and BossTracker lifecycle."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("WaveAndBossTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

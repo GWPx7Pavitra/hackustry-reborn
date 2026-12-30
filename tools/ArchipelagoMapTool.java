@@ -195,6 +195,7 @@ public final class ArchipelagoMapTool {
         MapIO.loadMap(map);
         MapCounts counts = inspectLoadedWorld("JAR_MAP", true);
         assertArchipelagoCounts("JAR_MAP", counts, false);
+        assertOverlordSpawnBinding("JAR_MAP", map.rules().spawns);
 
         runFortressRegressionChecks();
         System.out.println("VALIDATE_OK");
@@ -230,6 +231,7 @@ public final class ArchipelagoMapTool {
         SaveIO.load(saveFile);
         MapCounts after = inspectLoadedWorld("ROUND_RELOAD", true);
         assertArchipelagoCounts("ROUND_RELOAD", after, true);
+        assertOverlordSpawnBinding("ROUND_RELOAD", Vars.state.rules.spawns);
 
         Tile reloadedBuildTile = Vars.world.tiles.getn(buildX, buildY);
         assertTrue("Reloaded test block must persist", reloadedBuildTile.block() == Blocks.copperWall && reloadedBuildTile.team() == Team.sharded);
@@ -427,6 +429,19 @@ public final class ArchipelagoMapTool {
         } else {
             assertEquals(label + " distinct pool types", 6, c.pools.size());
         }
+    }
+
+    private static void assertOverlordSpawnBinding(String label, Seq<SpawnGroup> spawns) {
+        assertTrue(label + " spawns non-null", spawns != null);
+        int expectedPos = arc.math.geom.Point2.pack(72, 308);
+        int overlords = 0;
+        for (SpawnGroup g : spawns) {
+            if (g != null && g.type != null && "hackustry-reborn-singularity-overlord".equals(g.type.name)) {
+                overlords++;
+                assertEquals(label + " Overlord spawn pos", expectedPos, g.spawn);
+            }
+        }
+        assertEquals(label + " Overlord group count", 1, overlords);
     }
 
     private static void verifyFortressGates(String label, Tiles tiles, int cx, int cy, int wRad) {

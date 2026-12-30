@@ -55,14 +55,9 @@ public class HackusisPlanetGenerator extends PlanetGenerator {
         this.rand.setSeed(this.seed);
 
         int sectorId = sec != null ? sec.id : 0;
-        int difficulty = switch (sectorId) {
-            case 0 -> 1; // Quantum Landing
-            case 1 -> 3; // Chrono Canyons
-            case 2 -> 4; // Aether Bastion
-            case 3 -> 6; // Void Trench
-            case 4 -> 9; // Null Singularity
-            default -> Mathf.clamp(2 + (sectorId % 7), 2, 10);
-        };
+        int presetTier = sec != null && sec.preset != null ? presetTier(sec.preset) : -1;
+        int difficulty = resolveDifficulty(sec);
+        boolean isPreset = presetTier >= 0;
 
         // 1. Multi-biome terrain pass
         for (int x = 0; x < width; x++) {
@@ -75,15 +70,15 @@ public class HackusisPlanetGenerator extends PlanetGenerator {
                 Block wall = Blocks.air;
                 Block ov = Blocks.air;
 
-                if (sectorId == 0) {
+                if (isPreset && presetTier == 0) {
                     fl = biome > 0.58f ? HackusatedEnvironment.aetherSlate : HackusatedEnvironment.obsidianFloor;
-                } else if (sectorId == 1) {
+                } else if (isPreset && presetTier == 1) {
                     fl = biome > 0.55f ? HackusatedEnvironment.glitchShale : HackusatedEnvironment.chronoSand;
-                } else if (sectorId == 2) {
+                } else if (isPreset && presetTier == 2) {
                     fl = biome > 0.58f ? HackusatedEnvironment.singularityPlating : HackusatedEnvironment.aetherSlate;
-                } else if (sectorId == 3) {
+                } else if (isPreset && presetTier == 3) {
                     fl = biome > 0.58f ? HackusatedEnvironment.glitchShale : HackusatedEnvironment.voidBasalt;
-                } else if (sectorId == 4) {
+                } else if (isPreset && presetTier == 4) {
                     fl = biome > 0.50f ? HackusatedEnvironment.singularityPlating : HackusatedEnvironment.voidBasalt;
                 } else {
                     if (biome < 0.3f) fl = HackusatedEnvironment.obsidianFloor;
@@ -95,16 +90,16 @@ public class HackusisPlanetGenerator extends PlanetGenerator {
 
                 // Liquid pools
                 if (poolNoise < 0.24f) {
-                    fl = pickPool(sectorId, biome);
+                    fl = pickPool(isPreset ? presetTier : -1, biome);
                 } else if (elev > 0.74f) {
                     wall = fl.wall != null ? fl.wall : HackusatedEnvironment.obsidianWall;
                 } else if (rand.chance(0.015)) {
-                    wall = pickProp(sectorId);
+                    wall = pickProp(isPreset ? presetTier : (difficulty >= 6 ? 3 : 0));
                 }
 
                 // Mineable ores (starter vanilla + all custom ores scaled by sector tier!)
                 if (wall == Blocks.air && !fl.isLiquid) {
-                    ov = pickOre(x, y, sectorId, difficulty);
+                    ov = pickOre(x, y, isPreset ? presetTier : -1, difficulty);
                 }
 
                 tiles.set(x, y, new Tile(x, y, fl, ov, wall));
@@ -112,33 +107,34 @@ public class HackusisPlanetGenerator extends PlanetGenerator {
         }
 
         // 2. Carve & place Player Core Landing Zone (SW-ish or Center-South)
+        int layoutTier = isPreset ? presetTier : -1;
         int cx = width / 2;
-        int cy = sectorId >= 3 ? Math.max(26, height / 6) : height / 2;
+        int cy = (isPreset ? presetTier >= 3 : difficulty >= 6) ? Math.max(26, height / 6) : height / 2;
         clearPad(tiles, cx, cy, 18, HackusatedEnvironment.singularityPlating);
-        placeStarterResources(tiles, cx, cy, sectorId);
+        placeStarterResources(tiles, cx, cy, layoutTier);
 
         Tile coreTile = tiles.getn(cx, cy);
-        CoreBlockStartHelper.placePlayerCore(coreTile, sectorId);
+        CoreBlockStartHelper.placePlayerCore(coreTile, layoutTier);
 
         // 3. Enemy Spawns & Breachable Sentinel Security Fortresses!
         int ex = cx;
-        int ey = Math.min(height - 26, cy + (sectorId >= 3 ? height * 2 / 3 : height / 3));
+        int ey = Math.min(height - 26, cy + ((isPreset ? presetTier >= 3 : difficulty >= 6) ? height * 2 / 3 : height / 3));
         clearPad(tiles, ex, ey, 16, HackusatedEnvironment.singularityPlating);
 
-        if (sectorId == 0) {
+        if (isPreset && presetTier == 0) {
             // Sector 1: Easy spawn north + 1 derelict ruin cache NE to encourage scouting!
             tiles.getn(ex, ey).setOverlay(Blocks.spawn);
             buildRuinedCache(tiles, Math.min(width - 20, cx + 48), Math.min(height - 20, cy + 36), false);
-        } else if (sectorId == 1 || sectorId == 2) {
+        } else if (isPreset && (presetTier == 1 || presetTier == 2)) {
             // Sectors 2 & 3: Enemy spawn + guarded Sentinel Outpost protecting high-tier ore vault!
             tiles.getn(ex, ey).setOverlay(Blocks.spawn);
             tiles.getn(Math.max(18, cx - 44), ey).setOverlay(Blocks.spawn);
             buildSentinelFortress(tiles, Math.min(width - 24, cx + 44), cy + 28, difficulty, false);
-        } else if (sectorId == 3) {
+        } else if (isPreset && presetTier == 3) {
             // Sector 4 (Void Trench): Attack sector with Sentinel outpost & enemy core + Void Plasma moat!
             buildSentinelFortress(tiles, ex, ey, difficulty, false);
             buildSentinelFortress(tiles, Math.max(24, cx - 46), Math.min(height - 24, cy + 56), difficulty - 1, false);
-        } else if (sectorId == 4) {
+        } else if (isPreset && presetTier == 4) {
             // Sector 5 (Null Singularity): Boss Citadel protecting Null Ingot & Quantum Matrix!
             buildSentinelFortress(tiles, ex, ey, difficulty, true);
             buildSentinelFortress(tiles, Math.max(24, cx - 44), ey - 10, 7, false);
@@ -371,34 +367,115 @@ public class HackusisPlanetGenerator extends PlanetGenerator {
         }
     }
 
-    /** Build escalating custom security & boss waves per sector difficulty! */
-    public static Seq<SpawnGroup> buildWaves(int sectorId) {
+    /** Returns the clamped spawn marker Y coordinate placed north of a Sentinel Fortress. */
+    public static int fortressSpawnY(int tilesHeight, int cy, boolean bossCitadel) {
+        int rad = bossCitadel ? 18 : 12;
+        int wRad = bossCitadel ? 14 : 10;
+        int minY = wRad + 1;
+        int maxY = tilesHeight - Math.max(wRad + 3, rad + 3);
+        int clampedCy = clampCenter(cy, minY, maxY);
+        return clampedCy + rad + 2;
+    }
+
+    /** Resolves wave tier (0..4) directly from a SectorPreset, or -1 if null. */
+    public static int presetTier(SectorPreset preset) {
+        if (preset == null) return -1;
+        if (preset == HackusatedPlanets.quantumLanding) return 0;
+        if (preset == HackusatedPlanets.chronoCanyons) return 1;
+        if (preset == HackusatedPlanets.aetherBastion) return 2;
+        if (preset == HackusatedPlanets.voidTrench) return 3;
+        if (preset == HackusatedPlanets.nullSingularity) return 4;
+        return tierForDifficulty(Mathf.clamp(Math.round(preset.difficulty), 1, 10));
+    }
+
+    /** Resolves gameplay difficulty (1..10) from the sector's actual preset first, falling back to numbered sector ID. */
+    public static int resolveDifficulty(Sector sec) {
+        if (sec != null && sec.preset != null) {
+            if (sec.preset == HackusatedPlanets.quantumLanding) return 1;
+            if (sec.preset == HackusatedPlanets.chronoCanyons) return 3;
+            if (sec.preset == HackusatedPlanets.aetherBastion) return 4;
+            if (sec.preset == HackusatedPlanets.voidTrench) return 6;
+            if (sec.preset == HackusatedPlanets.nullSingularity) return 9;
+            return Mathf.clamp(Math.round(sec.preset.difficulty), 1, 10);
+        }
+        if (sec == null) return 1;
+        return Mathf.clamp(2 + (sec.id % 7), 2, 10);
+    }
+
+    public static int tierForDifficulty(int diff) {
+        if (diff <= 2) return 0;
+        if (diff <= 3) return 1;
+        if (diff <= 5) return 2;
+        if (diff <= 7) return 3;
+        return 4;
+    }
+
+    /** Resolves wave schedule tier (0..4) from actual preset if present, or numbered sector difficulty otherwise. */
+    public static int resolveWaveTier(Sector sec) {
+        if (sec != null && sec.preset != null) return presetTier(sec.preset);
+        if (sec == null) return 0;
+        return tierForDifficulty(resolveDifficulty(sec));
+    }
+
+    /** Build escalating custom security & boss waves per sector difficulty tier (0..4). */
+    public static Seq<SpawnGroup> buildWaves(int tier) {
         Seq<SpawnGroup> waves = new Seq<>();
         waves.add(new SpawnGroup(UnitTypes.dagger) {{ begin = 0; end = 12; spacing = 1; unitAmount = 3; unitScaling = 1.5f; }});
         waves.add(new SpawnGroup(UnitTypes.flare) {{ begin = 2; end = 16; spacing = 2; unitAmount = 2; unitScaling = 1.5f; }});
 
-        if (sectorId >= 1) {
+        if (tier >= 1) {
             waves.add(new SpawnGroup(UnitTypes.mace) {{ begin = 3; spacing = 2; unitAmount = 3; unitScaling = 2f; }});
             waves.add(new SpawnGroup(UnitTypes.fortress) {{ begin = 6; spacing = 3; unitAmount = 2; unitScaling = 1.5f; }});
-            // Mini-Boss Warden Prime!
+            // Mini-Boss Warden Prime! (displayed wave 10, 15, ...)
             waves.add(new SpawnGroup(HackusatedUnits.wardenPrime) {{ begin = 9; spacing = 5; unitAmount = 1; shields = 2_000_000f; }});
         }
-        if (sectorId >= 2) {
+        if (tier >= 2) {
             waves.add(new SpawnGroup(UnitTypes.eclipse) {{ begin = 8; spacing = 4; unitAmount = 2; unitScaling = 1f; }});
             waves.add(new SpawnGroup(UnitTypes.corvus) {{ begin = 12; spacing = 5; unitAmount = 1; unitScaling = 1f; }});
         }
-        if (sectorId >= 3) {
+        if (tier >= 3) {
             waves.add(new SpawnGroup(UnitTypes.toxopid) {{ begin = 10; spacing = 4; unitAmount = 2; }});
-            // Boss II: Abyssal Archon!
+            // Boss II: Abyssal Archon! (displayed wave 15, 21, ...)
             waves.add(new SpawnGroup(HackusatedUnits.abyssalArchon) {{ begin = 14; spacing = 6; unitAmount = 1; shields = 10_000_000f; }});
         }
-        if (sectorId >= 4) {
+        if (tier >= 4) {
             waves.add(new SpawnGroup(HackusatedUnits.wardenPrime) {{ begin = 8; spacing = 4; unitAmount = 2; shields = 5_000_000f; }});
             waves.add(new SpawnGroup(HackusatedUnits.abyssalArchon) {{ begin = 12; spacing = 5; unitAmount = 1; shields = 20_000_000f; }});
-            // Final Boss III: Singularity Overlord!
+            // Final Boss III: Singularity Overlord! (displayed wave 19, 27, ...)
             waves.add(new SpawnGroup(HackusatedUnits.singularityOverlord) {{ begin = 18; spacing = 8; unitAmount = 1; shields = 100_000_000f; }});
         }
         return waves;
+    }
+
+    /** Formats displayed boss waves (1..maxWave) directly from a SpawnGroup schedule so guide & alerts agree. */
+    public static String describeBossWaves(Seq<SpawnGroup> spawns, int maxWave) {
+        if (spawns == null || maxWave < 1) return "None";
+        OrderedMap<UnitType, IntSeq> wavesByBoss = new OrderedMap<>();
+        for (int w = 1; w <= maxWave; w++) {
+            for (SpawnGroup g : spawns) {
+                if (g == null || !hackustry.game.BossTracker.isBossType(g.type)) continue;
+                if (g.getSpawned(w - 1) <= 0) continue;
+                IntSeq list = wavesByBoss.get(g.type);
+                if (list == null) {
+                    list = new IntSeq();
+                    wavesByBoss.put(g.type, list);
+                }
+                if (list.isEmpty() || list.peek() != w) list.add(w);
+            }
+        }
+        if (wavesByBoss.isEmpty()) return "None";
+        StringBuilder sb = new StringBuilder();
+        for (UnitType type : wavesByBoss.orderedKeys()) {
+            IntSeq ws = wavesByBoss.get(type);
+            if (sb.length() > 0) sb.append("; ");
+            sb.append(type.localizedName).append(" (w");
+            for (int i = 0; i < ws.size; i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(ws.get(i));
+            }
+            sb.append(")");
+        }
+        return sb.toString();
     }
 
     /** Small inner helper keeping player core placement clean. */

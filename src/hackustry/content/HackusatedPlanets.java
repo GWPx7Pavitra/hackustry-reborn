@@ -61,7 +61,9 @@ public final class HackusatedPlanets {
                 r.placeRangeCheck = false;
                 r.hideSpawns = false;
                 r.coreDestroyClear = true;
-                r.spawns = HackusisPlanetGenerator.buildWaves(0);
+                if (r.spawns == null || r.spawns.isEmpty()) {
+                    r.spawns = HackusisPlanetGenerator.buildWaves(HackusisPlanetGenerator.resolveWaveTier(r.sector));
+                }
             };
         }};
 

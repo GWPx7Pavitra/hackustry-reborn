@@ -3,6 +3,7 @@ package hackustry.ui;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
 import hackustry.content.*;
+import hackustry.world.*;
 import mindustry.*;
 import mindustry.game.*;
 import mindustry.gen.*;
@@ -67,11 +68,11 @@ public class CampaignGuideDialog extends BaseDialog {
 
     private void buildSectors(float width) {
         String[][] rows = {
-            {"1. Quantum Landing", "Diff 1 | Wave 10", "Hackium, Aether Crystal, Hyper Coolant, Molten Hackium", "Light waves + NE derelict ruin cache", "quantum-landing"},
-            {"2. Chrono Canyons", "Diff 3 | Wave 15", "Chronos Shard, Glitch Dust, Chrono Fluid", "Guarded Sentinel outpost + Warden Prime boss!", "chrono-canyons"},
-            {"3. Aether Bastion", "Diff 4 | Wave 18", "Omega Alloy, Omega Serum springs", "Heavy air/ground raids + Sentinel outpost", "aether-bastion"},
-            {"4. Void Trench", "Diff 6 | Attack", "Voidite, Void Plasma, Null Sludge hazards", "Twin Sentinel fortresses + Abyssal Archon boss!", "void-trench"},
-            {"5. Null Singularity", "Diff 9 | Final Citadel", "Null Ingot, Quantum Matrix", "Multi-layered Sentinel Citadel + Singularity Overlord!", "null-singularity"}
+            {"1. Quantum Landing", "Diff 1 | Win Wave 10", "Hackium, Aether Crystal, Hyper Coolant, Molten Hackium", "Light waves + NE derelict ruin cache"},
+            {"2. Chrono Canyons", "Diff 3 | Win Wave 15", "Chronos Shard, Glitch Dust, Chrono Fluid", "Guarded Sentinel outpost + boss raids"},
+            {"3. Aether Bastion", "Diff 4 | Win Wave 18", "Omega Alloy, Omega Serum springs", "Heavy air/ground raids + Sentinel outpost"},
+            {"4. Void Trench", "Diff 6 | Attack", "Voidite, Void Plasma, Null Sludge hazards", "Twin Sentinel fortresses + attack-mode boss raids"},
+            {"5. Null Singularity", "Diff 9 | Attack (Citadel)", "Null Ingot, Quantum Matrix", "Multi-layered Sentinel Citadel + full boss escalation"}
         };
         SectorPreset[] presets = {
             HackusatedPlanets.quantumLanding,
@@ -83,6 +84,9 @@ public class CampaignGuideDialog extends BaseDialog {
 
         for (int i = 0; i < rows.length; i++) {
             SectorPreset sp = presets[i];
+            int tier = HackusisPlanetGenerator.presetTier(sp);
+            int guideMaxWave = sp.captureWave > 0 ? sp.captureWave : 25;
+            String bossWaves = HackusisPlanetGenerator.describeBossWaves(HackusisPlanetGenerator.buildWaves(tier), guideMaxWave);
             boolean unlocked = sp.sector != null && sp.sector.unlocked();
             boolean captured = sp.sector != null && sp.sector.isCaptured();
             String badge = captured ? "[lime]CAPTURED[]" : (unlocked || sp.alwaysUnlocked ? "[accent]UNLOCKED[]" : "[gray]LOCKED[]");
@@ -94,11 +98,12 @@ public class CampaignGuideDialog extends BaseDialog {
             info.left();
             info.add("[accent]" + rows[i][0] + "[]   " + badge + "   [gold]" + rows[i][1] + "[]").left().row();
             info.add("[lightgray]Resources:[] " + rows[i][2]).left().wrap().width(width - 40f).padTop(3f).row();
-            info.add("[gray]Threat: " + rows[i][3] + "[]").left().wrap().width(width - 40f).padTop(2f);
+            info.add("[gray]Threat: " + rows[i][3] + "[]").left().wrap().width(width - 40f).padTop(2f).row();
+            info.add("[scarlet]Boss Waves (1-" + guideMaxWave + "):[] [lightgray]" + bossWaves + "[]").left().wrap().width(width - 40f).padTop(2f);
             card.add(info).growX().left();
             body.add(card).width(width).padBottom(6f).row();
         }
-        body.add("[gray]Also explore the standalone 360x360 'Hackusis Archipelago' map in Play -> Custom Game -> Maps![]")
+        body.add("[gray]Also explore the standalone 360x360 'Hackusis Archipelago' map in Play -> Custom Game -> Maps! (Win Wave 25; 1 Singularity Overlord from the NW approach at wave 19.)[]")
             .padTop(8f).wrap().width(width).center().row();
     }
 

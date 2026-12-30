@@ -533,8 +533,9 @@ public final class HackusatedBlocks {
                     @Override public void buildConfiguration(Table t) {
                         if (Vars.net.client()) return;
                         t.button("Spawn Wave", Icon.play, () -> {
+                            int sentWave = Vars.state.wave;
                             Vars.logic.runWave();
-                            UiHelper.toastOk("Spawned wave " + Vars.state.wave);
+                            UiHelper.toastOk("Spawned wave " + sentWave);
                         }).size(160f, 42f);
                     }
                 };

@@ -102,8 +102,9 @@ public class WorldOptionsDialog extends BaseDialog {
             actions.defaults().size(160f, 44f).pad(3f);
 
             actions.button("Spawn Wave", Icon.play, () -> {
+                int sentWave = Vars.state.wave;
                 Vars.logic.runWave();
-                UiHelper.toastOk("Spawned wave " + Vars.state.wave);
+                UiHelper.toastOk("Spawned wave " + sentWave);
             });
             actions.button("Fill Cores", Icon.box, () -> {
                 fillCores();
@@ -140,6 +141,7 @@ public class WorldOptionsDialog extends BaseDialog {
                 try {
                     int w = Math.max(1, Integer.parseInt(wField.getText()));
                     Vars.state.wave = w;
+                    hackustry.HackustryMod.onWaveJumped();
                     UiHelper.toastOk("Wave set to " + w);
                 } catch (NumberFormatException ignored) {}
             }).size(72f, 36f).padLeft(6f);

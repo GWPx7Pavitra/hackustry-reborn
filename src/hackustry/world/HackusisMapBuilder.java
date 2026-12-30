@@ -97,7 +97,9 @@ public final class HackusisMapBuilder {
         HackusisPlanetGenerator.buildSentinelFortress(tiles, cx - 108, cy - 108, 7, false); // SW Void Outpost
 
         // 5. Colossal NW Final Boss Citadel (Singularity Overlord fortress!)
-        HackusisPlanetGenerator.buildSentinelFortress(tiles, cx - 108, cy + 108, 9, true);
+        int nwCx = cx - 108;
+        int nwCy = cy + 108;
+        HackusisPlanetGenerator.buildSentinelFortress(tiles, nwCx, nwCy, 9, true);
         HackusisPlanetGenerator.stampOrePatch(tiles, cx - 80, cy + 108, 5, HackusatedEnvironment.oreNullIngot);
         HackusisPlanetGenerator.stampOrePatch(tiles, cx - 108, cy + 80, 5, HackusatedEnvironment.oreQuantumMatrix);
 
@@ -149,7 +151,24 @@ public final class HackusisMapBuilder {
         Vars.state.rules.staticFog = true;
         Vars.state.rules.lighting = true;
         Vars.state.rules.ambientLight = Color.valueOf("1b2236b0");
-        Vars.state.rules.spawns = HackusisPlanetGenerator.buildWaves(4);
+        int nwSpawnY = HackusisPlanetGenerator.fortressSpawnY(SIZE, nwCy, true);
+        Tile nwSpawnTile = tiles.getn(nwCx, nwSpawnY);
+        if (nwSpawnTile.overlay() != Blocks.spawn) {
+            throw new IllegalStateException("Expected NW Citadel spawn marker at (" + nwCx + "," + nwSpawnY + ")");
+        }
+        Seq<SpawnGroup> spawns = HackusisPlanetGenerator.buildWaves(4);
+        int boundOverlords = 0;
+        for (SpawnGroup group : spawns) {
+            if (group.type == HackusatedUnits.singularityOverlord) {
+                // Standard Archipelago binds the Overlord to the single NW Citadel approach marker.
+                group.spawn = nwSpawnTile.pos();
+                boundOverlords++;
+            }
+        }
+        if (boundOverlords != 1) {
+            throw new IllegalStateException("Expected 1 Singularity Overlord group on Archipelago, got " + boundOverlords);
+        }
+        Vars.state.rules.spawns = spawns;
         Vars.state.rules.winWave = 25;
         Vars.state.rules.tags.put("name", "Hackusis Archipelago");
         Vars.state.rules.tags.put("author", "Hackustry Reborn");

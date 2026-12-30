@@ -6,11 +6,15 @@ import arc.input.*;
 import arc.scene.event.*;
 import arc.scene.ui.*;
 import arc.scene.ui.layout.*;
+import arc.struct.*;
 import arc.util.*;
 import hackustry.content.*;
 import hackustry.features.*;
+import hackustry.game.*;
 import hackustry.ui.*;
 import mindustry.*;
+import mindustry.core.*;
+import mindustry.game.*;
 import mindustry.game.EventType.*;
 import mindustry.gen.*;
 import mindustry.mod.*;
@@ -24,12 +28,46 @@ public class HackustryMod extends Mod {
     private static final String BOSS_HUD_NAME = "hackustry-reborn-boss-hud";
     private static final String TIME_HUD_NAME = "hackustry-reborn-time-hud";
 
+    private static final int MAX_VISIBLE_BOSS_ROWS = 5;
+
+    private static final BossTracker bossTracker = new BossTracker();
+    private static final WaveWarningController waveWarnings = new WaveWarningController();
+
     private HackustryDialog mainDialog;
-    private Unit activeBoss;
-    private Label bossNameLabel;
-    private Label bossHpLabel;
+    private Table bossCard;
+    private Table bossListTable;
+    private final Seq<BossRow> bossRows = new Seq<>();
+    private Label bossOverflowLabel;
+
+    private static final class BossRow {
+        final Unit unit;
+        final Label nameLabel;
+        final Label hpLabel;
+        final Label shieldLabel;
+
+        BossRow(Unit unit, Label nameLabel, Label hpLabel, Label shieldLabel) {
+            this.unit = unit;
+            this.nameLabel = nameLabel;
+            this.hpLabel = hpLabel;
+            this.shieldLabel = shieldLabel;
+        }
+    }
+
+    public static BossTracker bossTracker() {
+        return bossTracker;
+    }
+
+    public static void onWaveJumped() {
+        waveWarnings.reset();
+    }
 
     public HackustryMod() {
+        waveWarnings.setSink((message, wave, immediate) -> {
+            if (Vars.headless) return;
+            UiHelper.toastWarn(message);
+            if (Sounds.acceleratorCharge != null) Sounds.acceleratorCharge.play(0.9f);
+        });
+
         Events.on(ClientLoadEvent.class, e -> {
             if (Vars.headless) return;
             try {
@@ -42,33 +80,31 @@ public class HackustryMod extends Mod {
             }
         });
 
-        Events.on(WorldLoadEvent.class, e -> {
-            HackustryFeatures.onWorldReset();
-            activeBoss = null;
+        Events.on(WorldLoadEvent.class, e -> clearWorldState());
+        Events.on(ResetEvent.class, e -> clearWorldState());
+        Events.on(SaveLoadEvent.class, e -> clearWorldState());
+        Events.on(StateChangeEvent.class, e -> {
+            if (e.to == GameState.State.menu) {
+                clearWorldState();
+            }
         });
-        Events.on(ResetEvent.class, e -> {
-            HackustryFeatures.onWorldReset();
-            activeBoss = null;
+        Events.on(UnitDestroyEvent.class, e -> {
+            if (Vars.headless || e.unit == null) return;
+            if (bossTracker.isBoss(e.unit)) {
+                bossTracker.unregisterEncounterBoss(e.unit);
+                updateActiveBosses();
+            }
+        });
+        Events.on(UnitChangeEvent.class, e -> {
+            if (Vars.headless) return;
+            updateActiveBosses();
         });
 
-        // Epic Boss Wave & Sector Capture Alerts!
+        // Synchronous capture: WaveEvent fires after Logic.runWave() increments Vars.state.wave.
         Events.on(WaveEvent.class, e -> {
             if (Vars.headless || !Vars.state.isGame()) return;
-            Core.app.post(() -> {
-                if (Vars.state.rules != null && Vars.state.rules.spawns != null) {
-                    int w = Vars.state.wave;
-                    for (var group : Vars.state.rules.spawns) {
-                        if (!group.canSpawn(w)) continue;
-                        if (group.type == HackusatedUnits.singularityOverlord
-                            || group.type == HackusatedUnits.abyssalArchon
-                            || group.type == HackusatedUnits.wardenPrime) {
-                            UiHelper.toastWarn("BOSS INCOMING: " + group.type.localizedName + " (Wave " + w + ")!");
-                            if (Sounds.acceleratorCharge != null) Sounds.acceleratorCharge.play(0.9f);
-                            break;
-                        }
-                    }
-                }
-            });
+            int spawnedWave = Vars.state.wave - 1;
+            waveWarnings.onWaveSpawned(spawnedWave);
         });
 
         Events.on(SectorCaptureEvent.class, e -> {
@@ -79,9 +115,18 @@ public class HackustryMod extends Mod {
         Events.run(Trigger.update, () -> {
             if (Vars.headless) return;
             HackustryFeatures.update();
-            updateActiveBoss();
+            boolean customPaused = !Vars.net.active() && HackustryFeatures.timeSpeed <= 0f;
+            waveWarnings.update(customPaused);
+            updateActiveBosses();
             handleHotkey();
         });
+    }
+
+    private void clearWorldState() {
+        HackustryFeatures.onWorldReset();
+        bossTracker.clear();
+        waveWarnings.reset();
+        rebuildBossRows();
     }
 
     @Override
@@ -177,32 +222,94 @@ public class HackustryMod extends Mod {
         Log.info("[Hackustry Reborn v5.0.0] Loaded (" + HackusatedBlocks.allEntries().size + " blocks, " + HackusatedUnits.all.size + " ships/bosses).");
     }
 
-    private void updateActiveBoss() {
-        if (!Vars.state.isGame() || Vars.player == null) {
-            activeBoss = null;
+    private void updateActiveBosses() {
+        if (!Vars.state.isGame()) {
+            if (!bossTracker.activeBosses().isEmpty() || !bossRows.isEmpty()) {
+                bossTracker.clear();
+                rebuildBossRows();
+            }
             return;
         }
-        Unit best = null;
-        float bestMax = 0f;
-        for (Unit u : Groups.unit) {
-            if (u == null || u.dead() || u.team() == Vars.player.team()) continue;
-            if (u.maxHealth() >= 10_000_000f && u.maxHealth() > bestMax) {
-                bestMax = u.maxHealth();
-                best = u;
-            }
+        Team playerTeam = Vars.player != null
+            ? Vars.player.team()
+            : (Vars.state.rules != null ? Vars.state.rules.defaultTeam : Team.sharded);
+        boolean changed = bossTracker.update(playerTeam);
+        if (changed) {
+            rebuildBossRows();
         }
-        activeBoss = best;
-        if (best != null && bossNameLabel != null && bossHpLabel != null) {
-            bossNameLabel.setText("[scarlet]" + best.type().localizedName.toUpperCase() + "[]");
-            bossHpLabel.setText(formatHp(best.health()) + " / " + formatHp(best.maxHealth())
-                + (best.shield() > 0f ? "   [accent]+" + formatHp(best.shield()) + " shield[]" : ""));
+        for (BossRow row : bossRows) {
+            Unit u = row.unit;
+            if (!BossTracker.isHostileAlive(u, playerTeam)) continue;
+            row.nameLabel.setText("[scarlet]" + u.type().localizedName.toUpperCase() + "[]");
+            row.hpLabel.setText(BossTracker.formatHp(u.health()) + " / " + BossTracker.formatHp(u.maxHealth()) + " HP");
+            float shield = u.shield();
+            if (shield > 0f) {
+                float maxShield = Math.max(shield, bossTracker.maxObservedShield(u));
+                row.shieldLabel.setText("[accent]Shield " + BossTracker.formatHp(shield) + " / " + BossTracker.formatHp(maxShield) + "[]");
+            } else {
+                row.shieldLabel.setText("");
+            }
         }
     }
 
-    private static String formatHp(float v) {
-        if (v >= 1_000_000f) return Strings.fixed(v / 1_000_000f, 1) + "M";
-        if (v >= 1_000f) return Strings.fixed(v / 1_000f, 1) + "K";
-        return Strings.fixed(v, 0);
+    private void rebuildBossRows() {
+        if (bossListTable == null) return;
+        bossListTable.clear();
+        bossRows.clear();
+        bossOverflowLabel = null;
+
+        Seq<Unit> bosses = bossTracker.activeBosses();
+        if (bosses.isEmpty()) return;
+
+        float barWidth = Vars.mobile ? 260f : 380f;
+        int shown = Math.min(bosses.size, MAX_VISIBLE_BOSS_ROWS);
+        for (int i = 0; i < shown; i++) {
+            final Unit boss = bosses.get(i);
+            Table entry = new Table();
+            entry.defaults().padBottom(1f);
+            Label nameLbl = entry.add("[scarlet]" + boss.type().localizedName.toUpperCase() + "[]").get();
+            entry.row();
+            Bar hpBar = new Bar(
+                () -> BossTracker.isHostileAlive(boss, currentPlayerTeam()) ? BossTracker.formatHp(boss.health()) + " HP" : "",
+                () -> Color.valueOf("ff2e55"),
+                () -> (!BossTracker.isHostileAlive(boss, currentPlayerTeam()) || boss.maxHealth() <= 0f)
+                    ? 0f
+                    : Math.max(0f, Math.min(1f, boss.health() / boss.maxHealth()))
+            );
+            entry.add(hpBar).size(barWidth, 18f).row();
+            Label hpLbl = entry.add("").fontScale(0.8f).get();
+            entry.row();
+
+            Bar shieldBar = new Bar(
+                () -> {
+                    if (!BossTracker.isHostileAlive(boss, currentPlayerTeam()) || boss.shield() <= 0f) return "";
+                    return "Shield " + BossTracker.formatHp(boss.shield());
+                },
+                () -> Color.valueOf("3df5e6"),
+                () -> {
+                    if (!BossTracker.isHostileAlive(boss, currentPlayerTeam()) || boss.shield() <= 0f) return 0f;
+                    float maxS = Math.max(boss.shield(), bossTracker.maxObservedShield(boss));
+                    return maxS <= 0f ? 0f : Math.max(0f, Math.min(1f, boss.shield() / maxS));
+                }
+            );
+            Table shieldWrap = new Table();
+            shieldWrap.add(shieldBar).size(barWidth, 12f).row();
+            Label shieldLbl = shieldWrap.add("").fontScale(0.75f).get();
+            shieldWrap.visible(() -> BossTracker.isHostileAlive(boss, currentPlayerTeam()) && boss.shield() > 0f);
+            entry.add(shieldWrap).row();
+
+            bossListTable.add(entry).padBottom(i + 1 < shown ? 6f : 0f).row();
+            bossRows.add(new BossRow(boss, nameLbl, hpLbl, shieldLbl));
+        }
+        if (bosses.size > shown) {
+            bossOverflowLabel = bossListTable.add("[lightgray]+" + (bosses.size - shown) + " more active boss(es)[]").fontScale(0.8f).padTop(3f).get();
+        }
+    }
+
+    private Team currentPlayerTeam() {
+        return Vars.player != null
+            ? Vars.player.team()
+            : (Vars.state.rules != null ? Vars.state.rules.defaultTeam : Team.sharded);
     }
 
     private void injectBossHud() {
@@ -213,21 +320,14 @@ public class HackustryMod extends Mod {
         holder.setFillParent(true);
         holder.touchable = Touchable.disabled;
         holder.top().marginTop(Vars.mobile ? 56f : 14f);
-        holder.visible(() -> Vars.state.isGame() && activeBoss != null && !activeBoss.dead());
+        holder.visible(() -> Vars.state.isGame() && !bossTracker.activeBosses().isEmpty());
 
-        Table card = new Table(Tex.pane);
-        card.margin(6f);
-        bossNameLabel = card.add("").padBottom(2f).get();
-        card.row();
-        Bar hpBar = new Bar(
-            () -> activeBoss == null ? "" : formatHp(activeBoss.health()) + " HP",
-            () -> Color.valueOf("ff2e55"),
-            () -> activeBoss == null || activeBoss.maxHealth() <= 0f ? 0f : activeBoss.health() / activeBoss.maxHealth()
-        );
-        card.add(hpBar).size(Vars.mobile ? 260f : 380f, 20f).row();
-        bossHpLabel = card.add("").fontScale(0.85f).padTop(2f).get();
+        bossCard = new Table(Tex.pane);
+        bossCard.margin(6f);
+        bossListTable = new Table();
+        bossCard.add(bossListTable);
 
-        holder.add(card);
+        holder.add(bossCard);
         Vars.ui.hudGroup.addChild(holder);
     }
 
