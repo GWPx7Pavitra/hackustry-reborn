@@ -583,7 +583,11 @@ public final class HackusatedBlocks {
                             Groups.unit.each(u -> {
                                 if (u != null && u.team() != team && !u.dead() && u.within(x, y, 280f)) enemies.add(u);
                             });
-                            for (Unit u : enemies) u.team(team);
+                            for (Unit u : enemies) {
+                                if (!BossEncounterController.interceptInstantCheat(u, "Mind-Control Beacon", team)) {
+                                    u.team(team);
+                                }
+                            }
                         }
                     }
                     @Override public void draw() {
@@ -652,7 +656,11 @@ public final class HackusatedBlocks {
                             if (!PlayModePolicy.requireAllowed(PlayModePolicy.Action.WORLD_CHEATS)) return;
                             Seq<Unit> enemies = new Seq<>();
                             Groups.unit.each(u -> { if (u != null && u.team() != team && !u.dead()) enemies.add(u); });
-                            for (Unit u : enemies) u.kill();
+                            for (Unit u : enemies) {
+                                if (!BossEncounterController.interceptInstantCheat(u, "Doomsday Kill Switch", team)) {
+                                    u.kill();
+                                }
+                            }
                             UiHelper.toastOk("Vaporized " + enemies.size + " enemies!");
                         }).size(180f, 42f);
                     }
@@ -1868,7 +1876,11 @@ public final class HackusatedBlocks {
                 Groups.unit.each(u -> {
                     if (u != null && !u.dead() && u.team() != target && u.within(x, y, 56f)) near.add(u);
                 });
-                for (Unit u : near) u.team(target);
+                for (Unit u : near) {
+                    if (!BossEncounterController.interceptInstantCheat(u, "Team Changer Pad", target)) {
+                        u.team(target);
+                    }
+                }
             }
         }
 

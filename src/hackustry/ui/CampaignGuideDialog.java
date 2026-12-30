@@ -102,10 +102,12 @@ public class CampaignGuideDialog extends BaseDialog {
             "500M HP | 2500 Armor | 200M Shield | Twin 2.5M annihilation rails + homing volleys + 400K lightning!"
         };
         String[] tips = {
-            "Counter: Omega Core + Aegis Dome + Oblivion Turret / Omega Prime",
-            "Counter: One-Shot Delete Cannon + Mind-Control Beacon + Void Reaper",
-            "Counter: Hyperion Nexus Core + Omega Meltdown + Singularity Titan"
+            "Phases: Directional shield -> EMP drones (<70%) -> narrowing charged beam (interruptible!).",
+            "Phases: Teleport ring + plasma pools + 2 healing pylons (standalone mode if 0 pylons!).",
+            "Phases: Orbital strikes (>75%) -> Reinforcements (75%) -> Gravity wells (50%) -> Weak points (25%)."
         };
+        body.add("[gold]Campaign note: Instant-delete and permanent mind-control blocks convert to a 4s stagger/interrupt on bosses (full cheats preserved in Unrestricted).[]")
+            .left().wrap().width(width).padBottom(6f).row();
 
         for (int i = 0; i < bosses.length; i++) {
             final UnitType boss = bosses[i];
@@ -126,8 +128,9 @@ public class CampaignGuideDialog extends BaseDialog {
                     UiHelper.toastWarn("Only available in SP/Host game.");
                     return;
                 }
-                boss.spawn(Team.crux, Vars.player.x() + 180f, Vars.player.y() + 180f);
-                UiHelper.toastWarn("WARNING: Spawned " + boss.localizedName + "!");
+                Unit spawned = boss.spawn(Team.crux, Vars.player.x() + 180f, Vars.player.y() + 180f);
+                BossEncounterController.markPracticeSpawn(spawned);
+                UiHelper.toastWarn("PRACTICE SPAWN: " + boss.localizedName + " (no campaign victory reward).");
             }).size(110f, 44f).disabled(b -> !PlayModePolicy.isAllowed(PlayModePolicy.Action.SPAWN_BOSS) || !Vars.state.isGame() || Vars.net.client());
 
             body.add(card).width(width).padBottom(8f).row();

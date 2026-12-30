@@ -409,3 +409,17 @@ tasks.register<JavaExec>("testSectorMissions") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testBossEncounters") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for Warden Prime, Abyssal Archon (pylons + standalone), Singularity Overlord single-hit multi-threshold crossings (0/3 and 3/3 outposts), mid-charge save/reload, simultaneous bosses, death-during-transition cleanup, captured boss cleanup, Campaign instant-cheat stagger conversion vs Unrestricted full cheat, and practice-spawn reward exclusion."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("BossEncounterTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

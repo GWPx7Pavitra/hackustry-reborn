@@ -90,6 +90,7 @@ public class HackustryMod extends Mod {
             ArtifactEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             DynamicEventEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             SectorMissionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            BossEncounterController.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
         });
         Events.on(ResetEvent.class, e -> clearWorldState());
         Events.on(SaveLoadEvent.class, e -> {
@@ -99,6 +100,7 @@ public class HackustryMod extends Mod {
             ArtifactEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             DynamicEventEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
             SectorMissionEngine.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
+            BossEncounterController.onWorldLoaded(Vars.state != null ? Vars.state.rules : null);
         });
         Events.on(StateChangeEvent.class, e -> {
             if (e.to == GameState.State.menu) {
@@ -107,6 +109,7 @@ public class HackustryMod extends Mod {
         });
         Events.on(UnitDestroyEvent.class, e -> {
             if (Vars.headless || e.unit == null) return;
+            BossEncounterController.onBossDestroyedEvent(e.unit, currentPlayerTeam());
             if (bossTracker.isBoss(e.unit)) {
                 bossTracker.unregisterEncounterBoss(e.unit);
                 updateActiveBosses();
@@ -141,6 +144,7 @@ public class HackustryMod extends Mod {
                 TimeControlEngine.tickEffects(simDt);
                 ExpeditionEngine.tickFinalBattleEffects(simDt);
                 ArtifactEngine.tick(simDt);
+                BossEncounterController.tick(simDt, currentPlayerTeam());
                 String evMsg = DynamicEventEngine.tick(simDt, currentPlayerTeam());
                 if (evMsg != null) UiHelper.toastWarn(evMsg);
                 if (Vars.player != null) {
@@ -156,6 +160,7 @@ public class HackustryMod extends Mod {
                 TimeControlEngine.tickEffects(simDt);
                 ExpeditionEngine.tickFinalBattleEffects(simDt);
                 ArtifactEngine.tick(simDt);
+                BossEncounterController.tick(simDt, currentPlayerTeam());
             }
             waveWarnings.update(customPaused);
             updateActiveBosses();
@@ -166,6 +171,7 @@ public class HackustryMod extends Mod {
             ArmySpawnerEngine.drawActivePreview();
             TimeControlEngine.drawPreview();
             WorldEditEngine.drawPreview();
+            BossEncounterController.drawWarnings();
         });
     }
 
@@ -181,6 +187,7 @@ public class HackustryMod extends Mod {
         ArtifactEngine.onWorldReset();
         DynamicEventEngine.onWorldReset();
         SectorMissionEngine.onWorldReset();
+        BossEncounterController.onWorldReset();
         CheatStudioManager.clearTimedEffects();
         bossTracker.clear();
         waveWarnings.reset();
@@ -313,7 +320,9 @@ public class HackustryMod extends Mod {
             Unit u = row.unit;
             if (!BossTracker.isHostileAlive(u, playerTeam)) continue;
             row.nameLabel.setText("[scarlet]" + u.type().localizedName.toUpperCase() + "[]");
-            row.hpLabel.setText(BossTracker.formatHp(u.health()) + " / " + BossTracker.formatHp(u.maxHealth()) + " HP");
+            BossEncounterController.EncounterState enc = BossEncounterController.stateFor(u);
+            String phaseTxt = enc != null ? "  |  [gold]" + enc.phaseLabel + "[] — [lightgray]" + enc.counterHint + "[]" : "";
+            row.hpLabel.setText(BossTracker.formatHp(u.health()) + " / " + BossTracker.formatHp(u.maxHealth()) + " HP" + phaseTxt);
             float shield = u.shield();
             if (shield > 0f) {
                 float maxShield = Math.max(shield, bossTracker.maxObservedShield(u));
