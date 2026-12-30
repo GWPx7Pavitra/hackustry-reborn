@@ -159,8 +159,10 @@ public class BlocksDialog extends BaseDialog {
         BaseDialog d = new BaseDialog("Stats: " + entry.title);
         d.addCloseButton();
         float width = UiHelper.dialogWidth();
+        d.cont.add("[gold]Scope: Shared Block Type (" + entry.block.name + ")[] — footprint fields locked in live worlds.")
+            .wrap().width(width).padBottom(6f).row();
         Table t = new Table();
-        var fields = ReflectionStats.editableFields(entry.block);
+        var fields = ReflectionStats.editableFields(entry.block, true);
         rebuildStatFields(entry.block, fields, t);
         d.cont.pane(t).width(width).growY().row();
         d.show();

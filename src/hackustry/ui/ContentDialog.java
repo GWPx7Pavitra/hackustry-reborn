@@ -37,7 +37,10 @@ public class ContentDialog extends BaseDialog {
     }
 
     private Filter filter = Filter.ALL;
+    private String modFilter = "All";
     private String search = "";
+    private boolean expertView = false;
+    private UnlockableContent compareA = null;
     private int page = 0;
 
     private Table listTable;
@@ -47,7 +50,9 @@ public class ContentDialog extends BaseDialog {
     public ContentDialog() {
         super("Content Inspector");
         addCloseButton();
-        buttons.button("More", Icon.add, this::showBulkMenu).size(160f, 56f);
+        buttons.button("Compare", Icon.eye, this::showCompareHint).size(136f, 56f);
+        buttons.button("Compat", Icon.warning, this::showCompatibilityPanel).size(130f, 56f);
+        buttons.button("More", Icon.add, this::showBulkMenu).size(120f, 56f);
         shown(this::rebuild);
     }
 
@@ -78,7 +83,21 @@ public class ContentDialog extends BaseDialog {
             }).group(group).minWidth(Vars.mobile ? 74f : 86f).get();
             if (f == filter) btn.setChecked(true);
         }
-        cont.pane(tabs).width(width).height(46f).padBottom(6f).row();
+        cont.pane(tabs).width(width).height(46f).padBottom(4f).row();
+
+        // Source-mod filter chips (vanilla, hackustry-reborn, and any other installed mod)
+        Table modTabs = new Table();
+        modTabs.defaults().height(34f).pad(2f);
+        ButtonGroup<TextButton> modGroup = new ButtonGroup<>();
+        for (String mod : ContentInspectorEngine.installedModIds()) {
+            TextButton mb = modTabs.button(mod, Styles.togglet, () -> {
+                modFilter = mod;
+                page = 0;
+                refreshList();
+            }).group(modGroup).minWidth(84f).get();
+            if (mod.equals(modFilter)) mb.setChecked(true);
+        }
+        cont.pane(modTabs).width(width).height(40f).padBottom(6f).row();
 
         // Item grid
         listTable = new Table();
@@ -110,11 +129,7 @@ public class ContentDialog extends BaseDialog {
             for (Content c : bucket) {
                 if (!(c instanceof UnlockableContent u)) continue;
                 if (!matchesFilter(u)) continue;
-                if (!search.isEmpty()) {
-                    String loc = u.localizedName != null ? u.localizedName.toLowerCase() : "";
-                    String name = u.name != null ? u.name.toLowerCase() : "";
-                    if (!loc.contains(search) && !name.contains(search)) continue;
-                }
+                if (!ContentInspectorEngine.matchesSearchAndMod(u, search, modFilter)) continue;
                 items.add(u);
             }
         }
@@ -187,7 +202,22 @@ public class ContentDialog extends BaseDialog {
             ? cls.getSuperclass().getSimpleName()
             : cls.getSimpleName();
         c.add(u.localizedName + " [lightgray](" + typeName + ")[]").row();
-        c.add("[gray]ID: " + u.name + "  |  " + (u.unlocked() ? "[lime]Unlocked[]" : u.alwaysUnlocked ? "[accent]Temp Unlocked[]" : "[scarlet]Locked[]") + "[]").padBottom(10f).row();
+        c.add("[gray]ID: " + u.name + "  |  mod: " + ContentInspectorEngine.sourceModId(u) + "  |  "
+            + (u.unlocked() ? "[lime]Unlocked[]" : u.alwaysUnlocked ? "[accent]Temp Unlocked[]" : "[scarlet]Locked[]") + "[]").padBottom(6f).row();
+        c.add("[gold]Scope: Shared Type Definition[] — affects all instances of this type.").fontScale(0.8f).padBottom(6f).row();
+
+        if (u instanceof mindustry.type.UnitType || u instanceof mindustry.world.blocks.defense.turrets.Turret) {
+            c.button(compareA == null ? "Set as Compare A" : "Compare vs " + compareA.localizedName, Icon.eye, () -> {
+                if (compareA == null || compareA == u) {
+                    compareA = u;
+                    UiHelper.toastInfo("Selected " + u.localizedName + " as Compare A. Pick a second unit/turret.");
+                } else {
+                    ContentInspectorEngine.ComparisonReport rep = ContentInspectorEngine.compare(compareA, u);
+                    compareA = null;
+                    showComparisonDialog(rep);
+                }
+            }).size(260f, 42f).row();
+        }
 
         boolean canEdit = PlayModePolicy.isAllowed(PlayModePolicy.Action.CONTENT_EDIT);
         c.defaults().size(260f, 48f).pad(3f);
@@ -241,21 +271,76 @@ public class ContentDialog extends BaseDialog {
         stats.addCloseButton();
 
         float width = UiHelper.wideDialogWidth();
-        Seq<Field> allFields = ReflectionStats.editableFields(u);
         final String[] statSearch = {""};
         Table table = new Table();
+
+        stats.cont.add("[gold]Scope: " + ContentInspectorEngine.Scope.TYPE.label + "[] (footprint fields disabled in live worlds)")
+            .wrap().width(width).padBottom(4f).row();
 
         Table top = new Table();
         top.image(Icon.zoom).padRight(6f).color(Pal.accent);
         top.field("", val -> {
             statSearch[0] = val == null ? "" : val.trim().toLowerCase();
-            rebuildStatRows(u, allFields, statSearch[0], table);
+            rebuildStatRows(u, ReflectionStats.editableFields(u, expertView), statSearch[0], table);
         }).growX().get().setMessageText("Filter fields...");
+        top.check("Expert", expertView, on -> {
+            expertView = on;
+            rebuildStatRows(u, ReflectionStats.editableFields(u, expertView), statSearch[0], table);
+        }).padLeft(8f);
         stats.cont.add(top).width(width).padBottom(8f).row();
         stats.cont.pane(table).width(width).growY().row();
 
-        rebuildStatRows(u, allFields, "", table);
+        rebuildStatRows(u, ReflectionStats.editableFields(u, expertView), "", table);
         stats.show();
+    }
+
+    private void showCompareHint() {
+        if (compareA == null) {
+            UiHelper.toastInfo("Open any unit or turret and click 'Set as Compare A' first.");
+        } else {
+            UiHelper.toastInfo("Compare A is " + compareA.localizedName + ". Open a second unit or turret to compare.");
+        }
+    }
+
+    private void showComparisonDialog(ContentInspectorEngine.ComparisonReport rep) {
+        BaseDialog d = new BaseDialog("Unit / Turret Comparison");
+        d.addCloseButton();
+        float w = Math.min(UiHelper.wideDialogWidth(), 620f);
+        d.cont.pane(t -> t.add(rep.formattedSummary()).left().wrap().width(w - 28f)).width(w).growY();
+        d.show();
+    }
+
+    private void showCompatibilityPanel() {
+        BaseDialog d = new BaseDialog("Compatibility & Preset Check");
+        d.addCloseButton();
+        float w = Math.min(UiHelper.dialogWidth(), 520f);
+        d.cont.defaults().pad(4f).left();
+        d.cont.add("Modified fields in session: [accent]" + ReflectionStats.modifiedCount() + "[]").row();
+        d.cont.add("[gray]Protected fields (never mutated): id, name, localizedName, version, buildType, requirements, tile, stats[]")
+            .wrap().width(w - 20f).row();
+        d.cont.add("[gray]Live-world blocked footprint fields: size, sizeOffset, clipSize, hitSize, solid[]")
+            .wrap().width(w - 20f).row();
+        d.cont.button("Rollback Last Preset", Icon.undo, () -> {
+            int n = ContentInspectorEngine.rollbackLastPreset();
+            UiHelper.toastOk("Rolled back " + n + " field(s).");
+            d.hide();
+        }).size(220f, 42f).row();
+        d.cont.button("Check Clipboard Preset JSON", Icon.paste, () -> {
+            try {
+                ContentInspectorEngine.EditPreset preset = ContentInspectorEngine.parsePresetJson(arc.Core.app.getClipboardText());
+                ContentInspectorEngine.CompatibilityReport r = ContentInspectorEngine.buildCompatibilityReport(preset);
+                StringBuilder sb = new StringBuilder("Preset: " + preset.name + "\n");
+                sb.append("Valid diffs: ").append(r.previewDiffs.size).append("\n");
+                if (!r.missingContent.isEmpty()) sb.append("[scarlet]Missing content:[] ").append(r.missingContent.toString(", ")).append("\n");
+                if (!r.conflictingEdits.isEmpty()) sb.append("[gold]Conflicts:[] ").append(r.conflictingEdits.toString(", ")).append("\n");
+                if (!r.unsupportedFields.isEmpty()) sb.append("[gold]Unsupported:[] ").append(r.unsupportedFields.toString(", ")).append("\n");
+                if (!r.protectedOrBlocked.isEmpty()) sb.append("[scarlet]Blocked:[] ").append(r.protectedOrBlocked.toString("; ")).append("\n");
+                Vars.ui.showInfo(sb.toString());
+            } catch (Throwable t) {
+                Vars.ui.showErrorMessage("Invalid preset JSON: " + t.getMessage());
+            }
+        }).size(250f, 42f).row();
+        d.show();
     }
 
     private void rebuildStatRows(UnlockableContent u, Seq<Field> allFields, String query, Table table) {
@@ -282,13 +367,25 @@ public class ContentDialog extends BaseDialog {
                     ReflectionStats.readValue(u, f),
                     false,
                     input -> {
-                        String err = ReflectionStats.writeValue(u, f, input);
-                        if (err != null) {
-                            Vars.ui.showErrorMessage(err);
-                        } else {
-                            UiHelper.toastOk(f.getName() + " = " + ReflectionStats.readValue(u, f));
-                            rebuildStatRows(u, allFields, query, table);
+                        ReflectionStats.FieldDiff diff = ReflectionStats.previewWrite(u, f, input);
+                        if (!diff.valid) {
+                            Vars.ui.showErrorMessage(diff.error);
+                            return;
                         }
+                        Vars.ui.showConfirm(
+                            "Preview Shared Type Edit",
+                            "Scope: Shared Type (" + u.name + ")\n"
+                                + diff.fieldName + ": " + diff.originalValue + " -> " + diff.proposedValue,
+                            () -> {
+                                String err = ReflectionStats.writeValue(u, f, input);
+                                if (err != null) {
+                                    Vars.ui.showErrorMessage(err);
+                                } else {
+                                    UiHelper.toastOk(f.getName() + " = " + ReflectionStats.readValue(u, f));
+                                    rebuildStatRows(u, allFields, query, table);
+                                }
+                            }
+                        );
                     }
                 )
             ).size(92f, 38f);

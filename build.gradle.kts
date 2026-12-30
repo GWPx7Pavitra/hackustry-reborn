@@ -311,3 +311,17 @@ tasks.register<JavaExec>("testCheatStudio") {
         archipelagoWorkDir.get().asFile.absolutePath
     )
 }
+
+tasks.register<JavaExec>("testEditorAndCompare") {
+    group = "verification"
+    description = "Runs headless Mindustry $mindustryVersion regression checks for mod filtering, unit/turret comparison, isolated single-unit editing, shared-projectile copy-on-write cloning across two mods, protected/footprint guards, preset compatibility, rollback, and world reset."
+    dependsOn(tasks.jar, tasks.named(toolsSourceSet.classesTaskName))
+    classpath = toolsSourceSet.runtimeClasspath
+    mainClass.set("EditorCompareTestTool")
+    doFirst { archipelagoWorkDir.get().asFile.mkdirs() }
+    workingDir(archipelagoWorkDir.get().asFile)
+    args(
+        tasks.jar.get().archiveFile.get().asFile.absolutePath,
+        archipelagoWorkDir.get().asFile.absolutePath
+    )
+}

@@ -138,6 +138,7 @@ public class HackustryMod extends Mod {
         HackustryFeatures.onWorldReset();
         HackusatedBuildBase.ReflectWallBuild.clearReflectionHistory();
         PlayModePolicy.onWorldReset();
+        ContentInspectorEngine.onWorldReset();
         CheatStudioManager.clearTimedEffects();
         bossTracker.clear();
         waveWarnings.reset();
